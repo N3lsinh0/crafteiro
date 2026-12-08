@@ -2125,7 +2125,8 @@ function recordSearchHistory(entry){
   if(!entry || !entry.item) return;
   const list = loadSearchHistory();
   const price = (entry.price && entry.price > 0) ? entry.price : 0;
-  const item = { item: String(entry.item), tab: entry.tab || "", city: entry.city || "", price: price, when: new Date().toISOString(), icon: entry.icon || "" };
+  const qty = (entry.qty && entry.qty > 0) ? Math.round(entry.qty * 10) / 10 : 0;
+  const item = { item: String(entry.item), tab: entry.tab || "", city: entry.city || "", price: price, qty: qty, when: new Date().toISOString(), icon: entry.icon || "" };
   if(list.length && list[0].item === item.item && list[0].city === item.city && list[0].price === item.price) return;
   list.unshift(item);
   saveSearchHistory(list);
@@ -2143,7 +2144,7 @@ function historyItemHtml(h, i){
     + img
     + '<span class="history-item-body"><span class="history-item-head"><span>' + escHtml(h.item) + '</span>'
     + '<span class="history-item-price">' + escHtml(fmtHistPrice(h.price)) + '</span></span>'
-    + '<span class="history-item-meta">' + escHtml(h.tab || "") + (h.city ? ' · ' + escHtml(h.city) : '') + ' · ' + escHtml(when) + '</span></span>'
+    + '<span class="history-item-meta">' + escHtml(h.tab || "") + (h.city ? ' · ' + escHtml(h.city) : '') + (h.qty > 0 ? ' · Qtd: ' + escHtml(fmtVel(h.qty)) : '') + ' · ' + escHtml(when) + '</span></span>'
     + '</button>';
 }
 function clearSearchHistory(){ saveSearchHistory([]); renderSearchHistoryPage(); }
@@ -12075,7 +12076,7 @@ async function buscar(){
     const faltouNomes = uniqueItems.filter(o => !(P[o.id] && (P[o.id].b || P[o.id].o))).map(o => o.nome);
 
     const xi = find(item, sell);
-    recordSearchHistory({ item: cur().n + " T" + tier + "." + ench, icon: item, tab: "Craft", city: sell, price: xi ? (sell === "Black Market" ? xi.buy_price_max : xi.sell_price_min) : 0 });
+    recordSearchHistory({ item: cur().n + " T" + tier + "." + ench, icon: item, tab: "Craft", city: sell, price: xi ? (sell === "Black Market" ? xi.buy_price_max : xi.sell_price_min) : 0, qty: num("count") });
     applySalePrice(xi);
     if(xi) T_UPD[item] = sell === "Black Market" ? (xi.buy_price_max_date || xi.sell_price_min_date) : xi.sell_price_min_date;
 
@@ -12836,7 +12837,7 @@ async function rfBuscar(){
       });
     });
     rfUpdateSalePriceInputFromStrategy();
-    recordSearchHistory({ item: recipe.res.refNome + " T" + rfTier + (rfEnch ? "." + rfEnch : ""), icon: recipe.outputId, tab: "Refino", city: rfSaleCity, price: (((rfP[recipe.outputId] || {})[rfSaleCity] || {}).b || {}).price || 0 });
+    recordSearchHistory({ item: recipe.res.refNome + " T" + rfTier + (rfEnch ? "." + rfEnch : ""), icon: recipe.outputId, tab: "Refino", city: rfSaleCity, price: (((rfP[recipe.outputId] || {})[rfSaleCity] || {}).b || {}).price || 0, qty: num("rfCount") });
 
     rfSaveState();
   } catch(e) {
@@ -13562,7 +13563,7 @@ async function foodBuscar() {
     setFetchBusy("foodFetch", false, _fetchRun);
   }
 
-  recordSearchHistory({ item: (it && it.n) ? (it.n + " T" + it.tier + (foodEnch ? "." + foodEnch : "")) : outId, icon: outId, tab: "Food", city: foodSaleCity, price: (((foodP[outId] || {})[foodSaleCity] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: (it && it.n) ? (it.n + " T" + it.tier + (foodEnch ? "." + foodEnch : "")) : outId, icon: outId, tab: "Food", city: foodSaleCity, price: (((foodP[outId] || {})[foodSaleCity] || {}).b || {}).price || 0, qty: rc.produced });
   foodRenderDetail();
   foodAutoSalePrice();
   foodUpdate();
@@ -13864,7 +13865,7 @@ async function bBuscar() {
   } finally {
     setFetchBusy("bFetch", false, _fetchRun);
   }
-  recordSearchHistory({ item: a.meatNome + " T" + a.tier, icon: a.meat, tab: "Açougue", city: ($("bCity") ? $("bCity").value : ""), price: ((bP[$("bCity") ? $("bCity").value : ""] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: a.meatNome + " T" + a.tier, icon: a.meat, tab: "Açougue", city: ($("bCity") ? $("bCity").value : ""), price: ((bP[$("bCity") ? $("bCity").value : ""] || {}).b || {}).price || 0, qty: bRecipe().produced });
   bAutoSalePrice();
   bRender();
 }
@@ -14289,7 +14290,7 @@ async function alchBuscar() {
   } finally {
     setFetchBusy("alchFetch", false, _fetchRun);
   }
-  recordSearchHistory({ item: alchType().n + " T" + alchTierEntry().t + (alchEnch ? "." + alchEnch : ""), icon: outId, tab: "Alquimista", city: alchSaleCity, price: ((alchQuote[alchSaleCity] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: alchType().n + " T" + alchTierEntry().t + (alchEnch ? "." + alchEnch : ""), icon: outId, tab: "Alquimista", city: alchSaleCity, price: ((alchQuote[alchSaleCity] || {}).b || {}).price || 0, qty: alchRecipe().produced });
   alchAutoSalePrice();
   alchRender();
 }
@@ -14744,7 +14745,7 @@ async function plantBuscar(px) {
   } finally {
     setFetchBusy(px + "Fetch", false, _fetchRun);
   }
-  recordSearchHistory({ item: c.nome + " T" + c.tier, icon: c.crop, tab: (px === "fz" ? "Fazendeiro" : "Herbolista"), city: plantSaleCity[px] || "", price: (((PL[px].quote[c.crop] || {})[plantSaleCity[px]] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: c.nome + " T" + c.tier, icon: c.crop, tab: (px === "fz" ? "Fazendeiro" : "Herbolista"), city: plantSaleCity[px] || "", price: (((PL[px].quote[c.crop] || {})[plantSaleCity[px]] || {}).b || {}).price || 0, qty: plantCalc(px).harvest });
   plantRender(px);
 }
 
@@ -15370,7 +15371,7 @@ async function animalBuscar() {
   } finally {
     setFetchBusy("anFetch", false, _fetchRun);
   }
-  recordSearchHistory({ item: a.nome + " T" + a.tier, icon: qid || babyId, tab: "Animais", city: anSaleCity || "", price: (((anQuote[qid] || {})[anSaleCity] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: a.nome + " T" + a.tier, icon: qid || babyId, tab: "Animais", city: anSaleCity || "", price: (((anQuote[qid] || {})[anSaleCity] || {}).b || {}).price || 0, qty: Math.max(1, Math.floor(num("anCount")) || 1) });
   animalRender();
 }
 
