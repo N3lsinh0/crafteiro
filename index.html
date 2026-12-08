@@ -770,6 +770,10 @@
     border:1px solid var(--line); border-radius:8px; padding:7px;
     font:inherit; font-size:0.9rem; resize:vertical;
   }
+  /* Campo de digitação do Reportar falha maior: quase até a linha do botão. */
+  #reportDesc{ min-height:200px; }
+  #reportModal .report-card .field{ margin-bottom:6px; }
+  #reportModal .report-card{ max-height:92vh; }
   .report-card textarea:focus{ outline:none; border-color:var(--brass); }
   .report-card .btn-guest{ margin-bottom:8px; }
   /* X de fechar cartunado do modal Reportar falha: bolinha dourada com
@@ -1944,7 +1948,7 @@
     <h1>Reportar falha</h1>
     <div class="field">
       <label for="reportDesc">O que aconteceu? Me conte</label>
-      <textarea id="reportDesc" rows="4" oninput="saveReportDraft()" placeholder="Ex.: o pre&ccedil;o da barra T6 n&atilde;o apareceu..."></textarea>
+      <textarea id="reportDesc" rows="10" oninput="saveReportDraft()" placeholder="Ex.: o pre&ccedil;o da barra T6 n&atilde;o apareceu..."></textarea>
     </div>
     <button id="reportSend" class="btn btn--primary btn-send-report" type="button" onclick="sendReportToDb()">Enviar</button>
     <p class="report-status" id="reportStatus" aria-live="polite"></p>
