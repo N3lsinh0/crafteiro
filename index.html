@@ -12008,7 +12008,7 @@ function renderDetail(){
       <div class="item-card-row">
         <span>
           <img class="item-icon" src="${iconUrl(l.id, 64)}" alt="" onerror="imgFallback(this)">
-          <span>${l.label} <b style="color:var(--brass)">(${money(l.qty)}x)</b></span>
+          <span>${l.label}</span>
         </span>
         <b id="td${i}">0</b>
       </div>
@@ -12020,7 +12020,7 @@ function renderDetail(){
       <div class="inputs-grid">
         <div><label>Venda</label><input type="number" min="0" data-id="${l.id}" data-f="b" value="${p.b || ""}"></div>
         <div><label>Compra</label><input type="number" min="0" data-id="${l.id}" data-f="o" value="${p.o || ""}"></div>
-        <div><label>Estoque (já tenho)</label><div style="display:flex;gap:6px;align-items:center;"><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" style="flex:1;min-width:0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓ Usar" : "✗ Usar"}</button></div></div>
+        <div><label>Estoque</label><div style="display:flex;gap:6px;align-items:center;"><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" style="flex:1;min-width:0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓ Usar" : "✗ Usar"}</button></div></div>
       </div>
     </div>`;
   }).join("") : "";
@@ -12941,7 +12941,7 @@ function rfRenderDetail(){
 
     return `<div class="row-data">
       <div class="item-card-row">
-        <span><img class="item-icon" src="${iconUrl(l.id, 64)}" alt="" onerror="imgFallback(this)"><span>${l.label} <b style="color:var(--brass)">(${money(l.qty)}x)</b></span></span>
+        <span><img class="item-icon" src="${iconUrl(l.id, 64)}" alt="" onerror="imgFallback(this)"><span>${l.label}</span></span>
         <b id="rfTd${i}">${money(buy * unitPrice)}</b>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);">
@@ -12964,7 +12964,7 @@ function rfRenderDetail(){
         <input type="number" min="0" value="${unitPrice || ""}" placeholder="0" onfocus="this.select()" oninput="rfOnCustomPrice(event, '${l.id}')">
       </div>
       <div class="field" style="margin-top:4px;">
-        <label>Estoque (já tenho)</label>
+        <label>Estoque</label>
         <div style="display:flex;gap:6px;align-items:center;"><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" style="flex:1;min-width:0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); rfRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); rfRenderDetail()">${stockActive(l.id) ? "✓ Usar" : "✗ Usar"}</button></div>
       </div>
     </div>`;
@@ -13645,7 +13645,7 @@ function foodRenderDetail() {
     const unitPrice = (((prices[curCity] || {})[mode]) || {}).price || 0;
     const compraRow = l.make ? "" : `<div style="font-size:0.7rem; color:var(--mute);">Compra: <b>${money(l.take ?? l.qty)}x</b></div>`;
     const head = `<div class="item-card-row">
-        <span>${icon}<span>${l.nome} <b style="color:var(--brass)">(${money(l.qty)}x)</b>${manual}</span></span>
+        <span>${icon}<span>${l.nome}${manual}</span></span>
         <span class="pct-badge" style="flex-shrink:0">${badge}</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">${makeBtn}${bonusBtn}</div>
@@ -13997,7 +13997,7 @@ function bRender() {
   // Em cima (cabeçalho e venda) fica só a CARNE (bItemIcon / bSaleIcon, já com T{t}_MEAT).
   $("bAnimalIcon").src = iconUrl(r.a.icon, 64);
   $("bAnimalIcon").style.display = "inline-block";
-  $("bAnimalLabel").textContent = `${r.a.nome} (${money(r.animals)}x)`;
+  $("bAnimalLabel").textContent = r.a.nome;
   $("bSaleIcon").style.display = "inline-block";
   $("bBonusInfo").textContent = `Cidade bônus de ${r.a.nome}: ${r.a.city}.`;
   $("bRrrInfo").textContent = `O animal não retorna. Bônus de produção: +${Math.round(r.bonus * 100)}% de carne (${(BUTCHER.yield * (1 + r.bonus)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por animal).`;
@@ -14456,7 +14456,7 @@ function alchRender() {
     let cheapest = "", low = Infinity;
     cities.forEach(c => { const p = (((alchIngQ[l.id] || {})[c] || {})[mode] || {}).price || 0; if(p > 0 && p < low) { low = p; cheapest = c; } });
     return `<div class="row-data">
-      <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome} <b style="color:var(--brass)">(${money(l.qty)}x)</b>${l.extract ? " (encanto)" : ""}</span></span><b style="white-space:nowrap">${money(total)}</b></div>
+      <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome}${l.extract ? " (encanto)" : ""}</span></span><b style="white-space:nowrap">${money(total)}</b></div>
       <div style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(l.take ?? l.qty)}x</b></div>
       <div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
@@ -14943,7 +14943,7 @@ function plantRender(px) {
   pickerLabel(px + "Item", `<img src="${iconUrl(r.c.crop, 48)}" alt="" style="width:32px;height:32px;object-fit:contain;" onerror="imgFallback(this,1)">`);
   const si = $(px + "SeedIcon"); si.src = iconUrl(r.c.seed, 64); si.style.display = "inline-block";
   const ci = $(px + "CropIcon"); ci.src = iconUrl(r.c.crop, 64); ci.style.display = "inline-block";
-  $(px + "SeedLabel").textContent = `${cfg.seedLabel} de ${r.c.nome} (${money(r.n)}x)`;
+  $(px + "SeedLabel").textContent = `${cfg.seedLabel} de ${r.c.nome}`;
   $(px + "CropLabel").textContent = `Colheita: ${r.c.nome} (${r.harvest.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x)`;
   $(px + "Info").innerHTML = `🌱 Retorno de sementes: <b>${pct1(r.c.base)}</b> sem foco e <b>${pct1(r.c.focus)}</b> com foco. Colheita média de <b>${r.prem ? "9 por espaço (6 a 12)" : "4,5 por espaço (3 a 6)"}</b>.`;
   $(px + "Bonus").textContent = (r.c.city ? `Cidade bônus de ${r.c.nome} (+10% de colheita): ${r.c.city}${cfg.brec ? " e Brecilien (todas as plantações)" : ""}.` : `${r.c.nome} não tem cidade bônus informada.`);
