@@ -11636,10 +11636,16 @@ const compraTxt = (qty, unitPrice) => unitPrice > 0 ? money(qty * unitPrice) : "
 // tudo, o custo desse recurso zera. Salvo no navegador (localStorage).
 let STOCK = {};
 try { STOCK = JSON.parse(localStorage.getItem("crafteiro_stock_v1") || "{}") || {}; } catch(e) { STOCK = {}; }
+// Liga/desliga o uso do estoque por item (o valor digitado fica guardado mesmo desligado).
+let STOCK_ON = {};
+try { STOCK_ON = JSON.parse(localStorage.getItem("crafteiro_stock_on_v1") || "{}") || {}; } catch(e) { STOCK_ON = {}; }
 const stockOf = id => Math.max(0, Math.floor(Number(STOCK[id]) || 0));
-const stockLeft = (id, qty) => Math.max(0, qty - stockOf(id));
-function stockSave(){ try { localStorage.setItem("crafteiro_stock_v1", JSON.stringify(STOCK)); } catch(e){} }
+const stockActive = id => STOCK_ON[id] !== false;
+const stockEff = id => stockActive(id) ? stockOf(id) : 0;
+const stockLeft = (id, qty) => Math.max(0, qty - stockEff(id));
+function stockSave(){ try { localStorage.setItem("crafteiro_stock_v1", JSON.stringify(STOCK)); localStorage.setItem("crafteiro_stock_on_v1", JSON.stringify(STOCK_ON)); } catch(e){} }
 window.setStock = (id, v) => { const n = Math.max(0, Math.floor(Number(v) || 0)); if(n > 0) STOCK[id] = n; else delete STOCK[id]; stockSave(); };
+window.toggleStock = id => { STOCK_ON[id] = !stockActive(id); stockSave(); };
 const num = id => parseFloat($(id).value) || 0;
 const opts = list => list.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
 
@@ -11983,7 +11989,7 @@ function renderDetail(){
     let cheapest = "", low = Infinity;
     cities.forEach(c => { const v = (((cp[c] || {})[modeNow]) || {}).price || 0; if(v > 0 && v < low){ low = v; cheapest = c; } });
     const curCity = craftPickCity(l.id);
-    const stock = stockOf(l.id);
+    const stock = stockEff(l.id);
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
     const bonusChip = l.res ? `<button type="button" class="chip" style="--tone:#e0a92e;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}')">${RATE_BONUS[l.res] ? "✓" : "✗"} Cidade bônus</button>` : "";
     const cityGrid = cities.length > 1 ? `<div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
@@ -12014,7 +12020,7 @@ function renderDetail(){
       <div class="inputs-grid">
         <div><label>Venda</label><input type="number" min="0" data-id="${l.id}" data-f="b" value="${p.b || ""}"></div>
         <div><label>Compra</label><input type="number" min="0" data-id="${l.id}" data-f="o" value="${p.o || ""}"></div>
-        <div><label>Estoque (já tenho)</label><input type="number" min="0" value="${stock || ""}" placeholder="0" onfocus="this.select()" onchange="setStock('${l.id}', this.value); renderDetail()"></div>
+        <div><label>Estoque (já tenho)</label><div style="display:flex;gap:6px;align-items:center;"><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" style="flex:1;min-width:0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓ Usar" : "✗ Usar"}</button></div></div>
       </div>
     </div>`;
   }).join("") : "";
@@ -12929,7 +12935,7 @@ function rfRenderDetail(){
     const curCity = rfBuyCity[l.id];
     const unitData = (itemPrices[curCity] || {})[mode] || { price: 0, date: null };
     const unitPrice = unitData.price || 0;
-    const stock = stockOf(l.id);
+    const stock = stockEff(l.id);
     const buy = stockLeft(l.id, l.qty);
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
 
@@ -12959,7 +12965,7 @@ function rfRenderDetail(){
       </div>
       <div class="field" style="margin-top:4px;">
         <label>Estoque (já tenho)</label>
-        <input type="number" min="0" value="${stock || ""}" placeholder="0" onfocus="this.select()" onchange="setStock('${l.id}', this.value); rfRenderDetail()">
+        <div style="display:flex;gap:6px;align-items:center;"><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" style="flex:1;min-width:0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); rfRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); rfRenderDetail()">${stockActive(l.id) ? "✓ Usar" : "✗ Usar"}</button></div>
       </div>
     </div>`;
   }).join("");
