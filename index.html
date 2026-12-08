@@ -708,6 +708,7 @@
   body.auth-locked{ overflow:hidden; }
   body.auth-locked main, body.auth-locked .floatbtn-container{ display:none !important; }
   .login-gate{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); }
+  .login-gate[hidden]{ display:none !important; }
   .login-gate-card{ background:linear-gradient(145deg,#2a2118,#1a140e); border:1px solid rgba(224,169,46,0.4); border-radius:var(--radius); padding:28px 20px; text-align:center; width:100%; max-width:340px; box-sizing:border-box; margin:auto; max-height:calc(100vh - 32px); overflow:auto; box-shadow:0 12px 40px rgba(0,0,0,0.6); }
   .login-gate-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
   .login-gate-card p{ color:var(--mute); font-size:0.85rem; margin:0 0 12px; }
@@ -2156,6 +2157,9 @@ function loadFirebaseAuth(){
     await load("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js");
     firebase.initializeApp(FIREBASE_CONFIG);
     _firebaseAuth = firebase.auth();
+    // Persistência LOCAL: o login do Google dura entre abas e recarregamentos
+    // no mesmo navegador/aparelho (é o padrão do Firebase, mas deixamos explícito).
+    try{ await _firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){}
     _firebaseDb = firebase.firestore();
     _firebaseAuth.onAuthStateChanged(u => updateUserUI(u));
     return _firebaseAuth;
@@ -2181,7 +2185,10 @@ async function optionalGoogleLogin(){
 async function optionalGoogleLogout(){
   try{ if(_firebaseAuth) await _firebaseAuth.signOut(); }catch(e){}
   _googleUserEmail = "";
+  forgetGuest();
   updateUserUI(null);
+  // Saiu: mostra a tela de login de novo na próxima abertura (e agora mesmo).
+  setAuthLocked(true);
 }
 
 // ---- Reportes no banco de dados (Firestore, coleção "reportes") ----
@@ -2295,11 +2302,15 @@ function loginGateStatus(msg){
 }
 function setAuthLocked(locked){
   document.body.classList.toggle("auth-locked", !!locked);
-  const gate = $("loginGate"); if(gate) gate.hidden = !locked;
+  // Usa getElementById direto (não $): esta função roda no carregamento,
+  // antes da definição de $ mais abaixo, e $ ainda estaria em TDZ.
+  const gate = document.getElementById("loginGate"); if(gate) gate.hidden = !locked;
 }
 function enterAsGuest(){
-  // Acesso livre: destrava sem pedir login nenhum.
+  // Acesso livre: destrava sem pedir login nenhum, e lembra a escolha
+  // para não mostrar a tela de login de novo ao voltar ao site.
   loginGateStatus("");
+  rememberGuest();
   setAuthLocked(false);
 }
 async function gateSignInWithGoogle(){
@@ -2313,14 +2324,32 @@ async function gateSignInWithGoogle(){
     const provider = new firebase.auth.GoogleAuthProvider();
     const res = await auth.signInWithPopup(provider);
     updateUserUI(res.user);
+    forgetGuest();
     loginGateStatus("");
     setAuthLocked(false);
   }catch(e){
     loginGateStatus("Não foi possível entrar com o Google. Tente de novo ou continue sem login.");
   }
 }
+// Lembrança de "Continuar sem login": se ele já entrou como convidado,
+// o site abre destravado direto, sem mostrar a tela de login de novo.
+// A lembrança só some quando ele clica em "Sair".
+const GUEST_KEY = "crafteiro_guest_v1";
+function isGuestRemembered(){ try{ return localStorage.getItem(GUEST_KEY) === "1"; }catch(e){ return false; } }
+function rememberGuest(){ try{ localStorage.setItem(GUEST_KEY, "1"); }catch(e){} }
+function forgetGuest(){ try{ localStorage.removeItem(GUEST_KEY); }catch(e){} }
+// Ao abrir o site: se já entrou como convidado, destrava direto. Senão,
+// carrega o Firebase Auth cedo para restaurar o login do Google (persistência
+// LOCAL) antes de decidir se a tela de login precisa aparecer. Sem usuário
+// logado, a tela continua aparecendo como antes.
+function initAuthRestore(){
+  if(isGuestRemembered()){ setAuthLocked(false); return; }
+  if(!firebaseConfigured()) return;
+  loadFirebaseAuth().catch(() => { /* sem Firebase/internet: a tela de login fica visível */ });
+}
 // A tela de login aparece ao abrir o site (travando a tela).
 try{ setAuthLocked(true); }catch(e){}
+try{ initAuthRestore(); }catch(e){}
 
 const $ = id => document.getElementById(id);
 // Estado de abertura dos Paineis do Destino — declarado no TOPO do script.
