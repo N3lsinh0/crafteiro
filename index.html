@@ -777,10 +777,9 @@
   .close-modal--cartoon{ position:absolute; top:10px; right:10px; width:34px; height:34px; border-radius:50%; border:2px solid #0d0a07; background:linear-gradient(145deg,#f5c542,#bd8a1d); color:#0d0a07; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 0 #6b4d0f, 0 4px 10px rgba(0,0,0,.45); padding:0; }
   .close-modal--cartoon:active{ transform:translateY(2px); box-shadow:0 1px 0 #6b4d0f; }
   .close-modal--cartoon svg{ width:16px; height:16px; display:block; }
-  /* Botão "Fechar" cartunado do modal Reportar falha: pílula dourada com
-     borda escura e sombra, no mesmo estilo do X. */
-  .btn-close-cartoon{ width:100%; appearance:none; border:2px solid #0d0a07; border-radius:999px; padding:11px 20px; font:inherit; font-weight:800; font-size:0.95rem; color:#0d0a07; background:linear-gradient(135deg,#f5c542,#e0a92e 55%,#bd8a1d); cursor:pointer; box-shadow:0 3px 0 #6b4d0f, 0 6px 14px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; gap:8px; }
-  .btn-close-cartoon:active{ transform:translateY(2px); box-shadow:0 1px 0 #6b4d0f; }
+  /* Botão "Enviar" do modal Reportar falha: menor e mais apresentável —
+     largura só do conteúdo, sem ocupar toda a largura do modal. */
+  .btn-send-report{ width:auto; min-width:130px; padding:8px 26px; font-size:0.9rem; display:block; margin:4px auto 0; }
   .report-status{ color:var(--good) !important; font-size:0.75rem !important; font-weight:700; margin:8px 0 0 !important; min-height:1em; }
   /* ---- Lista de reportes (banco de dados) ---- */
   .reports-list{ max-height:50vh; overflow:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
@@ -1945,10 +1944,9 @@
     <h1>Reportar falha</h1>
     <div class="field">
       <label for="reportDesc">O que aconteceu? Me conte</label>
-      <textarea id="reportDesc" rows="4" placeholder="Ex.: o pre&ccedil;o da barra T6 n&atilde;o apareceu..."></textarea>
+      <textarea id="reportDesc" rows="4" oninput="saveReportDraft()" placeholder="Ex.: o pre&ccedil;o da barra T6 n&atilde;o apareceu..."></textarea>
     </div>
-    <button id="reportSend" class="btn btn--primary" type="button" onclick="sendReportToDb()" style="width:100%;margin-bottom:8px;">Enviar</button>
-    <button class="btn-close-cartoon" type="button" onclick="closeReportModal()">&#10005; Fechar</button>
+    <button id="reportSend" class="btn btn--primary btn-send-report" type="button" onclick="sendReportToDb()">Enviar</button>
     <p class="report-status" id="reportStatus" aria-live="polite"></p>
   </div>
 </div>
@@ -2017,8 +2015,24 @@ let _googleUserEmail = "";
 
 const REPORT_TAB_LABELS = {craft:"Craft", refine:"Refino", food:"Food", butcher:"Açougue", animals:"Criação de animais", farmer:"Fazendeiro", herbalist:"Herbolista", alchemist:"Alquimista"};
 function reportTabLabel(tab){ return REPORT_TAB_LABELS[tab] || "Craft"; }
+const REPORT_DRAFT_KEY = "crafteiro_report_draft_v1";
+function saveReportDraft(){
+  try{
+    const d = $("reportDesc");
+    if(d) localStorage.setItem(REPORT_DRAFT_KEY, d.value);
+  }catch(e){}
+}
+function loadReportDraft(){
+  try{ return localStorage.getItem(REPORT_DRAFT_KEY) || ""; }catch(e){ return ""; }
+}
+function clearReportDraft(){
+  try{ localStorage.removeItem(REPORT_DRAFT_KEY); }catch(e){}
+}
 function openReportModal(){
   const st = $("reportStatus"); if(st) st.textContent = "";
+  // Restaura o rascunho digitado antes, se a pessoa fechou sem enviar.
+  const d = $("reportDesc");
+  if(d && !d.value) d.value = loadReportDraft();
   $("reportModal").hidden = false;
 }
 function closeReportModal(){ $("reportModal").hidden = true; }
@@ -2038,6 +2052,7 @@ async function sendReportToDb(){
   if(btn) btn.disabled = false;
   if(r.saved){
     if(st) st.textContent = "Reporte enviado! Obrigado por avisar.";
+    clearReportDraft();
     if($("reportDesc")) $("reportDesc").value = "";
     setTimeout(closeReportModal, 1200);
   } else if(r.reason === "not-configured"){
@@ -11978,7 +11993,7 @@ async function buscar(){
   const histUrl  = `${base}/history/${item}.json?locations=${loc(fetchLocations)}&time-scale=24`;
 
   const fetchBtn = $("fetch");
-  if(fetchBtn) { fetchBtn.disabled = true; fetchBtn.textContent = "Buscando..."; }
+  const _fetchRun = setFetchBusy("fetch", true);
   try{
     const [data, hist] = await Promise.all([getJSON(priceUrl), getJSON(histUrl).catch(() => null)]);
     if(!Array.isArray(data) || !data.length) throw new Error("API sem dados");
@@ -12028,7 +12043,7 @@ async function buscar(){
   }catch(e){
     $("msg").textContent = "Erro ao buscar: " + e.message;
   } finally {
-    if(fetchBtn) { fetchBtn.textContent = "Buscar Preço"; fetchBtn.disabled = !ready(); }
+    if(setFetchBusy("fetch", false, _fetchRun) && fetchBtn) fetchBtn.disabled = !ready();
   }
   const best = update();
   if(best >= 0 && best !== sel){ sel = best; $("routeSel").value = String(sel); }
@@ -12750,7 +12765,7 @@ async function rfBuscar(){
   const recipe = rfGetRecipeLines();
   const allIds = [...recipe.lines.map(l => l.id), recipe.outputId];
   const btn = $("rfFetch");
-  btn.disabled = true; btn.textContent = "Buscando preços...";
+  const _fetchRun = setFetchBusy("rfFetch", true);
   try {
     const url = `https://${SERVER}.albion-online-data.com/api/v2/stats/prices/${allIds.join(",")}.json?locations=${RF_CITIES.map(encodeURIComponent).join(",")}&qualities=1`;
     const histUrl = `https://${SERVER}.albion-online-data.com/api/v2/stats/history/${recipe.outputId}.json?locations=${RF_CITIES.map(encodeURIComponent).join(",")}&time-scale=24`;
@@ -12776,8 +12791,7 @@ async function rfBuscar(){
   } catch(e) {
     $("rfMsg").textContent = "Erro ao buscar (verifique a internet).";
   } finally {
-    btn.innerHTML = '🔍 Buscar Preço';
-    btn.disabled = false;
+    setFetchBusy("rfFetch", false, _fetchRun);
     rfRenderDetail();
     buildRefineMasteryTable();
   }
@@ -13469,7 +13483,7 @@ async function foodBuscar() {
   }
 
   const btn = $("foodFetch");
-  if(btn) { btn.disabled = true; btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Buscando...</span>'; }
+  const _fetchRun = setFetchBusy("foodFetch", true);
 
   try {
     const url = `https://${SERVER}.albion-online-data.com/api/v2/stats/prices/${ids.join(",")}.json?locations=${CITIES.map(encodeURIComponent).join(",")}&qualities=1`;
@@ -13493,7 +13507,7 @@ async function foodBuscar() {
   } catch(e) {
     $("foodMsg").textContent = "Erro ao buscar preços: " + e.message;
   } finally {
-    if(btn) { btn.disabled = false; btn.innerHTML = '🔍 Buscar Preço'; }
+    setFetchBusy("foodFetch", false, _fetchRun);
   }
 
   recordSearchHistory({ item: (it && it.n) ? (it.n + " T" + it.tier + (foodEnch ? "." + foodEnch : "")) : outId, icon: outId, tab: "Food", city: foodSaleCity, price: (((foodP[outId] || {})[foodSaleCity] || {}).b || {}).price || 0 });
@@ -13763,8 +13777,7 @@ async function bBuscar() {
   const a = bAnimal();
   $("bMsg").textContent = "";
   const btn = $("bFetch");
-  btn.disabled = true;
-  btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Buscando...</span>';
+  const _fetchRun = setFetchBusy("bFetch", true);
   try {
     const grown = a.icon;   // animal adulto que vai para o açougue, ex.: T3_FARM_CHICKEN_GROWN
     const url = `https://${SERVER}.albion-online-data.com/api/v2/stats/prices/${a.meat},${grown}.json?locations=${CITIES.map(encodeURIComponent).join(",")}&qualities=1`;
@@ -13796,8 +13809,7 @@ async function bBuscar() {
   } catch(e) {
     $("bMsg").textContent = "Erro ao buscar preços: " + e.message;
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = '🔍 Buscar Preço';
+    setFetchBusy("bFetch", false, _fetchRun);
   }
   recordSearchHistory({ item: a.meatNome + " T" + a.tier, icon: a.meat, tab: "Açougue", city: ($("bCity") ? $("bCity").value : ""), price: ((bP[$("bCity") ? $("bCity").value : ""] || {}).b || {}).price || 0 });
   bAutoSalePrice();
@@ -14199,8 +14211,7 @@ async function alchBuscar() {
   const allIds = [...new Set([outId, ...lines.map(l => l.id)])];
   $("alchMsg").textContent = "";
   const btn = $("alchFetch");
-  btn.disabled = true;
-  btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Buscando...</span>';
+  const _fetchRun = setFetchBusy("alchFetch", true);
   try {
     const url = `https://${SERVER}.albion-online-data.com/api/v2/stats/prices/${allIds.join(",")}.json?locations=${CITIES.map(encodeURIComponent).join(",")}&qualities=1`;
     const histUrl = `https://${SERVER}.albion-online-data.com/api/v2/stats/history/${outId}.json?locations=${CITIES.map(encodeURIComponent).join(",")}&time-scale=24`;
@@ -14222,8 +14233,7 @@ async function alchBuscar() {
   } catch (e) {
     $("alchMsg").textContent = "Erro ao buscar preços: " + e.message;
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = '🔍 Buscar Preço';
+    setFetchBusy("alchFetch", false, _fetchRun);
   }
   recordSearchHistory({ item: alchType().n + " T" + alchTierEntry().t + (alchEnch ? "." + alchEnch : ""), icon: outId, tab: "Alquimista", city: alchSaleCity, price: ((alchQuote[alchSaleCity] || {}).b || {}).price || 0 });
   alchAutoSalePrice();
@@ -14658,8 +14668,7 @@ async function plantBuscar(px) {
   const c = plantCur(px);
   $(px + "Msg").textContent = "";
   const btn = $(px + "Fetch");
-  btn.disabled = true;
-  btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Buscando...</span>';
+  const _fetchRun = setFetchBusy(px + "Fetch", true);
   try {
     const loc = CITIES.map(encodeURIComponent).join(",");
     const base = `https://${SERVER}.albion-online-data.com/api/v2/stats`;
@@ -14676,8 +14685,7 @@ async function plantBuscar(px) {
   } catch(e) {
     $(px + "Msg").textContent = "Erro ao buscar preços: " + e.message;
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = '🔍 Buscar Preço';
+    setFetchBusy(px + "Fetch", false, _fetchRun);
   }
   recordSearchHistory({ item: c.nome + " T" + c.tier, icon: c.crop, tab: (px === "fz" ? "Fazendeiro" : "Herbolista"), city: plantSaleCity[px] || "", price: (((PL[px].quote[c.crop] || {})[plantSaleCity[px]] || {}).b || {}).price || 0 });
   plantRender(px);
@@ -15286,8 +15294,7 @@ async function animalBuscar() {
   const ids = [...new Set([feedId, babyId, ...matIds, qid, meatId, prodId].filter(Boolean))];
   $("anMsg").textContent = "";
   const btn = $("anFetch");
-  btn.disabled = true;
-  btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Buscando...</span>';
+  const _fetchRun = setFetchBusy("anFetch", true);
   try {
     const loc = CITIES.map(encodeURIComponent).join(",");
     const base = `https://${SERVER}.albion-online-data.com/api/v2/stats`;
@@ -15303,8 +15310,7 @@ async function animalBuscar() {
   } catch(e) {
     $("anMsg").textContent = "Erro ao buscar preços: " + e.message;
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = '🔍 Buscar Preço';
+    setFetchBusy("anFetch", false, _fetchRun);
   }
   recordSearchHistory({ item: a.nome + " T" + a.tier, icon: qid || babyId, tab: "Animais", city: anSaleCity || "", price: (((anQuote[qid] || {})[anSaleCity] || {}).b || {}).price || 0 });
   animalRender();
@@ -15384,39 +15390,34 @@ function farmInit() {
 });
 
 
-// ==================== FIX 7: Buscando... mechanic ====================
-function setBusy(btnId, busy, defaultText) {
+// ==================== Carregamento "Buscando preço..." (máx. 2s) ====================
+// Um único helper para os 8 botões "Buscar Preço": mostra girador + texto
+// "Buscando preço..." ao clicar e volta ao texto original ao terminar.
+// Se a busca demorar mais de 2 segundos, o botão volta sozinho (não trava
+// a tela). O "run" impede que uma busca antiga restaure o botão de uma
+// busca nova que já começou.
+const FETCH_BUSY_HTML = '<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Buscando preço...</span>';
+const _fetchBusyRun = {};
+const _fetchBusyTimer = {};
+function setFetchBusy(btnId, busy, runId) {
   const btn = $(btnId);
-  if (!btn) return;
+  if (!btn) return busy ? null : false;
   if (busy) {
+    const run = (_fetchBusyRun[btnId] || 0) + 1;
+    _fetchBusyRun[btnId] = run;
+    clearTimeout(_fetchBusyTimer[btnId]);
+    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
     btn.disabled = true;
-    if (!/Buscando/.test(btn.innerHTML)) btn.dataset.origText = btn.innerHTML;
-    btn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Buscando...</span>';
-  } else {
-    btn.disabled = false;
-    btn.innerHTML = btn.dataset.origText || defaultText || '🔍 Buscar Preço';
+    btn.innerHTML = FETCH_BUSY_HTML;
+    _fetchBusyTimer[btnId] = setTimeout(() => { if (_fetchBusyRun[btnId] === run) setFetchBusy(btnId, false, run); }, 2000);
+    return run;
   }
+  if (runId !== undefined && _fetchBusyRun[btnId] !== runId) return false;
+  clearTimeout(_fetchBusyTimer[btnId]);
+  if (btn.dataset.origHtml) { btn.innerHTML = btn.dataset.origHtml; delete btn.dataset.origHtml; }
+  btn.disabled = false;
+  return true;
 }
-
-// Patch existing fetch handlers to use setBusy
-(function patchFetchBtns() {
-  const fetchBtn = $('fetch');
-  const rfBtn = $('rfFetch');
-  const foodBtn = $('foodFetch');
-
-  function wrapClick(btn, busyId) {
-    if (!btn) return;
-    const orig = btn.onclick;
-    btn.addEventListener('click', function() {
-      setBusy(busyId, true);
-      // Auto-reset after 8s failsafe
-      setTimeout(() => setBusy(busyId, false), 8000);
-    });
-  }
-  wrapClick(fetchBtn, 'fetch');
-  wrapClick(rfBtn, 'rfFetch');
-  wrapClick(foodBtn, 'foodFetch');
-})();
 
 // ==================== FIX 4: switchHomeSubTab toggle ====================
 
