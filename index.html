@@ -1928,19 +1928,6 @@
     <h1>Reportar falha</h1>
     <p>Encontrou algo errado? Conta pra gente que a gente arruma. O reporte vai direto para o site, onde a gente vê depois.</p>
     <div class="field">
-      <label for="reportTab">Aba onde aconteceu</label>
-      <select id="reportTab">
-        <option value="craft">Craft</option>
-        <option value="refine">Refino</option>
-        <option value="food">Food</option>
-        <option value="butcher">A&ccedil;ougue</option>
-        <option value="animals">Cria&ccedil;&atilde;o de animais</option>
-        <option value="farmer">Fazendeiro</option>
-        <option value="herbalist">Herbolista</option>
-        <option value="alchemist">Alquimista</option>
-      </select>
-    </div>
-    <div class="field">
       <label for="reportDesc">O que aconteceu?</label>
       <textarea id="reportDesc" rows="4" placeholder="Ex.: o pre&ccedil;o da barra T6 n&atilde;o apareceu..."></textarea>
     </div>
@@ -2015,8 +2002,6 @@ let _googleUserEmail = "";
 const REPORT_TAB_LABELS = {craft:"Craft", refine:"Refino", food:"Food", butcher:"Açougue", animals:"Criação de animais", farmer:"Fazendeiro", herbalist:"Herbolista", alchemist:"Alquimista"};
 function reportTabLabel(tab){ return REPORT_TAB_LABELS[tab] || "Craft"; }
 function openReportModal(){
-  const sel = $("reportTab");
-  if(sel) sel.value = REPORT_TAB_LABELS[currentMainTab] ? currentMainTab : "craft";
   const st = $("reportStatus"); if(st) st.textContent = "";
   $("reportModal").hidden = false;
 }
@@ -2317,7 +2302,8 @@ function showReportsList(){
   if(bL) bL.classList.remove("active");
 }
 function collectReportData(){
-  const tab = $("reportTab") ? $("reportTab").value : "craft";
+  // A aba é automática: a aba atual em que o usuário estava, sem ele precisar escolher.
+  const tab = (typeof currentMainTab !== "undefined" && currentMainTab) ? currentMainTab : "craft";
   return {
     tab: tab,
     aba: reportTabLabel(tab),
