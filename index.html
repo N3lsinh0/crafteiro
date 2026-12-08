@@ -699,7 +699,9 @@
   .history-list{ max-height:38vh; overflow:auto; display:flex; flex-direction:column; gap:6px; padding:4px 6px 6px; }
   /* Página do Histórico de pesquisas: lista maior, ocupa mais da tela. */
   .history-page-list{ max-height:60vh; }
-  .history-item{ background:#171208; border:1px solid var(--line); border-radius:8px; padding:8px 10px; text-align:left; cursor:pointer; width:100%; color:var(--text); font:inherit; }
+  .history-item{ background:#171208; border:1px solid var(--line); border-radius:8px; padding:8px 10px; text-align:left; cursor:pointer; width:100%; color:var(--text); font:inherit; display:flex; align-items:center; gap:8px; }
+  .history-item-icon{ width:32px; height:32px; object-fit:contain; flex:none; }
+  .history-item-body{ flex:1; min-width:0; }
   .history-item:hover{ border-color:var(--brass); }
   .history-item-head{ display:flex; justify-content:space-between; gap:8px; font-size:0.85rem; font-weight:700; }
   .history-item-head > span:first-child{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -2104,25 +2106,32 @@ function recordSearchHistory(entry){
   if(!entry || !entry.item) return;
   const list = loadSearchHistory();
   const price = (entry.price && entry.price > 0) ? entry.price : 0;
-  const item = { item: String(entry.item), tab: entry.tab || "", city: entry.city || "", price: price, when: new Date().toISOString() };
+  const item = { item: String(entry.item), tab: entry.tab || "", city: entry.city || "", price: price, when: new Date().toISOString(), icon: entry.icon || "" };
   if(list.length && list[0].item === item.item && list[0].city === item.city && list[0].price === item.price) return;
   list.unshift(item);
   saveSearchHistory(list);
 }
 function fmtHistPrice(p){ return p > 0 ? ("$" + Number(p).toLocaleString("pt-BR")) : "sem preço"; }
+// Uma entrada do histórico: imagem oficial do item ao lado do nome correto.
+function historyItemHtml(h, i){
+  let when = "";
+  try{ when = new Date(h.when).toLocaleString("pt-BR"); }catch(e){ when = String(h.when || ""); }
+  const img = h.icon
+    ? '<img class="history-item-icon" src="' + iconUrl(h.icon, 48) + '" alt="" onerror="imgFallback(this,1)">'
+    : '<span class="history-item-icon"></span>';
+  return '<button class="history-item" type="button" onclick="replaySearchHistory(' + i + ')">'
+    + img
+    + '<span class="history-item-body"><span class="history-item-head"><span>' + escHtml(h.item) + '</span>'
+    + '<span class="history-item-price">' + escHtml(fmtHistPrice(h.price)) + '</span></span>'
+    + '<span class="history-item-meta">' + escHtml(h.tab || "") + (h.city ? ' · ' + escHtml(h.city) : '') + ' · ' + escHtml(when) + '</span></span>'
+    + '</button>';
+}
+// Pop da foto: no máximo os 2 ÚLTIMOS itens.
 function renderHistoryList(){
   const box = $("historyList"); if(!box) return;
-  const list = loadSearchHistory();
+  const list = loadSearchHistory().slice(0, 2);
   if(!list.length){ box.innerHTML = '<p class="reports-empty">Nenhuma pesquisa ainda. Use o botão de busca de preço em qualquer aba.</p>'; return; }
-  box.innerHTML = list.map((h, i) => {
-    let when = "";
-    try{ when = new Date(h.when).toLocaleString("pt-BR"); }catch(e){ when = String(h.when || ""); }
-    return '<button class="history-item" type="button" onclick="replaySearchHistory(' + i + ')">'
-      + '<span class="history-item-head"><span>' + escHtml(h.item) + '</span>'
-      + '<span class="history-item-price">' + escHtml(fmtHistPrice(h.price)) + '</span></span>'
-      + '<span class="history-item-meta">' + escHtml(h.tab || "") + (h.city ? ' · ' + escHtml(h.city) : '') + ' · ' + escHtml(when) + '</span>'
-      + '</button>';
-  }).join("");
+  box.innerHTML = list.map((h, i) => historyItemHtml(h, i)).join("");
 }
 function clearSearchHistory(){ saveSearchHistory([]); renderHistoryList(); renderSearchHistoryPage(); }
 // ---- Página do Histórico de pesquisas (tela grande, botão no topo) ----
@@ -2132,19 +2141,12 @@ function openSearchHistoryPage(){
   const m = $("searchHistoryModal"); if(m) m.hidden = false;
 }
 function closeSearchHistoryPage(){ const m = $("searchHistoryModal"); if(m) m.hidden = true; }
+// Página do histórico: no máximo os 5 ÚLTIMOS itens.
 function renderSearchHistoryPage(){
   const box = $("searchHistoryPageList"); if(!box) return;
-  const list = loadSearchHistory();
+  const list = loadSearchHistory().slice(0, 5);
   if(!list.length){ box.innerHTML = '<p class="reports-empty">Nenhuma pesquisa ainda. Use o botão de busca de preço em qualquer aba.</p>'; return; }
-  box.innerHTML = list.map((h, i) => {
-    let when = "";
-    try{ when = new Date(h.when).toLocaleString("pt-BR"); }catch(e){ when = String(h.when || ""); }
-    return '<button class="history-item" type="button" onclick="replaySearchHistory(' + i + ')">'
-      + '<span class="history-item-head"><span>' + escHtml(h.item) + '</span>'
-      + '<span class="history-item-price">' + escHtml(fmtHistPrice(h.price)) + '</span></span>'
-      + '<span class="history-item-meta">' + escHtml(h.tab || "") + (h.city ? ' · ' + escHtml(h.city) : '') + ' · ' + escHtml(when) + '</span>'
-      + '</button>';
-  }).join("");
+  box.innerHTML = list.map((h, i) => historyItemHtml(h, i)).join("");
 }
 // Refazer uma pesquisa do histórico: abre a aba do item e dispara a busca de preço.
 function replaySearchHistory(i){
@@ -12008,7 +12010,7 @@ async function buscar(){
     const faltouNomes = uniqueItems.filter(o => !(P[o.id] && (P[o.id].b || P[o.id].o))).map(o => o.nome);
 
     const xi = find(item, sell);
-    recordSearchHistory({ item: cur().n + " T" + tier + "." + ench, tab: "Craft", city: sell, price: xi ? (sell === "Black Market" ? xi.buy_price_max : xi.sell_price_min) : 0 });
+    recordSearchHistory({ item: cur().n + " T" + tier + "." + ench, icon: item, tab: "Craft", city: sell, price: xi ? (sell === "Black Market" ? xi.buy_price_max : xi.sell_price_min) : 0 });
     applySalePrice(xi);
     if(xi) T_UPD[item] = sell === "Black Market" ? (xi.buy_price_max_date || xi.sell_price_min_date) : xi.sell_price_min_date;
 
@@ -12768,7 +12770,7 @@ async function rfBuscar(){
       });
     });
     rfUpdateSalePriceInputFromStrategy();
-    recordSearchHistory({ item: recipe.outputId, tab: "Refino", city: rfSaleCity, price: (((rfP[recipe.outputId] || {})[rfSaleCity] || {}).b || {}).price || 0 });
+    recordSearchHistory({ item: recipe.res.refNome + " T" + rfTier + (rfEnch ? "." + rfEnch : ""), icon: recipe.outputId, tab: "Refino", city: rfSaleCity, price: (((rfP[recipe.outputId] || {})[rfSaleCity] || {}).b || {}).price || 0 });
 
     rfSaveState();
   } catch(e) {
@@ -13494,7 +13496,7 @@ async function foodBuscar() {
     if(btn) { btn.disabled = false; btn.innerHTML = '🔍 Buscar Preço'; }
   }
 
-  recordSearchHistory({ item: (it && it.n) ? it.n : outId, tab: "Food", city: foodSaleCity, price: (((foodP[outId] || {})[foodSaleCity] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: (it && it.n) ? (it.n + " T" + it.tier + (foodEnch ? "." + foodEnch : "")) : outId, icon: outId, tab: "Food", city: foodSaleCity, price: (((foodP[outId] || {})[foodSaleCity] || {}).b || {}).price || 0 });
   foodRenderDetail();
   foodAutoSalePrice();
   foodUpdate();
@@ -13797,7 +13799,7 @@ async function bBuscar() {
     btn.disabled = false;
     btn.innerHTML = '🔍 Buscar Preço';
   }
-  recordSearchHistory({ item: (a.nome || a.meat), tab: "Açougue", city: ($("bCity") ? $("bCity").value : ""), price: ((bP[$("bCity") ? $("bCity").value : ""] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: a.meatNome + " T" + a.tier, icon: a.meat, tab: "Açougue", city: ($("bCity") ? $("bCity").value : ""), price: ((bP[$("bCity") ? $("bCity").value : ""] || {}).b || {}).price || 0 });
   bAutoSalePrice();
   bRender();
 }
@@ -14223,7 +14225,7 @@ async function alchBuscar() {
     btn.disabled = false;
     btn.innerHTML = '🔍 Buscar Preço';
   }
-  recordSearchHistory({ item: outId, tab: "Alquimista", city: alchSaleCity, price: ((alchQuote[alchSaleCity] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: alchType().n + " T" + alchTierEntry().t + (alchEnch ? "." + alchEnch : ""), icon: outId, tab: "Alquimista", city: alchSaleCity, price: ((alchQuote[alchSaleCity] || {}).b || {}).price || 0 });
   alchAutoSalePrice();
   alchRender();
 }
@@ -14677,7 +14679,7 @@ async function plantBuscar(px) {
     btn.disabled = false;
     btn.innerHTML = '🔍 Buscar Preço';
   }
-  recordSearchHistory({ item: c.nome + " T" + c.tier, tab: (px === "fz" ? "Fazendeiro" : "Herbolista"), city: plantSaleCity[px] || "", price: (((PL[px].quote[c.crop] || {})[plantSaleCity[px]] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: c.nome + " T" + c.tier, icon: c.crop, tab: (px === "fz" ? "Fazendeiro" : "Herbolista"), city: plantSaleCity[px] || "", price: (((PL[px].quote[c.crop] || {})[plantSaleCity[px]] || {}).b || {}).price || 0 });
   plantRender(px);
 }
 
@@ -15304,7 +15306,7 @@ async function animalBuscar() {
     btn.disabled = false;
     btn.innerHTML = '🔍 Buscar Preço';
   }
-  recordSearchHistory({ item: a.nome + " T" + a.tier, tab: "Animais", city: anSaleCity || "", price: (((anQuote[qid] || {})[anSaleCity] || {}).b || {}).price || 0 });
+  recordSearchHistory({ item: a.nome + " T" + a.tier, icon: qid || babyId, tab: "Animais", city: anSaleCity || "", price: (((anQuote[qid] || {})[anSaleCity] || {}).b || {}).price || 0 });
   animalRender();
 }
 
