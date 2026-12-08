@@ -577,6 +577,12 @@
   .stock-inline { display: flex; gap: 4px; align-items: center; flex: none; }
   .stock-inline > span { font-size: 0.65rem; color: var(--mute); white-space: nowrap; }
   .stock-inline input { width: 58px; padding: 4px 6px; text-align: center; }
+  /* Estações em cartões, todos na mesma linha: ícone + nome curto. */
+  .station-cards { display: flex; gap: 8px; }
+  .station-card { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; background: var(--panel-glass); border: 2px solid #0d0a07; border-radius: 12px; box-shadow: 0 3px 0 rgba(0,0,0,0.45); cursor: pointer; font-size: 0.75rem; font-weight: 700; color: var(--text); text-align: center; }
+  .station-card img { width: 32px; height: 32px; object-fit: contain; }
+  .station-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .station-card.selected { border-color: var(--brass); }
   .hub-card-btn {
     align-self: flex-start;
     padding: 6px 14px;
@@ -1236,7 +1242,7 @@
         <section class="panel">
           <div class="row">
             <div class="field"><label for="count">Quantidade produzida</label><input id="count" type="number" min="1" value="60"></div>
-            <div class="field"><label for="station">Estação</label><select id="station"></select></div>
+            <div class="field"><label>Estação</label><select id="station" hidden></select><div class="station-cards" id="stationCards"></div></div>
             <div class="field" id="catField"><label>Categoria</label><div class="food-picker" id="catPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="cat" hidden></select></div></div>
             
             <div class="field" id="itemField">
@@ -11667,7 +11673,31 @@ const opts = list => list.map(([v, t]) => `<option value="${v}">${t}</option>`).
 $("buyCity").innerHTML = CITIES.map(c => `<option>${c}</option>`).join("");
 $("buyCity").value = "Caerleon";
 
-function fillStations(){ $("station").innerHTML = opts(Object.entries(CATALOG).map(([k, s]) => [k, s.nome])); }
+function fillStations(){ $("station").innerHTML = opts(Object.entries(CATALOG).map(([k, s]) => [k, s.nome])); renderStationCards(); }
+// Estações em cartões: nome curto (o nome cheio do prédio — "Forja do
+// Guerreiro" — não cabe numa linha com 4 cartões no celular e quebraria em
+// 2 linhas; o curto fica visível de uma vez) e ícone do primeiro item.
+const STATION_SHORT = { guerreiro: "Guerreiro", cacador: "Caçador", mago: "Mago", ferramenteiro: "Ferramentas" };
+// Ícone de cada estação: a arma/ferramenta que representa ela (o primeiro item
+// da estação era um sapato no Caçador e no Mago, não representava nada).
+const STATION_ICON = { guerreiro: "MAIN_SWORD", cacador: "2H_BOW", mago: "MAIN_FIRESTAFF", ferramenteiro: "2H_TOOL_PICK" };
+function stationIcon(key){
+  const id = STATION_ICON[key];
+  return id ? iconUrl("T4_" + id, 48) : "";
+}
+function renderStationCards(){
+  const wrap = $("stationCards"); if(!wrap) return;
+  wrap.innerHTML = Object.entries(CATALOG).map(([k, s]) =>
+    `<div class="station-card ${$("station").value === k ? "selected" : ""}" data-k="${k}"><img src="${stationIcon(k)}" alt="" onerror="imgFallback(this)"><span>${STATION_SHORT[k] || s.nome}</span></div>`).join("");
+  wrap.querySelectorAll(".station-card").forEach(el => el.addEventListener("click", () => {
+    $("station").value = el.dataset.k;
+    $("station").dispatchEvent(new Event("input"));
+  }));
+}
+function syncStationCards(){
+  const wrap = $("stationCards"); if(!wrap) return;
+  wrap.querySelectorAll(".station-card").forEach(el => el.classList.toggle("selected", el.dataset.k === $("station").value));
+}
 function fillCats(){
   const cats = CATALOG[$("station").value].cats;
   $("cat").innerHTML = opts(Object.entries(cats).map(([k, c]) => [k, c.nome]));
@@ -12487,7 +12517,7 @@ $("focoToggleRefine").addEventListener("click", () => {
 $("toggleJEmpty").addEventListener("click", () => { const pressed = $("toggleJEmpty").getAttribute("aria-pressed") !== "true"; $("toggleJEmpty").setAttribute("aria-pressed", String(pressed)); $("toggleJEmpty").textContent = pressed ? "✓" : "✗"; update(); });
 $("toggleJFull").addEventListener("click", () => { const pressed = $("toggleJFull").getAttribute("aria-pressed") !== "true"; $("toggleJFull").setAttribute("aria-pressed", String(pressed)); $("toggleJFull").textContent = pressed ? "✓" : "✗"; update(); });
 
-$("station").addEventListener("input", () => { toolAvalon = false; fillCats(); fillItems(); onVariant(); buildCategoryMasteryTable(); });
+$("station").addEventListener("input", () => { toolAvalon = false; syncStationCards(); fillCats(); fillItems(); onVariant(); buildCategoryMasteryTable(); });
 $("cat").addEventListener("input", () => { syncCatPicker(); fillItems(); onVariant(); buildCategoryMasteryTable(); });
 $("item").addEventListener("input", () => { onVariant(); buildCategoryMasteryTable(); });
 
@@ -13241,7 +13271,7 @@ $("rfSaleModeSelect").addEventListener("input", () => { rfUpdateSalePriceInputFr
 ["rfPItem", "rfRate", "rfCount"].forEach(id => $(id).addEventListener("input", rfUpdate));
 $("rfFetch").addEventListener("click", rfBuscar);
 
-fillStations(); if($("station")) $("station").value = "guerreiro";
+fillStations(); if($("station")) $("station").value = "guerreiro"; syncStationCards();
 fillCats(); if($("cat")) $("cat").value = "espadas"; syncCatPicker();
 fillItems(); if($("item")) $("item").value = "0";
 pickerInit("cat");
