@@ -75,7 +75,8 @@
 
   .food-picker{position:relative;width:100%}
   .food-picker-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--input-h);padding:4px 10px;background:#171208;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:0.9rem;cursor:pointer;text-align:left}
-  .food-picker-btn:disabled{opacity:.5;cursor:not-allowed}
+  .food-picker-btn:disabled{opacity:.85;cursor:not-allowed}
+  .bonus-row select:disabled,.bonus-row .food-picker-btn:disabled{opacity:.9}
   .food-picker-btn:focus,.food-picker-btn:hover{border-color:var(--brass);outline:none}
   .food-picker-btn img{width:32px;height:32px;object-fit:contain;flex-shrink:0}
   .food-picker-btn .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
