@@ -387,6 +387,13 @@
   body.pc-mode .hub-card { height: 100%; box-sizing: border-box; }
   body.pc-mode .hub-card-title { min-height: 2.3rem; /* 2 linhas: títulos alinhados */ }
   body.pc-mode .hub-card-desc { min-height: 2.6rem; /* 2 linhas: mesma altura em todos */ }
+  /* Home: grade estendida até perto da barra inferior de botões — a seção
+     preenche a altura da tela e os cartões crescem juntos (mesmo tamanho,
+     bordas cartunadas intactas), sem espaço vazio grande embaixo. */
+  #mainSectionHome { display: flex; flex-direction: column; min-height: calc(100vh - 150px); min-height: calc(100dvh - 150px); }
+  #mainSectionHome .hub-cards-grid { flex: 1; align-content: stretch; }
+  #mainSectionHome .hub-card { justify-content: space-between; }
+  body.pc-mode #mainSectionHome { min-height: calc(100vh - 132px); }
   body.pc-mode .rf-city-grid {
     grid-template-columns: repeat(4, 1fr) !important;
   }
@@ -11498,6 +11505,10 @@ function onDaily(e){
 
 const taxPct = () => craftSaleCity === "Black Market" ? 0 : ($("premium").getAttribute("aria-pressed") === "true" ? 6.5 : 10.5);
 const money = n => Math.round(n).toLocaleString("pt-BR");
+// bak68: valor total de compra de um recurso (quantidade x preço unitário).
+// Sem preço na cidade, mostra "sem preço" em vez de 0 — o 0 parecia que
+// a busca não tinha carregado.
+const compraTxt = (qty, unitPrice) => unitPrice > 0 ? money(qty * unitPrice) : "sem preço";
 const num = id => parseFloat($(id).value) || 0;
 const opts = list => list.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
 
@@ -11863,7 +11874,7 @@ function renderDetail(){
         <b id="td${i}">0</b>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(l.qty * unit(l.id))}</b></span>
+        <span style="font-size:0.7rem; color:var(--mute)">Compra: <b>${compraTxt(l.qty, unit(l.id))}</b></span>
         <span class="update-time" id="upd-${l.id}">${formatTimeAgo(tUpd)}</span>${bonusChip}
       </div>
       ${cityGrid}
@@ -12316,7 +12327,7 @@ function switchMainTab(tab) {
 
   if(tab === 'home') {
     if($('btnTabHome')) $('btnTabHome').classList.add('active');
-    if(sectionHome) sectionHome.style.display = 'block';
+    if(sectionHome) sectionHome.style.display = 'flex'; /* Home é flex column: grade estendida até a barra inferior */
   } else if(tab === 'craft') {
     if($('btnTabCraft')) $('btnTabCraft').classList.add('active');
     if(sectionCraft) sectionCraft.style.display = 'block';
@@ -12768,7 +12779,7 @@ function rfRenderDetail(){
         <b id="rfTd${i}">${money(l.qty * unitPrice)}</b>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);">
-        <span>Compra: <b>${money(l.qty * unitPrice)}</b></span><span class="pct-badge">${l.badge}</span>
+        <span>Compra: <b>${compraTxt(l.qty, unitPrice)}</b></span><span class="pct-badge">${l.badge}</span>
       </div>
       <div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
@@ -13457,7 +13468,7 @@ function foodRenderDetail() {
     });
     const curCity = foodPickCity(l.key, mode);
     const unitPrice = (((prices[curCity] || {})[mode]) || {}).price || 0;
-    const compraRow = l.make ? "" : `<div style="font-size:0.7rem; color:var(--mute);">Compra: <b>${money(l.qty * unitPrice)}</b></div>`;
+    const compraRow = l.make ? "" : `<div style="font-size:0.7rem; color:var(--mute);">Compra: <b>${compraTxt(l.qty, unitPrice)}</b></div>`;
     const head = `<div class="item-card-row">
         <span>${icon}<span>${l.nome} <b style="color:var(--brass)">(${money(l.qty)}x)</b>${manual}</span></span>
         <span class="pct-badge" style="flex-shrink:0">${badge}</span>
@@ -14263,7 +14274,7 @@ function alchRender() {
     cities.forEach(c => { const p = (((alchIngQ[l.id] || {})[c] || {})[mode] || {}).price || 0; if(p > 0 && p < low) { low = p; cheapest = c; } });
     return `<div class="row-data">
       <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome} <b style="color:var(--brass)">(${money(l.qty)}x)</b>${l.extract ? " (encanto)" : ""}</span></span><b style="white-space:nowrap">${money(total)}</b></div>
-      <div style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(total)}</b></div>
+      <div style="font-size:0.7rem; color:var(--mute)">Compra: <b>${compraTxt(l.qty, price)}</b></div>
       <div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
         ${cities.map(c => {
@@ -15730,6 +15741,34 @@ function switchFoodSubTab(view) {
     try { buildFoodMasteryTable(); } catch (e) { console.error('Painel do Destino (Food): tabela de maestria falhou', e); }
   }
 }
+
+// bak68: ao abrir o site, o "Compra:" ficava em 0 porque os preços só
+// existem na memória e nada os buscava sozinho — só apareciam depois de
+// tocar em "Buscar Preço". Agora o site busca os preços da aba restaurada
+// sozinho ao abrir (uma vez só, depois que o site destrava), para o
+// "Compra:" já carregar. Se a tela de login aparecer, não busca nada.
+let _autoFetchDone = false;
+function scheduleAutoFetchOnLoad(){
+  if(_autoFetchDone) return;
+  _autoFetchDone = true;
+  const btnIds = { craft: "fetch", refine: "rfFetch", food: "foodFetch", butcher: "bFetch", alchemist: "alchFetch", animals: "anFetch", farmer: "fzFetch", herbalist: "hbFetch" };
+  let tries = 0;
+  const tick = () => {
+    tries++;
+    try{
+      // Espera o site destravar (login do Google ou convidado resolvido).
+      if(document.body.classList.contains("auth-locked")){
+        if(tries < 20) setTimeout(tick, 500); // até ~10s; depois desiste em silêncio
+        return;
+      }
+      const tab = (typeof currentMainTab !== "undefined" && currentMainTab) ? currentMainTab : "home";
+      const btn = document.getElementById(btnIds[tab] || "");
+      if(btn && !btn.disabled) btn.click();
+    }catch(e){ /* não trava a abertura do site */ }
+  };
+  setTimeout(tick, 600);
+}
+try{ scheduleAutoFetchOnLoad(); }catch(e){}
 
 </script>
 
