@@ -573,6 +573,10 @@
   }
   /* Taxas do Craft: caixas alinhadas 2 por linha (Taxa craft + taxas de refino). */
   #stationRatesGrid .field { margin-bottom: 0; min-width: 0; }
+  /* Estoque ao lado do nome do recurso: etiqueta + campo compacto + liga/desliga. */
+  .stock-inline { display: flex; gap: 4px; align-items: center; flex: none; }
+  .stock-inline > span { font-size: 0.65rem; color: var(--mute); white-space: nowrap; }
+  .stock-inline input { width: 58px; padding: 4px 6px; text-align: center; }
   .hub-card-btn {
     align-self: flex-start;
     padding: 6px 14px;
@@ -12074,6 +12078,7 @@ function renderDetail(){
           <img class="item-icon" src="${iconUrl(l.id, 64)}" alt="" onerror="imgFallback(this)">
           <span>${l.label}</span>
         </span>
+        <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
         <b id="td${i}">0</b>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -12084,7 +12089,6 @@ function renderDetail(){
       <div class="inputs-grid">
         <div><label>Venda</label><input type="number" min="0" data-id="${l.id}" data-f="b" value="${p.b || ""}"></div>
         <div><label>Compra</label><input type="number" min="0" data-id="${l.id}" data-f="o" value="${p.o || ""}"></div>
-        <div><label>Estoque</label><div style="display:flex;gap:6px;align-items:center;"><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" style="flex:1;min-width:0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓ Usar" : "✗ Usar"}</button></div></div>
       </div>
     </div>`;
   }).join("") : "";
@@ -13011,6 +13015,7 @@ function rfRenderDetail(){
     return `<div class="row-data">
       <div class="item-card-row">
         <span><img class="item-icon" src="${iconUrl(l.id, 64)}" alt="" onerror="imgFallback(this)"><span>${l.label}</span></span>
+        <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); rfRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); rfRenderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
         <b id="rfTd${i}">${money(buy * unitPrice)}</b>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);">
@@ -13031,10 +13036,6 @@ function rfRenderDetail(){
       <div class="field" style="margin-top:4px;">
         <label>Preço unitário</label>
         <input type="number" min="0" value="${unitPrice || ""}" placeholder="0" onfocus="this.select()" oninput="rfOnCustomPrice(event, '${l.id}')">
-      </div>
-      <div class="field" style="margin-top:4px;">
-        <label>Estoque</label>
-        <div style="display:flex;gap:6px;align-items:center;"><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" style="flex:1;min-width:0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); rfRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); rfRenderDetail()">${stockActive(l.id) ? "✓ Usar" : "✗ Usar"}</button></div>
       </div>
     </div>`;
   }).join("");
