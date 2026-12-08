@@ -12254,7 +12254,10 @@ async function buscar(){
   const rs0 = routes(), currentRt = rs0[Math.min(sel, rs0.length - 1)];
   const J0 = journalInfo(currentRt);
   
-  const routeItemIds = currentRt ? currentRt.lines.map(l => ({ id: l.id, nome: l.label })) : [];
+  // bak81: comparativo de rota — a busca carrega TODAS as rotas de uma vez
+  // (Material .k cru + pronto, para todos os k), não só a rota selecionada,
+  // para o comparativo funcionar sem trocar de rota e buscar de novo.
+  const routeItemIds = rs0.flatMap(rt => rt.lines.map(l => ({ id: l.id, nome: l.label })));
   const allNeededItems = [...routeItemIds, { id: item, nome: `${cur().n} T${tier}.${ench}` }];
   if(J0) {
     allNeededItems.push({ id: J0.eid, nome: `${J0.name} (vazio)` });
