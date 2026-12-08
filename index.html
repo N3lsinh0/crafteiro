@@ -11630,6 +11630,15 @@ const money = n => Math.round(n).toLocaleString("pt-BR");
 // Sem preço na cidade, mostra "sem preço" em vez de 0 — o 0 parecia que
 // a busca não tinha carregado.
 const compraTxt = (qty, unitPrice) => unitPrice > 0 ? money(qty * unitPrice) : "sem preço";
+// Estoque: quantidade do item que o usuário já tem guardada (sobra de outro craft/refino
+// ou recurso comprado antes). Desconta da quantidade a comprar — se o estoque cobre
+// tudo, o custo desse recurso zera. Salvo no navegador (localStorage).
+let STOCK = {};
+try { STOCK = JSON.parse(localStorage.getItem("crafteiro_stock_v1") || "{}") || {}; } catch(e) { STOCK = {}; }
+const stockOf = id => Math.max(0, Math.floor(Number(STOCK[id]) || 0));
+const stockLeft = (id, qty) => Math.max(0, qty - stockOf(id));
+function stockSave(){ try { localStorage.setItem("crafteiro_stock_v1", JSON.stringify(STOCK)); } catch(e){} }
+window.setStock = (id, v) => { const n = Math.max(0, Math.floor(Number(v) || 0)); if(n > 0) STOCK[id] = n; else delete STOCK[id]; stockSave(); };
 const num = id => parseFloat($(id).value) || 0;
 const opts = list => list.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
 
@@ -11918,7 +11927,7 @@ function evalRoute(rt){
     rt.refs.forEach((ref, idx) => { refCost += ref.units * refUnitFee(tier, rt.k, idx); });
   }
   let cost = refCost + n * rt.craftUnit, missing = 0;
-  for(const l of rt.lines){ const p = unit(l.id); if(!p) missing++; cost += l.qty * p; }
+  for(const l of rt.lines){ const p = unit(l.id); if(!p) missing++; cost += stockLeft(l.id, l.qty) * p; }
   let gross = n * num("pItem");
   if(J){
     const pe = unit(J.eid), pf = fullPrice(J);
@@ -11973,6 +11982,9 @@ function renderDetail(){
     let cheapest = "", low = Infinity;
     cities.forEach(c => { const v = (((cp[c] || {})[modeNow]) || {}).price || 0; if(v > 0 && v < low){ low = v; cheapest = c; } });
     const curCity = craftPickCity(l.id);
+    const stock = stockOf(l.id);
+    const buy = stockLeft(l.id, l.qty);
+    const buyTake = stockLeft(l.id, l.take ?? l.qty);
     const bonusChip = l.res ? `<button type="button" class="chip" style="--tone:#e0a92e;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}')">${RATE_BONUS[l.res] ? "✓" : "✗"} Cidade bônus</button>` : "";
     const cityGrid = cities.length > 1 ? `<div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
@@ -11982,7 +11994,7 @@ function renderDetail(){
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
-            <div class="rf-city-qty">Qtd: ${money(l.take ?? l.qty)}</div>
+            <div class="rf-city-qty">Qtd: ${money(buyTake)}</div>
           </div>`;
         }).join("")}
       </div>` : "";
@@ -11995,13 +12007,14 @@ function renderDetail(){
         <b id="td${i}">0</b>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:0.7rem; color:var(--mute)">Compra: <b>${compraTxt(l.qty, unit(l.id))}</b></span>
+        <span style="font-size:0.7rem; color:var(--mute)">Compra: <b>${compraTxt(buy, unit(l.id))}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span>
         <span class="update-time" id="upd-${l.id}">${formatTimeAgo(tUpd)}</span>${bonusChip}
       </div>
       ${cityGrid}
       <div class="inputs-grid">
         <div><label>Venda</label><input type="number" min="0" data-id="${l.id}" data-f="b" value="${p.b || ""}"></div>
         <div><label>Compra</label><input type="number" min="0" data-id="${l.id}" data-f="o" value="${p.o || ""}"></div>
+        <div><label>Estoque (já tenho)</label><input type="number" min="0" value="${stock || ""}" placeholder="0" onfocus="this.select()" onchange="setStock('${l.id}', this.value); renderDetail()"></div>
       </div>
     </div>`;
   }).join("") : "";
@@ -12047,7 +12060,7 @@ function update(){
 
   let cost = 0;
   if(rt){
-    rt.lines.forEach((l, i) => { const t = l.qty * unit(l.id); cost += t; const c = $("td" + i); if(c) c.textContent = money(t); });
+    rt.lines.forEach((l, i) => { const t = stockLeft(l.id, l.qty) * unit(l.id); cost += t; const c = $("td" + i); if(c) c.textContent = money(t); });
     const refs = (rt.refs || []);
     renderRateR(rt.refine && refs.length ? refs : null);
 
@@ -12916,14 +12929,17 @@ function rfRenderDetail(){
     const curCity = rfBuyCity[l.id];
     const unitData = (itemPrices[curCity] || {})[mode] || { price: 0, date: null };
     const unitPrice = unitData.price || 0;
+    const stock = stockOf(l.id);
+    const buy = stockLeft(l.id, l.qty);
+    const buyTake = stockLeft(l.id, l.take ?? l.qty);
 
     return `<div class="row-data">
       <div class="item-card-row">
         <span><img class="item-icon" src="${iconUrl(l.id, 64)}" alt="" onerror="imgFallback(this)"><span>${l.label} <b style="color:var(--brass)">(${money(l.qty)}x)</b></span></span>
-        <b id="rfTd${i}">${money(l.qty * unitPrice)}</b>
+        <b id="rfTd${i}">${money(buy * unitPrice)}</b>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);">
-        <span>Compra: <b>${compraTxt(l.qty, unitPrice)}</b></span><span class="pct-badge">${l.badge}</span>
+        <span>Compra: <b>${compraTxt(buy, unitPrice)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span class="pct-badge">${l.badge}</span>
       </div>
       <div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
@@ -12933,13 +12949,17 @@ function rfRenderDetail(){
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${rfFormatTimeAgo(d.date)}</div>
-            <div class="rf-city-qty">Qtd: ${money(l.take ?? l.qty)}</div>
+            <div class="rf-city-qty">Qtd: ${money(buyTake)}</div>
           </div>`;
         }).join("")}
       </div>
       <div class="field" style="margin-top:4px;">
         <label>Preço unitário</label>
         <input type="number" min="0" value="${unitPrice || ""}" placeholder="0" onfocus="this.select()" oninput="rfOnCustomPrice(event, '${l.id}')">
+      </div>
+      <div class="field" style="margin-top:4px;">
+        <label>Estoque (já tenho)</label>
+        <input type="number" min="0" value="${stock || ""}" placeholder="0" onfocus="this.select()" onchange="setStock('${l.id}', this.value); rfRenderDetail()">
       </div>
     </div>`;
   }).join("");
@@ -13004,8 +13024,9 @@ function rfUpdate(){
     const c = rfBuyCity[l.id] || $("rfRefCity").value;
     const itemData = ((rfP[l.id] || {})[c] || {})[mode] || { price: 0 };
     const p = itemData.price || 0;
-    cost += l.qty * p;
-    if($("rfTd" + i)) $("rfTd" + i).textContent = money(l.qty * p);
+    const buy = stockLeft(l.id, l.qty);
+    cost += buy * p;
+    if($("rfTd" + i)) $("rfTd" + i).textContent = money(buy * p);
   });
   cost += n * recipe.feePerUnit;
   $("rfTRefVal").textContent = money(n * recipe.feePerUnit);
