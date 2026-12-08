@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>O Crafteiro - Calculadora de Craft e Refino</title>
+<meta name="theme-color" content="#0d0a07">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <style>
   :root{
     --bg:#0d0a07;--panel:#211a12;--panel-glass:rgba(22, 32, 50, 0.85);
@@ -15200,5 +15204,12 @@ function switchFoodSubTab(view) {
 
 </script>
 
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js');
+  });
+}
+</script>
 </body>
 </html>
