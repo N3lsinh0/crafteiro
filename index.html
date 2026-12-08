@@ -1246,6 +1246,7 @@
                   <div class="food-picker-list" hidden></div>
                   <select id="toolItem" hidden></select>
                 </div>
+                <button type="button" class="toggle-btn-clean" id="toolAvalonToggle" style="--tone:#22d3ee;margin-top:6px" aria-pressed="false" hidden><span class="toggle-icon">✗</span><span class="toggle-text">Avaloniano</span></button>
               </div>
             </div>
 
@@ -11470,6 +11471,7 @@ const DATA = {
 const CATALOG = DATA.cat;
 
 let tier = 4, ench = 4, sel = 0, perDay = null;
+let toolAvalon = false; // Ferramenteiro: item selecionado vira Avaloniano (só ferramentas de coleta).
 let isFocoActiveCraft = false;
 let isFocoActiveRefine = false;
 let refineSub = "CLOTH";
@@ -11690,8 +11692,12 @@ function fillItems(){
 // vão nos chips de Tier/Encantamento, como nas outras estações do Craft.
 function fillToolPicker(){
   const sel = $("toolItem"); if(!sel) return;
+  // Ferramentas avalonianas NÃO aparecem na lista: viram um seletor abaixo do
+  // item (só para as ferramentas de coleta que têm variante avaloniana).
   sel.innerHTML = Object.entries(CATALOG.ferramenteiro.cats).map(([ck, c]) => {
-    return `<optgroup label="${c.nome}">${c.items.map((it, ii) => `<option value="${ck}:${ii}">${it.n}</option>`).join("")}</optgroup>`;
+    const opts = c.items.map((it, ii) => ({ it, ii })).filter(({ it }) => !it.id.endsWith("_AVALON"))
+      .map(({ it, ii }) => `<option value="${ck}:${ii}">${it.n}</option>`).join("");
+    return opts ? `<optgroup label="${c.nome}">${opts}</optgroup>` : "";
   }).join("");
   pickerRefresh("toolItem", v => {
     const [ck, ii] = v.split(":");
@@ -11701,7 +11707,7 @@ function fillToolPicker(){
 }
 function syncToolPicker(){
   const sel = $("toolItem"); if(!sel) return;
-  const it = cur();
+  const it = baseCur();
   const cat = CATALOG.ferramenteiro.cats[$("cat").value];
   const ii = cat ? cat.items.indexOf(it) : 0;
   sel.value = `${$("cat").value}:${Math.max(0, ii)}`;
@@ -11733,11 +11739,44 @@ function updateSelectThumb(){
   pickerLabel("item");
 }
 
-const cur = () => {
+const baseCur = () => {
   const c = CATALOG[$("station").value];
   const cat = c && c.cats[$("cat").value];
   return (cat && cat.items[Number($("item").value)]) || null;
 };
+// Ferramenteiro: variante avaloniana do item base (só existe para as
+// ferramentas de coleta — Picareta, Machado, Foice, Faca, Martelo e Vara —
+// e para a Capa, cujo id avaloniano não segue o padrão "_AVALON").
+const AVALON_ALIASES = { "CAPE": "CAPEITEM_AVALON" };
+let _avalonMap = null;
+const avalonOf = it => {
+  if(!it || it.id.endsWith("_AVALON")) return null;
+  if(!_avalonMap){
+    _avalonMap = {};
+    Object.values(CATALOG.ferramenteiro.cats).forEach(c => c.items.forEach(x => { _avalonMap[x.id] = x; }));
+  }
+  return _avalonMap[AVALON_ALIASES[it.id] || (it.id + "_AVALON")] || null;
+};
+// Item efetivo do cálculo: com o seletor Avaloniano ligado, a ferramenta
+// vira a variante avaloniana (receita + Energia Avaloniana, foco no nó base).
+const cur = () => {
+  const it = baseCur();
+  if(toolAvalon && $("station").value === "ferramenteiro"){
+    const av = avalonOf(it);
+    if(av) return av;
+  }
+  return it;
+};
+// Mostra o seletor Avaloniano só quando o item selecionado tem variante
+// avaloniana; nos outros itens ele fica oculto.
+function syncToolAvalonToggle(){
+  const btn = $("toolAvalonToggle"); if(!btn) return;
+  const av = $("station").value === "ferramenteiro" ? avalonOf(baseCur()) : null;
+  if(!av) toolAvalon = false;
+  btn.hidden = !av;
+  btn.setAttribute("aria-pressed", String(toolAvalon));
+  btn.querySelector(".toggle-icon").textContent = toolAvalon ? "✓" : "✗";
+}
 const ready = () => { const it = cur(); return !!it && !!it.r; };
 const maxEnch = t => {
   const it = cur();
@@ -12209,7 +12248,7 @@ function onVariant(){
   const maxE = maxEnch(tier);
   if(ench > maxE) ench = maxE;
 
-  syncChips(); refresh(); renderToolPicker();
+  syncChips(); refresh(); renderToolPicker(); syncToolAvalonToggle();
   P = {}; CITY_P = {}; craftBuyCity = {}; CITY_PRICES_CACHE = {}; CITY_SALES_SPEED = {}; sel = 0; perDay = null;
   $("pItem").value = ""; $("msg").textContent = "";
   renderRouteSelect(); renderDetail();
@@ -12417,6 +12456,11 @@ $("premium").addEventListener("click", () => {
   $("premium").querySelector(".toggle-icon").textContent = active ? "✓" : "✗";
   update();
 });
+$("toolAvalonToggle").addEventListener("click", () => {
+  toolAvalon = !toolAvalon;
+  syncToolAvalonToggle();
+  onVariant(); // onVariant já sobe o tier para T4 se estava em T2/T3 (Avaloniana é T4+)
+});
 $("focoToggleCraft").addEventListener("click", () => {
   isFocoActiveCraft = !isFocoActiveCraft;
   $("focoToggleCraft").setAttribute("aria-pressed", String(isFocoActiveCraft));
@@ -12432,7 +12476,7 @@ $("focoToggleRefine").addEventListener("click", () => {
 $("toggleJEmpty").addEventListener("click", () => { const pressed = $("toggleJEmpty").getAttribute("aria-pressed") !== "true"; $("toggleJEmpty").setAttribute("aria-pressed", String(pressed)); $("toggleJEmpty").textContent = pressed ? "✓" : "✗"; update(); });
 $("toggleJFull").addEventListener("click", () => { const pressed = $("toggleJFull").getAttribute("aria-pressed") !== "true"; $("toggleJFull").setAttribute("aria-pressed", String(pressed)); $("toggleJFull").textContent = pressed ? "✓" : "✗"; update(); });
 
-$("station").addEventListener("input", () => { fillCats(); fillItems(); onVariant(); buildCategoryMasteryTable(); });
+$("station").addEventListener("input", () => { toolAvalon = false; fillCats(); fillItems(); onVariant(); buildCategoryMasteryTable(); });
 $("cat").addEventListener("input", () => { syncCatPicker(); fillItems(); onVariant(); buildCategoryMasteryTable(); });
 $("item").addEventListener("input", () => { onVariant(); buildCategoryMasteryTable(); });
 
@@ -13199,6 +13243,7 @@ fetchDailyBonusAuto(); // bak78: busca o bônus de hoje (categoria + %) sozinho;
 onVariant();
 pickerInit("toolItem");
 $("toolItem").addEventListener("input", () => {
+  toolAvalon = false; // trocar de item volta para o normal
   const [ck, ii] = $("toolItem").value.split(":");
   $("cat").value = ck; syncCatPicker(); fillItems(); $("item").value = String(ii); ench = 0;   // tier e encanto vão nos chips; onVariant ajusta o tier p/ o item
   onVariant(); buildCategoryMasteryTable();
