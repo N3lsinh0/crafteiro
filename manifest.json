@@ -1,5 +1,5 @@
 {
-  "background_color": "#0a0f1e",
+  "background_color": "#0d0a07",
   "categories": [
     "utilities",
     "productivity"
@@ -33,5 +33,5 @@
   "scope": "/",
   "short_name": "Crafteiro",
   "start_url": "/",
-  "theme_color": "#0a0f1e"
+  "theme_color": "#0d0a07"
 }
