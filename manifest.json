@@ -1,0 +1,37 @@
+{
+  "background_color": "#0a0f1e",
+  "categories": [
+    "utilities",
+    "productivity"
+  ],
+  "description": "Calculadora de craft e refino do Albion Online: custos, retorno, foco e venda em todas as cidades.",
+  "dir": "ltr",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "/icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "/icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/icons/icon-512-maskable.png",
+      "type": "image/png"
+    }
+  ],
+  "id": "/",
+  "lang": "pt-BR",
+  "name": "O Crafteiro — Calculadora de Craft e Refino",
+  "scope": "/",
+  "short_name": "Crafteiro",
+  "start_url": "/",
+  "theme_color": "#0a0f1e"
+}
