@@ -378,6 +378,16 @@
   #anFetch { background: linear-gradient(135deg, #a855f7, #7e22ce) !important; color: #fff !important; box-shadow: 0 8px 24px rgba(168, 85, 247, 0.45) !important; }
   #fzFetch { background: linear-gradient(135deg, #84cc16, #4d7c0f) !important; color: #fff !important; box-shadow: 0 8px 24px rgba(132, 204, 22, 0.45) !important; }
   #hbFetch { background: linear-gradient(135deg, #14b8a6, #0f766e) !important; color: #fff !important; box-shadow: 0 8px 24px rgba(20, 184, 166, 0.45) !important; }
+  /* Botões "Buscar Preço" menores e cartunados: borda escura grossa e
+     sombra dura de desenho, no mesmo estilo do "Enviar" do Reportar. */
+  #fetch, #rfFetch, #foodFetch, #bFetch, #anFetch, #fzFetch, #hbFetch, #alchFetch {
+    font-size: 0.85rem !important; padding: 8px 20px !important;
+    border: 2px solid #0d0a07 !important;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 4px 10px rgba(0,0,0,0.35) !important;
+  }
+  #fetch:active, #rfFetch:active, #foodFetch:active, #bFetch:active, #anFetch:active, #fzFetch:active, #hbFetch:active, #alchFetch:active {
+    transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.45) !important;
+  }
   .hub-card-icon-wrap svg { width: 22px; height: 22px; }
 
   /* Hub Cards styling */
