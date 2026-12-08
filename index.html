@@ -1938,11 +1938,7 @@
       <label for="reportDesc">O que aconteceu?</label>
       <textarea id="reportDesc" rows="4" placeholder="Ex.: o pre&ccedil;o da barra T6 n&atilde;o apareceu..."></textarea>
     </div>
-    <div class="field">
-      <label for="reportName">Seu nome (opcional)</label>
-      <input id="reportName" type="text" placeholder="Seu nome">
-    </div>
-    <button id="reportSend" class="btn btn--primary" type="button" onclick="sendReportToDb()" style="width:100%;margin-bottom:8px;">Enviar reporte</button>
+    <button id="reportSend" class="btn btn--primary" type="button" onclick="sendReportToDb()" style="width:100%;margin-bottom:8px;">Enviar</button>
     <button class="btn-guest" type="button" onclick="closeReportModal()">Cancelar</button>
     <p class="report-status" id="reportStatus" aria-live="polite"></p>
   </div>
@@ -1957,7 +1953,12 @@
     <button class="close-modal" type="button" onclick="closeReportsModal()" aria-label="Fechar">&times;</button>
     <h1>Reportes</h1>
     <p>Falhas reportadas no site, salvas no banco de dados.</p>
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <button id="reportsTabBtn" class="btn-guest active" type="button" onclick="showReportsList()">Reportes</button>
+      <button id="loginHistoryTabBtn" class="btn-guest" type="button" onclick="openLoginHistory()">Histórico de login</button>
+    </div>
     <div id="reportsList" class="reports-list"></div>
+    <div id="loginHistoryList" class="reports-list" hidden></div>
     <button class="btn-guest" type="button" onclick="closeReportsModal()">Fechar</button>
   </div>
 </div>
@@ -2014,7 +2015,6 @@ async function sendReportToDb(){
   if(r.saved){
     if(st) st.textContent = "Reporte enviado! Obrigado por avisar.";
     if($("reportDesc")) $("reportDesc").value = "";
-    if($("reportName")) $("reportName").value = "";
     setTimeout(closeReportModal, 1200);
   } else if(r.reason === "not-configured"){
     if(st) st.textContent = "Não consegui enviar: o banco de dados ainda não está configurado. Tente de novo mais tarde.";
@@ -2159,6 +2159,7 @@ async function optionalGoogleLogin(){
     const provider = new firebase.auth.GoogleAuthProvider();
     const res = await auth.signInWithPopup(provider);
     updateUserUI(res.user);
+    recordLoginHistory(res.user);
     showLoginStatus("Entrou como " + (res.user && res.user.email ? res.user.email : "Google") + ".");
   }catch(e){
     showLoginStatus("Não consegui entrar com o Google. O acesso continua livre.");
@@ -2188,13 +2189,94 @@ async function loadFirebaseDb(){
     return _firebaseDb;
   }catch(e){ return null; }
 }
+
+// ---- Histórico de login (Firestore, coleção "logins") ----
+// Quando alguém entra com o Google, registra nome, e-mail, data/hora e a
+// aba em que estava, para o Nelsinho ver quem visitou o site e logou.
+// Não salva senha nem token. Se o banco falhar, o login continua normal
+// e ninguém vê erro. Só o login NOVO é registrado — restaurar o login ao
+// abrir o site NÃO cria registro novo.
+// ATENÇÃO: as regras do Firestore hoje só liberam a coleção "reportes"
+// para o e-mail do Nelsinho; é preciso liberar a coleção "logins" do
+// mesmo jeito no console do Firebase, senão o histórico não carrega.
+const OWNER_EMAIL = "nelsinhosiq@hotmail.com";
+let _loginHistoryRecordedFor = "";
+async function recordLoginHistory(user){
+  if(!user || !user.email) return;
+  if(_loginHistoryRecordedFor === user.uid) return;
+  _loginHistoryRecordedFor = user.uid;
+  try{
+    const db = await loadFirebaseDb();
+    if(!db) return;
+    await db.collection("logins").add({
+      nome: user.displayName || "",
+      email: user.email,
+      dataHora: new Date().toISOString(),
+      origem: "google",
+      aba: (typeof currentMainTab !== "undefined" && currentMainTab) ? currentMainTab : "",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }catch(e){ /* login continua normal mesmo se o registro falhar */ }
+}
+function renderLoginHistoryList(items, emptyMsg){
+  const box = $("loginHistoryList"); if(!box) return;
+  if(emptyMsg){ box.innerHTML = '<p class="reports-empty">' + escHtml(emptyMsg) + '</p>'; return; }
+  box.innerHTML = items.map(d => {
+    return '<div class="report-item">'
+      + '<div class="report-item-head"><strong>' + escHtml(d.nome || d.email || "Visitante") + '</strong></div>'
+      + '<div class="report-item-desc">' + escHtml(d.email || "(sem e-mail)") + '</div>'
+      + '<div class="report-item-meta">' + escHtml(reportDateLabel(d)) + (d.aba ? ' · ' + escHtml(d.aba) : '') + '</div>'
+      + '</div>';
+  }).join("");
+}
+async function openLoginHistory(){
+  const list = $("loginHistoryList"), reps = $("reportsList");
+  if(list) list.hidden = false;
+  if(reps) reps.hidden = true;
+  const bR = $("reportsTabBtn"), bL = $("loginHistoryTabBtn");
+  if(bR) bR.classList.remove("active");
+  if(bL) bL.classList.add("active");
+  renderLoginHistoryList(null, "Carregando histórico de login...");
+  if(_googleUserEmail !== OWNER_EMAIL){
+    renderLoginHistoryList(null, "Só o dono do site pode ver o histórico de login.");
+    return;
+  }
+  if(!firebaseConfigured()){
+    renderLoginHistoryList(null, "Banco ainda não configurado — configure o Firebase para ver o histórico.");
+    return;
+  }
+  try{
+    const db = await loadFirebaseDb();
+    if(!db){ renderLoginHistoryList(null, "Não consegui abrir o banco. Tente de novo."); return; }
+    const snap = await db.collection("logins").orderBy("createdAt", "desc").limit(50).get();
+    const items = [];
+    snap.forEach(doc => { const d = doc.data() || {}; d._id = doc.id; items.push(d); });
+    renderLoginHistoryList(items, items.length ? "" : "Ninguém logou no site ainda.");
+  }catch(e){
+    try{
+      const db = await loadFirebaseDb();
+      const snap = await db.collection("logins").limit(50).get();
+      const items = [];
+      snap.forEach(doc => { const d = doc.data() || {}; d._id = doc.id; items.push(d); });
+      items.sort((a, b) => String(b.dataHora || "").localeCompare(String(a.dataHora || "")));
+      renderLoginHistoryList(items, items.length ? "" : "Ninguém logou no site ainda.");
+    }catch(e2){ renderLoginHistoryList(null, "Não consegui carregar o histórico de login."); }
+  }
+}
+function showReportsList(){
+  const list = $("loginHistoryList"), reps = $("reportsList");
+  if(list) list.hidden = true;
+  if(reps) reps.hidden = false;
+  const bR = $("reportsTabBtn"), bL = $("loginHistoryTabBtn");
+  if(bR) bR.classList.add("active");
+  if(bL) bL.classList.remove("active");
+}
 function collectReportData(){
   const tab = $("reportTab") ? $("reportTab").value : "craft";
   return {
     tab: tab,
     aba: reportTabLabel(tab),
     descricao: $("reportDesc") ? $("reportDesc").value.trim() : "",
-    nome: $("reportName") ? $("reportName").value.trim() : "",
     email: _googleUserEmail || "",
     dataHora: new Date().toISOString(),
     status: "novo"
@@ -2229,13 +2311,14 @@ function renderReportsList(items, emptyMsg){
       + '<div class="report-item-head"><strong>' + escHtml(d.aba || d.tab || "Craft") + '</strong>'
       + '<span class="report-item-status">' + (done ? "Resolvido" : "Novo") + '</span></div>'
       + '<div class="report-item-desc">' + escHtml(d.descricao || "(sem descrição)") + '</div>'
-      + '<div class="report-item-meta">' + escHtml(d.email || "(sem e-mail)") + (d.nome ? ' · ' + escHtml(d.nome) : '') + ' · ' + escHtml(reportDateLabel(d)) + '</div>'
+      + '<div class="report-item-meta">' + escHtml(d.email || "(sem e-mail)") + ' · ' + escHtml(reportDateLabel(d)) + '</div>'
       + (done ? '' : '<button class="btn-guest report-resolve-btn" type="button" onclick="markReportResolved(\'' + escHtml(d._id) + '\')">Marcar como resolvido</button>')
       + '</div>';
   }).join("");
 }
 async function openReportsModal(){
   $("reportsModal").hidden = false;
+  showReportsList();
   renderReportsList(null, "Carregando reportes...");
   if(!firebaseConfigured()){
     renderReportsList(null, "Banco ainda não configurado — configure o Firebase para ver os reportes.");
@@ -2327,6 +2410,7 @@ async function gateSignInWithGoogle(){
     const provider = new firebase.auth.GoogleAuthProvider();
     const res = await auth.signInWithPopup(provider);
     updateUserUI(res.user);
+    recordLoginHistory(res.user);
     forgetGuest();
     loginGateStatus("");
     setAuthLocked(false);
