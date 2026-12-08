@@ -266,8 +266,7 @@
      posição, nem o comportamento do painel. */
   #btnHomeInfo img, #btnRefInfoSub img, #btnFoodInfoSub img,
   #btnButcherInfo img, #btnAlchInfo img, [id$="PanelBtn"] img,
-  [id$="InfoSection"] img, [id$="PanelBody"] img,
-  [id$="MasteryBody"] img, #tierInfoBodyCraft img,
+  [id$="InfoSection"] > div:first-of-type img,
   .refine-sub-tabs .sub-tab-btn img {
     background: radial-gradient(circle at 35% 30%, #f5c542, #bd8a1d);
     border: 2px solid #0d0a07 !important;
@@ -276,13 +275,23 @@
     box-sizing: border-box;
     filter: saturate(1.35) contrast(1.08) drop-shadow(2px 2px 0 rgba(0,0,0,.45));
   }
+  /* Ícones dos itens da tabela de maestria do Painel do Destino (bak71):
+     só a imagem original do item, sem forma redonda, sem borda e sem
+     fundo ao redor — o medalhão acima vale só para o ícone da aba no
+     título do painel e nos botões. */
+  [id$="PanelBody"] img, [id$="MasteryBody"] img,
+  #tierInfoBodyCraft img, [id$="InfoSection"] table img {
+    background: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    filter: none !important;
+  }
   /* Ícones um pouco maiores para o medalhão aparecer. */
   #btnHomeInfo img, #btnRefInfoSub img, #btnFoodInfoSub img,
   #btnButcherInfo img, #btnAlchInfo img, [id$="PanelBtn"] img,
   .refine-sub-tabs .sub-tab-btn img { width: 22px !important; height: 22px !important; }
-  [id$="InfoSection"] > div img { width: 24px !important; height: 24px !important; }
-  [id$="InfoSection"] [id$="MasteryBody"] img, [id$="PanelBody"] img,
-  #tierInfoBodyCraft img { width: 30px !important; height: 30px !important; }
+  [id$="InfoSection"] > div:first-of-type img { width: 24px !important; height: 24px !important; }
   .refine-sub-tabs .sub-tab-btn img { width: 22px !important; height: 22px !important; }
   /* Ícone emoji do painel (ex: 🐾 da Criação de animais): contorno escuro. */
   [id$="PanelBtn"] > span:first-child {
