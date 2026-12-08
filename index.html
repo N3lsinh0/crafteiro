@@ -335,7 +335,7 @@
   body.pc-mode .hub-cards-grid {
     display: grid !important;
     grid-template-columns: repeat(3, 1fr) !important;
-    gap: 16px !important;
+    gap: 12px !important;
   }
   body.pc-mode .rf-city-grid {
     grid-template-columns: repeat(4, 1fr) !important;
@@ -378,19 +378,19 @@
   #anFetch { background: linear-gradient(135deg, #a855f7, #7e22ce) !important; color: #fff !important; box-shadow: 0 8px 24px rgba(168, 85, 247, 0.45) !important; }
   #fzFetch { background: linear-gradient(135deg, #84cc16, #4d7c0f) !important; color: #fff !important; box-shadow: 0 8px 24px rgba(132, 204, 22, 0.45) !important; }
   #hbFetch { background: linear-gradient(135deg, #14b8a6, #0f766e) !important; color: #fff !important; box-shadow: 0 8px 24px rgba(20, 184, 166, 0.45) !important; }
-  .hub-card-icon-wrap svg { width: 30px; height: 30px; }
+  .hub-card-icon-wrap svg { width: 22px; height: 22px; }
 
   /* Hub Cards styling */
   .hub-hero {
     text-align: center;
-    padding: 24px 14px 16px;
+    padding: 12px 10px 10px;
     background: linear-gradient(145deg, rgba(22, 32, 50, 0.9), rgba(33, 26, 18, 0.8));
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    margin-bottom: 16px;
+    margin-bottom: 10px;
   }
   .hub-hero h1 {
-    font-size: 1.6rem;
+    font-size: 1.25rem;
     font-weight: 800;
     margin: 0 0 6px;
     color: var(--brass);
@@ -405,10 +405,10 @@
     background: var(--panel-glass);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 18px 16px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 6px;
     cursor: pointer;
     transition: all 0.25s ease;
     position: relative;
@@ -425,9 +425,9 @@
     gap: 12px;
   }
   .hub-card-icon-wrap {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
     background: #171208;
     border: 1px solid var(--line);
     display: flex;
@@ -441,14 +441,14 @@
     object-fit: contain;
   }
   .hub-card-title {
-    font-size: 1.05rem;
+    font-size: 0.95rem;
     font-weight: 800;
     color: var(--text);
   }
   .hub-card-desc {
     color: var(--mute);
-    font-size: 0.78rem;
-    line-height: 1.4;
+    font-size: 0.72rem;
+    line-height: 1.3;
     margin: 0;
   }
   .hub-card-btn {
@@ -548,7 +548,7 @@
   .group-sub-row .sub-tab-btn.active { color: var(--brass); background: rgba(224, 169, 46, 0.18); border-color: var(--brass); }
   .group-sub-row .sub-tab-btn svg { width: 19px; height: 19px; }
 
-  .hub-cards-grid{display:flex;flex-direction:column;gap:12px}
+  .hub-cards-grid{display:flex;flex-direction:column;gap:8px}
   /* ---- Modo Celular (Mobile) ---- */
   body.mobile-mode main {
     max-width: 520px !important;
@@ -882,9 +882,6 @@
         </button>
         <div id="userMenu" class="user-menu" hidden>
           <div id="userMenuName" class="user-menu-name">Sem login</div>
-          <div class="user-menu-title">Histórico de pesquisas</div>
-          <div id="historyList" class="history-list"></div>
-          <button class="user-menu-clear" type="button" onclick="clearSearchHistory()">Limpar histórico</button>
           <button id="userMenuLogoutBtn" type="button" onclick="optionalGoogleLogout()" hidden>Sair</button>
           <button id="userMenuLoginBtn" type="button" onclick="optionalGoogleLogin()">Entrar com Google</button>
         </div>
@@ -939,7 +936,7 @@
     <div id="mainSectionHome" class="craft-sub-content">
       <div class="hub-hero">
         <h1>O Crafteiro</h1>
-        <p>Calculadora inteligente de Craft, Refino, Culinária e Alquimia para Albion Online</p>
+        <p>Craft, Refino, Culinária e Alquimia — Albion Online</p>
       </div>
 
       <div class="hub-cards-grid">
@@ -950,11 +947,9 @@
             </div>
             <div>
               <div class="hub-card-title">Craft de Equipamentos</div>
-              <span class="tag" style="margin-left:0; color:#e0a92e; border-color:#e0a92e;">Armas & Armaduras</span>
             </div>
           </div>
-          <p class="hub-card-desc">Calcule custos de forja, bônus de cidades, taxas de retorno (RRR), lucro por unidade e vendas no Mercado Negro.</p>
-          <div class="hub-card-btn">Acessar Calculadora de Craft &rarr;</div>
+          <p class="hub-card-desc">Forja, bônus de cidade, RRR e Mercado Negro.</p>
         </div>
 
         <div class="hub-card" onclick="switchMainTab('refine')">
@@ -964,11 +959,9 @@
             </div>
             <div>
               <div class="hub-card-title">Refino de Recursos</div>
-              <span class="tag" style="margin-left:0; color:#3b82f6; border-color:#3b82f6;">Tecido, Couro, Barra, Tábua</span>
             </div>
           </div>
-          <p class="hub-card-desc">Compare os preços dos insumos em todas as cidades, bônus de refino, gasto de foco e média de vendas.</p>
-          <div class="hub-card-btn">Acessar Calculadora de Refino &rarr;</div>
+          <p class="hub-card-desc">Preços em todas as cidades, foco e vendas.</p>
         </div>
 
         <div class="hub-card" onclick="switchMainTab('food')">
@@ -978,11 +971,9 @@
             </div>
             <div>
               <div class="hub-card-title">Culinária & Alimentos</div>
-              <span class="tag" style="margin-left:0; color:#10b981; border-color:#10b981;">Omeletes, Tortas, Guisados</span>
             </div>
           </div>
-          <p class="hub-card-desc">Produção de pratos, molhos, ingredientes do Moinho, carne do Açougue, bônus de Caerleon (+15%) e ROI.</p>
-          <div class="hub-card-btn">Acessar Calculadora de Food &rarr;</div>
+          <p class="hub-card-desc">Pratos, molhos e ingredientes do Moinho.</p>
         </div>
 
         <div class="hub-card" onclick="switchMainTab('butcher')">
@@ -992,11 +983,9 @@
             </div>
             <div>
               <div class="hub-card-title">Açougue</div>
-              <span class="tag" style="margin-left:0; color:#ef4444; border-color:#ef4444;">Carnes cruas e peixe picado</span>
             </div>
           </div>
-          <p class="hub-card-desc">Transforme animais em carne (18 por craft), com bônus de cidade, retorno de produção e média de vendas.</p>
-          <div class="hub-card-btn">Acessar Açougue &rarr;</div>
+          <p class="hub-card-desc">Animais em carne, bônus e vendas.</p>
         </div>
 
         <div class="hub-card" onclick="switchMainTab('animals')">
@@ -1006,11 +995,9 @@
             </div>
             <div>
               <div class="hub-card-title">Criação de Animais</div>
-              <span class="tag" style="margin-left:0; color:#a855f7; border-color:#a855f7;">Animais, cavalos, bois e montarias</span>
             </div>
           </div>
-          <p class="hub-card-desc">Custo de filhotes e alimento, chance de cria com foco, tempo do ciclo e lucro por animal criado.</p>
-          <div class="hub-card-btn">Acessar Criação de Animais &rarr;</div>
+          <p class="hub-card-desc">Filhotes, alimento, foco e lucro por animal.</p>
         </div>
 
         <div class="hub-card" onclick="switchMainTab('farmer')">
@@ -1020,11 +1007,9 @@
             </div>
             <div>
               <div class="hub-card-title">Fazendeiro</div>
-              <span class="tag" style="margin-left:0; color:#84cc16; border-color:#84cc16;">Nabo, Repolho, Batata, Milho, Abóbora</span>
             </div>
           </div>
-          <p class="hub-card-desc">Plantio de 9 espaços: retorno de sementes, foco, bônus de cidade e lucro da colheita.</p>
-          <div class="hub-card-btn">Acessar Fazendeiro &rarr;</div>
+          <p class="hub-card-desc">Plantio, sementes, foco e lucro da colheita.</p>
         </div>
 
         <div class="hub-card" onclick="switchMainTab('herbalist')">
@@ -1034,11 +1019,9 @@
             </div>
             <div>
               <div class="hub-card-title">Herbolista</div>
-              <span class="tag" style="margin-left:0; color:#14b8a6; border-color:#14b8a6;">Bardana, Cardo, Dedaleira, Verbasco, Milefólio</span>
             </div>
           </div>
-          <p class="hub-card-desc">Plantio de ervas: retorno de sementes, foco, bônus de cidade e lucro da colheita.</p>
-          <div class="hub-card-btn">Acessar Herbolista &rarr;</div>
+          <p class="hub-card-desc">Ervas, sementes, foco e lucro da colheita.</p>
         </div>
 
         <div class="hub-card" onclick="switchMainTab('alchemist')">
@@ -1048,17 +1031,14 @@
             </div>
             <div>
               <div class="hub-card-title">Alquimista</div>
-              <span class="tag" style="margin-left:0; color:#22d3ee; border-color:#22d3ee;">Poções T2–T8</span>
             </div>
           </div>
-          <p class="hub-card-desc">Poções de cura, energia, veneno e mais: ervas, extratos arcanos, bônus de Brecilien (+15%) e ROI.</p>
-          <div class="hub-card-btn">Acessar Alquimista &rarr;</div>
+          <p class="hub-card-desc">Poções T2–T8, bônus de Brecilien e ROI.</p>
         </div>
 
       </div>
 
 
-      <footer>O Crafteiro — Preços e ícones oficiais do Albion Online.</footer>
     </div>
 
 
@@ -2099,11 +2079,11 @@ function updateUserUI(user){
   }
   closeUserMenu();
 }
-// Tocar na foto: abre o pop com o HISTÓRICO de pesquisas e, embaixo, "Sair".
+// Tocar na foto: abre o pop só com o nome e "Sair".
 // Se não estiver logado, entra com o Google.
 function onUserPhotoClick(){
   const menu = $("userMenu");
-  if(_googleUserEmail){ if(menu){ if(menu.hidden) renderHistoryList(); menu.hidden = !menu.hidden; } }
+  if(_googleUserEmail){ if(menu){ menu.hidden = !menu.hidden; } }
   else optionalGoogleLogin();
 }
 function closeUserMenu(){ const m = $("userMenu"); if(m) m.hidden = true; }
@@ -2135,8 +2115,9 @@ function fmtHistPrice(p){ return p > 0 ? ("$" + Number(p).toLocaleString("pt-BR"
 function historyItemHtml(h, i){
   let when = "";
   try{ when = new Date(h.when).toLocaleString("pt-BR"); }catch(e){ when = String(h.when || ""); }
-  const img = h.icon
-    ? '<img class="history-item-icon" src="' + iconUrl(h.icon, 48) + '" alt="" onerror="imgFallback(this,1)">'
+  const icon = historyIconFor(h);
+  const img = icon
+    ? '<img class="history-item-icon" src="' + iconUrl(icon, 48) + '" alt="" onerror="imgFallback(this,1)">'
     : '<span class="history-item-icon"></span>';
   return '<button class="history-item" type="button" onclick="replaySearchHistory(' + i + ')">'
     + img
@@ -2145,14 +2126,58 @@ function historyItemHtml(h, i){
     + '<span class="history-item-meta">' + escHtml(h.tab || "") + (h.city ? ' · ' + escHtml(h.city) : '') + ' · ' + escHtml(when) + '</span></span>'
     + '</button>';
 }
-// Pop da foto: no máximo os 2 ÚLTIMOS itens.
-function renderHistoryList(){
-  const box = $("historyList"); if(!box) return;
-  const list = loadSearchHistory().slice(0, 2);
-  if(!list.length){ box.innerHTML = '<p class="reports-empty">Nenhuma pesquisa ainda. Use o botão de busca de preço em qualquer aba.</p>'; return; }
-  box.innerHTML = list.map((h, i) => historyItemHtml(h, i)).join("");
+function clearSearchHistory(){ saveSearchHistory([]); renderSearchHistoryPage(); }
+// Resolve o ícone de uma entrada do histórico pelo nome e aba: entradas antigas,
+// salvas antes do ícone existir, não têm "icon" gravado — o ícone é achado na
+// hora de exibir, nas tabelas de itens do site, para a imagem carregar.
+function historyIconFor(h){
+  if(h.icon) return h.icon;
+  const m = String(h.item || "").match(/^(.*?) T(\d+)(?:\.(\d+))?\s*$/);
+  if(!m) return "";
+  const name = m[1], tier = +m[2], ench = +(m[3] || 0), enc = ench ? "@" + ench : "";
+  try{
+    switch(h.tab){
+      case "Craft":
+        for(const st of Object.values(DATA.cat || {}))
+          for(const c of Object.values(st.cats || {}))
+            for(const it of (c.items || []))
+              if(it.n === name) return "T" + tier + "_" + it.id + enc;
+        return "";
+      case "Refino":
+        for(const r of Object.values(RES))
+          if(r.refNome === name)
+            return ench ? ("T" + tier + "_" + r.ref + "_LEVEL" + ench + "@" + ench) : ("T" + tier + "_" + r.ref);
+        return "";
+      case "Food":
+        for(const cat of Object.values(FOOD_CATALOG))
+          for(const it of (cat.items || []))
+            if(it.n === name && it.tier === tier) return it.id + enc;
+        for(const cat of Object.values(FOOD_CATALOG))
+          for(const it of (cat.items || []))
+            if(it.n === name) return it.id + enc;
+        return "";
+      case "Açougue":
+        for(const a of Object.values(BUTCHER_ANIMALS))
+          if(a.meatNome === name) return a.meat;
+        return "";
+      case "Alquimista":
+        for(const p of ALCH_POTIONS)
+          if(p.n === name) return "T" + tier + "_" + p.id + enc;
+        return "";
+      case "Fazendeiro": case "Herbolista": {
+        const px = h.tab === "Fazendeiro" ? "fz" : "hb";
+        for(const c of (((PLANTS[px] || {}).items) || []))
+          if(c.nome === name) return c.crop;
+        return "";
+      }
+      case "Animais":
+        for(const a of ANIMALS)
+          if(a.nome === name) return a.id + "_GROWN";
+        return "";
+    }
+  }catch(e){ return ""; }
+  return "";
 }
-function clearSearchHistory(){ saveSearchHistory([]); renderHistoryList(); renderSearchHistoryPage(); }
 // ---- Página do Histórico de pesquisas (tela grande, botão no topo) ----
 function openSearchHistoryPage(){
   closeUserMenu();
