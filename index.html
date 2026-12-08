@@ -1808,6 +1808,7 @@
             <div class="row-data">
               <div class="item-card-row"><span><img id="bAnimalIcon" class="item-icon" src="" alt="" style="display:none;" onerror="imgFallback(this)"><span id="bAnimalLabel">Carne</span></span><b id="bAnimalTotal">0</b></div>
               <div style="font-size:0.7rem; color:var(--mute)" id="bAnimalQty"></div>
+              <div style="font-size:0.7rem; color:var(--mute)" id="bAnimalBuy"></div>
               <div class="field" style="margin-top:4px;">
                 <label for="bAnimalPrice">Preço de compra do animal</label>
                 <input id="bAnimalPrice" type="number" min="0" placeholder="0" onfocus="this.select()">
@@ -11983,7 +11984,6 @@ function renderDetail(){
     cities.forEach(c => { const v = (((cp[c] || {})[modeNow]) || {}).price || 0; if(v > 0 && v < low){ low = v; cheapest = c; } });
     const curCity = craftPickCity(l.id);
     const stock = stockOf(l.id);
-    const buy = stockLeft(l.id, l.qty);
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
     const bonusChip = l.res ? `<button type="button" class="chip" style="--tone:#e0a92e;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}')">${RATE_BONUS[l.res] ? "✓" : "✗"} Cidade bônus</button>` : "";
     const cityGrid = cities.length > 1 ? `<div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
@@ -12007,7 +12007,7 @@ function renderDetail(){
         <b id="td${i}">0</b>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:0.7rem; color:var(--mute)">Compra: <b>${compraTxt(buy, unit(l.id))}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span>
+        <span style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(buyTake)}x</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span>
         <span class="update-time" id="upd-${l.id}">${formatTimeAgo(tUpd)}</span>${bonusChip}
       </div>
       ${cityGrid}
@@ -12939,7 +12939,7 @@ function rfRenderDetail(){
         <b id="rfTd${i}">${money(buy * unitPrice)}</b>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);">
-        <span>Compra: <b>${compraTxt(buy, unitPrice)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span class="pct-badge">${l.badge}</span>
+        <span>Compra: <b>${money(buyTake)}x</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span class="pct-badge">${l.badge}</span>
       </div>
       <div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
@@ -13637,7 +13637,7 @@ function foodRenderDetail() {
     });
     const curCity = foodPickCity(l.key, mode);
     const unitPrice = (((prices[curCity] || {})[mode]) || {}).price || 0;
-    const compraRow = l.make ? "" : `<div style="font-size:0.7rem; color:var(--mute);">Compra: <b>${compraTxt(l.qty, unitPrice)}</b></div>`;
+    const compraRow = l.make ? "" : `<div style="font-size:0.7rem; color:var(--mute);">Compra: <b>${money(l.take ?? l.qty)}x</b></div>`;
     const head = `<div class="item-card-row">
         <span>${icon}<span>${l.nome} <b style="color:var(--brass)">(${money(l.qty)}x)</b>${manual}</span></span>
         <span class="pct-badge" style="flex-shrink:0">${badge}</span>
@@ -14003,6 +14003,7 @@ function bUpdate() {
   const r = bRecipe();
   const animalPrice = num("bAnimalPrice");
   $("bAnimalQty").textContent = `Qtd: ${money(r.animals)} ${r.animals === 1 ? "animal" : "animais"} (o animal é consumido inteiro)`;
+  $("bAnimalBuy").textContent = `Compra: ${money(r.animals)}x`;
   const animalCost = r.animals * animalPrice;
   $("bAnimalTotal").textContent = money(animalCost);
   $("bFeeVal").textContent = money(r.fee);
@@ -14450,7 +14451,7 @@ function alchRender() {
     cities.forEach(c => { const p = (((alchIngQ[l.id] || {})[c] || {})[mode] || {}).price || 0; if(p > 0 && p < low) { low = p; cheapest = c; } });
     return `<div class="row-data">
       <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome} <b style="color:var(--brass)">(${money(l.qty)}x)</b>${l.extract ? " (encanto)" : ""}</span></span><b style="white-space:nowrap">${money(total)}</b></div>
-      <div style="font-size:0.7rem; color:var(--mute)">Compra: <b>${compraTxt(l.qty, price)}</b></div>
+      <div style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(l.take ?? l.qty)}x</b></div>
       <div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
         ${cities.map(c => {
@@ -14867,6 +14868,7 @@ function plantSectionHtml(px) {
         <div class="row-data">
           <div class="item-card-row"><span><img id="${px}SeedIcon" class="item-icon" src="" alt="" onerror="imgFallback(this)"><span id="${px}SeedLabel">Sementes</span></span><b id="${px}SeedTotal">0</b></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="${px}SeedQty"></div>
+          <div style="font-size:0.7rem; color:var(--mute)" id="${px}SeedBuy"></div>
           <div class="field" style="margin-top:4px;"><label for="${px}SeedPrice">Preço da semente</label><input id="${px}SeedPrice" type="number" min="0" placeholder="0" onfocus="this.select()"></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="${px}SeedHint"></div>
           <div id="${px}SeedGrid" style="margin-top:4px"></div>
@@ -14945,6 +14947,7 @@ function plantRender(px) {
 function plantUpdate(px) {
   const r = plantCalc(px);
   $(px + "SeedQty").textContent = `Plantadas: ${money(r.n)} · voltam ~${r.seedsBack.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} · líquido: ${r.netSeeds.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}`;
+  $(px + "SeedBuy").textContent = `Compra: ${Math.max(0, r.netSeeds).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x`;
   $(px + "SeedTotal").textContent = money(r.seedCost);
   $(px + "FocusVal").textContent = r.focus ? `${money(r.focusTotal)} (${focusPerSlot(`${px}_spec_${r.c.k}`)}/espaço)` : "0 (Desativado)";
   $(px + "ReturnFocus").textContent = r.focusSlotsNeeded > 0 ? `${r.focusSlotsNeeded} de ${r.n} espaço${r.n === 1 ? "" : "s"} · ${money(r.focusToReturnSeeds)} foco` : "—";
@@ -15294,18 +15297,21 @@ function animalSectionHtml() {
         <div class="row-data">
           <div class="item-card-row"><span><span id="anBabyEmoji" style="display:inline-flex;align-items:center"></span><span id="anBabyLabel">Filhote</span></span><b id="anBabyCost">0</b></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="anBabyQty"></div>
+          <div style="font-size:0.7rem; color:var(--mute)" id="anBabyBuy"></div>
           <div id="anBabyGrid" style="margin-top:4px"></div>
           <div class="field" style="margin-top:4px;"><label for="anBabyPrice">Preço do filhote (valor de cada um)</label><input id="anBabyPrice" type="number" min="0" placeholder="0" onfocus="this.select()"></div>
         </div>
         <div class="row-data">
           <div class="item-card-row"><span><img id="anFeedIcon" class="item-icon" src="" alt="" onerror="imgFallback(this)"><span id="anFeedLabel">Alimento</span></span><b id="anFeedCost">0</b></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="anFeedQty"></div>
+          <div style="font-size:0.7rem; color:var(--mute)" id="anFeedBuy"></div>
           <div id="anFeedGrid" style="margin-top:4px"></div>
           <div class="field" style="margin-top:4px;"><label for="anFeedPrice">Preço do alimento (unidade)</label><input id="anFeedPrice" type="number" min="0" placeholder="0" onfocus="this.select()"></div>
         </div>
         <div class="row-data" id="anAdultBuyBox" hidden>
           <div class="item-card-row"><span><span id="anAdultBuyEmoji" style="display:inline-flex;align-items:center"></span><span id="anAdultBuyLabel">Adulto pronto (compra)</span></span><b id="anAdultBuyCost">0</b></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="anAdultBuyQty"></div>
+          <div style="font-size:0.7rem; color:var(--mute)" id="anAdultBuyBuy"></div>
           <div id="anAdultBuyGrid" style="margin-top:4px"></div>
           <div class="field" style="margin-top:4px;"><label for="anAdultBuyPrice">Preço de compra do adulto pronto (valor de cada um)</label><input id="anAdultBuyPrice" type="number" min="0" placeholder="0" onfocus="this.select()"></div>
         </div>
@@ -15319,7 +15325,7 @@ function animalSectionHtml() {
             <div style="font-size:0.7rem; color:var(--mute)" id="anMountInfo"></div>
           </div>
         </div>
-        <div class="row-data" id="anProdFeedBox" hidden><div class="item-card-row"><span>Ração p/ produzir (ovos/leite)</span><b id="anProdFeedCost">0</b></div><div style="font-size:0.7rem; color:var(--mute)" id="anProdFeedQty"></div></div>
+        <div class="row-data" id="anProdFeedBox" hidden><div class="item-card-row"><span>Ração p/ produzir (ovos/leite)</span><b id="anProdFeedCost">0</b></div><div style="font-size:0.7rem; color:var(--mute)" id="anProdFeedQty"></div><div style="font-size:0.7rem; color:var(--mute)" id="anProdFeedBuy"></div></div>
         <div class="row-data"><div class="item-card-row"><span>Foco gasto</span><b id="anFocusVal" style="color:var(--brass)">0</b></div></div>
         <div class="row-data total"><div class="item-card-row"><span>Custo Total</span><span id="anCost">0</span></div></div>
       </div>
@@ -15505,6 +15511,7 @@ function animalMountBuild() {
     return `<div class="row-data">
       <div class="item-card-row"><span><img class="item-icon" src="${iconUrl(id, 64)}" alt="" onerror="imgFallback(this)"><span>${mm.nome}</span></span><b id="anMatTot${i}">0</b></div>
       <div style="font-size:0.7rem; color:var(--mute)" id="anMatQty${i}"></div>
+      <div style="font-size:0.7rem; color:var(--mute)" id="anMatBuy${i}"></div>
       ${anGridHtml(id)}
       <div class="field" style="margin-top:4px;"><label>Preço unitário</label><input type="number" min="0" placeholder="0" value="${anMatP[id] || ""}" onfocus="this.select()" oninput="anMatPrice('${id}', this.value)"></div>
     </div>`;
@@ -15575,13 +15582,17 @@ function animalRender() {
 
 function animalUpdate() {
   const r = animalCalc();
+  const adultMode = r.prodOn && r.prodMode === "adult";
   $("anBabyCost").textContent = money(r.babyCost);
   $("anBabyQty").textContent = `${money(r.n)} filhote(s) × ${money(r.babyPrice)}`;
+  $("anBabyBuy").textContent = `Compra: ${money(adultMode ? 0 : r.n)}x`;
   $("anFeedCost").textContent = money(r.feedCost);
   $("anFeedQty").textContent = `${money(r.units)} unidades (${r.a.food} por animal)`;
+  $("anFeedBuy").textContent = `Compra: ${money(adultMode ? 0 : r.units)}x`;
   r.mats.forEach((m, i) => {
     $("anMatTot" + i).textContent = money(m.eff * m.price);
     $("anMatQty" + i).textContent = `${m.perMount} por montaria · bruto ${money(m.gross)} · efetivo ${money(m.eff)}`;
+    $("anMatBuy" + i).textContent = `Compra: ${money(m.eff)}x`;
   });
   $("anFocusVal").textContent = (r.prodOn && r.prodMode === "adult") ? "0 (sem criação — adulto comprado)" : (r.focus ? `${money(r.focusTotal)} (${r.days} aplicação(ões) por animal)` : "0 (Desativado)");
   $("anCost").textContent = money(r.cost);
@@ -15621,6 +15632,7 @@ function animalUpdate() {
   if(r.prodOn && r.prodMode === "adult") {
     $("anAdultBuyCost").textContent = money(r.adultBuyCost);
     $("anAdultBuyQty").textContent = `${money(r.n)} adulto(s) × ${money(r.adultBuyPrice)} (compra — o adulto é vendido depois de produzir)`;
+    $("anAdultBuyBuy").textContent = `Compra: ${money(r.n)}x`;
     $("anBabyQty").textContent += " · não conta no modo adulto";
     $("anFeedQty").textContent += " · não conta no modo adulto";
   }
@@ -15631,6 +15643,7 @@ function animalUpdate() {
     $("anProdQty").textContent = `${r.n} adulto(s) × ${r.prodPerAdult} (7–11 no jogo) por coleta de 22h${r.prem ? " · Premium dobra" : ""} · ${money(r.prodPrice)} cada · taxa -${money(r.prodTax)}`;
     $("anProdFeedCost").textContent = money(r.prodFeedCost);
     $("anProdFeedQty").textContent = `${r.n} adulto(s) × ${r.a.food} de ração p/ produzir`;
+    $("anProdFeedBuy").textContent = `Compra: ${money(r.n * r.a.food)}x`;
   }
   // Comparação criar do zero × comprar adulto pronto (só quando produz ovos/leite).
   $("anProdCompare").hidden = !r.prodOn;
