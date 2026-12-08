@@ -13745,9 +13745,14 @@ function foodRenderDetail() {
     });
     const curCity = foodPickCity(l.key, mode);
     const unitPrice = (((prices[curCity] || {})[mode]) || {}).price || 0;
-    const compraRow = l.make ? "" : `<div style="font-size:0.7rem; color:var(--mute);">Compra: <b>${money(l.take ?? l.qty)}x</b></div>`;
+    const stock = stockEff(l.key);
+    const buyTake = stockLeft(l.key, l.take ?? l.qty);
+    const buyQty = stockLeft(l.key, l.qty);
+    const stockBox = l.make ? "" : `<span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.key) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.key) ? "" : "disabled"} onchange="setStock('${l.key}', this.value); foodRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.key)}" onclick="toggleStock('${l.key}'); foodRenderDetail()">${stockActive(l.key) ? "✓" : "✗"}</button></span>`;
+    const compraRow = l.make ? "" : `<div style="font-size:0.7rem; color:var(--mute);">Compra: <b>${money(buyTake)}x</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</div>`;
     const head = `<div class="item-card-row">
         <span>${icon}<span>${l.nome}${manual}</span></span>
+        ${stockBox}
         <span class="pct-badge" style="flex-shrink:0">${badge}</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">${makeBtn}${bonusBtn}</div>
@@ -13768,7 +13773,7 @@ function foodRenderDetail() {
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
-            <div class="rf-city-qty">Qtd: ${money(l.take ?? l.qty)}</div>
+            <div class="rf-city-qty">Qtd: ${money(buyTake)}</div>
           </div>`;
         }).join("")}
       </div>
@@ -13776,7 +13781,7 @@ function foodRenderDetail() {
         <label>Preço unitário</label>
         <input type="number" min="0" value="${unitPrice || ""}" placeholder="0" onfocus="this.select()" oninput="foodOnCustomPrice(event, '${l.key}')">
       </div>
-      <div class="rf-item-total">Total: <span id="foodTd${i}">${money(l.qty * unitPrice)}</span></div>
+      <div class="rf-item-total">Total: <span id="foodTd${i}">${money(buyQty * unitPrice)}</span></div>
     </div>`;
   }).join("");
 
@@ -13815,7 +13820,7 @@ function foodUpdate() {
     else {
       const c = foodPickCity(l.key, mode);
       const p = (((foodP[l.key] || {})[c] || {})[mode] || {}).price || 0;
-      tot = l.qty * p;
+      tot = stockLeft(l.key, l.qty) * p;
     }
     ingCost += tot;
     const td = $("foodTd" + i);
@@ -14553,13 +14558,16 @@ function alchRender() {
 
   $("alchDetail").innerHTML = r.lines.map(l => {
     const price = alchIngP[l.id] || 0;
-    const total = l.qty * price;
+    const stock = stockEff(l.id);
+    const buyTake = stockLeft(l.id, l.take ?? l.qty);
+    const buyQty = stockLeft(l.id, l.qty);
+    const total = buyQty * price;
     const cities = alchBuyCities(), mode = alchMode(), curCity = alchPickCity(l.id, mode);
     let cheapest = "", low = Infinity;
     cities.forEach(c => { const p = (((alchIngQ[l.id] || {})[c] || {})[mode] || {}).price || 0; if(p > 0 && p < low) { low = p; cheapest = c; } });
     return `<div class="row-data">
-      <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome}${l.extract ? " (encanto)" : ""}</span></span><b style="white-space:nowrap">${money(total)}</b></div>
-      <div style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(l.take ?? l.qty)}x</b></div>
+      <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome}${l.extract ? " (encanto)" : ""}</span></span><span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); alchRender()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); alchRender()">${stockActive(l.id) ? "✓" : "✗"}</button></span><b style="white-space:nowrap">${money(total)}</b></div>
+      <div style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(buyTake)}x</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</div>
       <div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
         ${cities.map(c => {
@@ -14568,7 +14576,7 @@ function alchRender() {
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
-            <div class="rf-city-qty">Qtd: ${money(l.take ?? l.qty)}</div>
+            <div class="rf-city-qty">Qtd: ${money(buyTake)}</div>
           </div>`;
         }).join("")}
       </div>
@@ -14586,7 +14594,7 @@ window.alchSetPrice = (id, v) => {
 function alchUpdate() {
   const r = alchRecipe();
   let ingCost = 0;
-  r.lines.forEach(l => { ingCost += l.qty * (alchIngP[l.id] || 0); });
+  r.lines.forEach(l => { ingCost += stockLeft(l.id, l.qty) * (alchIngP[l.id] || 0); });
   const cost = ingCost + r.fee;
   $("alchFeeVal").textContent = money(r.fee);
   $("alchNutSpent").textContent = r.nutrition.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -14974,7 +14982,7 @@ function plantSectionHtml(px) {
       <h2>Custos do plantio</h2>
       <div class="tbl">
         <div class="row-data">
-          <div class="item-card-row"><span><img id="${px}SeedIcon" class="item-icon" src="" alt="" onerror="imgFallback(this)"><span id="${px}SeedLabel">Sementes</span></span><b id="${px}SeedTotal">0</b></div>
+          <div class="item-card-row"><span><img id="${px}SeedIcon" class="item-icon" src="" alt="" onerror="imgFallback(this)"><span id="${px}SeedLabel">Sementes</span></span><span class="stock-inline"><span>Estoque</span><input type="number" id="${px}SeedStock" min="0" placeholder="0" onfocus="this.select()" onchange="setPlantStock('${px}', this.value)"><button type="button" id="${px}SeedStockToggle" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="true" onclick="togglePlantStock('${px}')">✓</button></span><b id="${px}SeedTotal">0</b></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="${px}SeedQty"></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="${px}SeedBuy"></div>
           <div class="field" style="margin-top:4px;"><label for="${px}SeedPrice">Preço da semente</label><input id="${px}SeedPrice" type="number" min="0" placeholder="0" onfocus="this.select()"></div>
@@ -15024,7 +15032,10 @@ function plantCalc(px) {
   const seedsBack = n * chance;
   const netSeeds = n - seedsBack;
   const seedPrice = num(px + "SeedPrice"), cropPrice = num(px + "CropPrice");
-  const seedCost = netSeeds * seedPrice;
+  // Estoque de sementes: o que já tem em casa não precisa comprar.
+  const stock = stockEff(c.seed);
+  const buySeeds = Math.max(0, netSeeds - stock);
+  const seedCost = buySeeds * seedPrice;
   const tp = prem ? 6.5 : 10.5;
   const gross = harvest * cropPrice, tax = gross * tp / 100, net = gross - tax;
   const profit = net - seedCost;
@@ -15035,7 +15046,7 @@ function plantCalc(px) {
   const focusSlotsNeeded = c.focus > c.base ? Math.min(n, Math.ceil(n * (1 - c.base) / (c.focus - c.base) - 1e-9)) : 0;
   const focusToReturnSeeds = focusSlotsNeeded * focusPerSlot(`${px}_spec_${c.k}`);
   const seedsBackWithFocus = focusSlotsNeeded * c.focus + (n - focusSlotsNeeded) * c.base;
-  return { c, n, focus, prem, bonusCity, chance, harvest, seedsBack, netSeeds, seedPrice, cropPrice, seedCost, tp, gross, tax, net, profit, focusTotal, focusSlotsNeeded, focusToReturnSeeds, seedsBackWithFocus, hours: prem ? 22 : 44 };
+  return { c, n, focus, prem, bonusCity, chance, harvest, seedsBack, netSeeds, buySeeds, stock, seedPrice, cropPrice, seedCost, tp, gross, tax, net, profit, focusTotal, focusSlotsNeeded, focusToReturnSeeds, seedsBackWithFocus, hours: prem ? 22 : 44 };
 }
 
 function plantRender(px) {
@@ -15052,11 +15063,20 @@ function plantRender(px) {
   plantUpdate(px);
 }
 
+// Estoque de sementes (Fazendeiro/Herbolista): usa a semente da plantação atual.
+window.setPlantStock = (px, v) => { const c = plantCur(px); setStock(c.seed, v); plantUpdate(px); };
+window.togglePlantStock = px => { const c = plantCur(px); toggleStock(c.seed); plantUpdate(px); };
+
 function plantUpdate(px) {
   const r = plantCalc(px);
   $(px + "SeedQty").textContent = `Plantadas: ${money(r.n)} · voltam ~${r.seedsBack.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} · líquido: ${r.netSeeds.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}`;
-  $(px + "SeedBuy").textContent = `Compra: ${Math.max(0, r.netSeeds).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x`;
+  $(px + "SeedBuy").textContent = `Compra: ${Math.max(0, r.buySeeds).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x${r.stock > 0 ? ` · estoque: ${money(r.stock)}` : ""}`;
   $(px + "SeedTotal").textContent = money(r.seedCost);
+  // Sincroniza a caixinha de estoque da semente atual.
+  const ss = $(px + "SeedStock");
+  if(ss){ ss.value = stockOf(r.c.seed) || ""; ss.disabled = !stockActive(r.c.seed); }
+  const stb = $(px + "SeedStockToggle");
+  if(stb){ stb.setAttribute("aria-pressed", String(stockActive(r.c.seed))); stb.textContent = stockActive(r.c.seed) ? "✓" : "✗"; }
   $(px + "FocusVal").textContent = r.focus ? `${money(r.focusTotal)} (${focusPerSlot(`${px}_spec_${r.c.k}`)}/espaço)` : "0 (Desativado)";
   $(px + "ReturnFocus").textContent = r.focusSlotsNeeded > 0 ? `${r.focusSlotsNeeded} de ${r.n} espaço${r.n === 1 ? "" : "s"} · ${money(r.focusToReturnSeeds)} foco` : "—";
   $(px + "ReturnFocusHint").textContent = r.focusSlotsNeeded > 0 ? `Com foco em ${r.focusSlotsNeeded} espaço${r.focusSlotsNeeded === 1 ? "" : "s"}, voltam ~${r.seedsBackWithFocus.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} sementes das ${money(r.n)} plantadas.` : "";
@@ -15520,8 +15540,9 @@ function animalCalc() {
       const gross = m0.perMount * n;
       const eff = m0.heart ? gross : Math.ceil(mul(gross, 1 - rrM));
       const price = anMatP[m0.id] || 0;
-      matCost += eff * price;
-      return { id: m0.id, nome: m0.nome, perMount: m0.perMount, gross, eff, price, heart: m0.heart };
+      const buy = stockLeft(m0.id, eff);
+      matCost += buy * price;
+      return { id: m0.id, nome: m0.nome, perMount: m0.perMount, gross, eff, buy, price, heart: m0.heart };
     });
   }
   const saddleFee = mount ? num("anSaddleFee") : 0;
@@ -15617,7 +15638,7 @@ function animalMountBuild() {
   $("anMatRows").innerHTML = matList.map((mm, i) => {
     const id = mm.id;
     return `<div class="row-data">
-      <div class="item-card-row"><span><img class="item-icon" src="${iconUrl(id, 64)}" alt="" onerror="imgFallback(this)"><span>${mm.nome}</span></span><b id="anMatTot${i}">0</b></div>
+      <div class="item-card-row"><span><img class="item-icon" src="${iconUrl(id, 64)}" alt="" onerror="imgFallback(this)"><span>${mm.nome}</span></span><span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(id) ? "" : "disabled"} onchange="setStock('${id}', this.value); animalMountBuild(); animalUpdate()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(id)}" onclick="toggleStock('${id}'); animalMountBuild(); animalUpdate()">${stockActive(id) ? "✓" : "✗"}</button></span><b id="anMatTot${i}">0</b></div>
       <div style="font-size:0.7rem; color:var(--mute)" id="anMatQty${i}"></div>
       <div style="font-size:0.7rem; color:var(--mute)" id="anMatBuy${i}"></div>
       ${anGridHtml(id)}
@@ -15698,9 +15719,10 @@ function animalUpdate() {
   $("anFeedQty").textContent = `${money(r.units)} unidades (${r.a.food} por animal)`;
   $("anFeedBuy").textContent = `Compra: ${money(adultMode ? 0 : r.units)}x`;
   r.mats.forEach((m, i) => {
-    $("anMatTot" + i).textContent = money(m.eff * m.price);
+    const mStock = stockEff(m.id);
+    $("anMatTot" + i).textContent = money(m.buy * m.price);
     $("anMatQty" + i).textContent = `${m.perMount} por montaria · bruto ${money(m.gross)} · efetivo ${money(m.eff)}`;
-    $("anMatBuy" + i).textContent = `Compra: ${money(m.eff)}x`;
+    $("anMatBuy" + i).textContent = `Compra: ${money(m.buy)}x${mStock > 0 ? ` · estoque: ${money(mStock)}` : ""}`;
   });
   $("anFocusVal").textContent = (r.prodOn && r.prodMode === "adult") ? "0 (sem criação — adulto comprado)" : (r.focus ? `${money(r.focusTotal)} (${r.days} aplicação(ões) por animal)` : "0 (Desativado)");
   $("anCost").textContent = money(r.cost);
