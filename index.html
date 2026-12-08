@@ -334,11 +334,20 @@
   body.pc-mode .res {
     grid-template-columns: repeat(4, 1fr) !important;
   }
+  /* Home no PC: 4 colunas (8 cartões = 2 linhas cheias, sem buraco),
+     mesma largura e mesma altura, grade centralizada e sem esticar. */
   body.pc-mode .hub-cards-grid {
     display: grid !important;
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 12px !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-rows: 1fr !important;
+    gap: 14px !important;
+    max-width: 1080px !important;
+    margin: 0 auto !important;
+    justify-content: center !important;
   }
+  body.pc-mode .hub-card { height: 100%; box-sizing: border-box; }
+  body.pc-mode .hub-card-title { min-height: 2.3rem; /* 2 linhas: títulos alinhados */ }
+  body.pc-mode .hub-card-desc { min-height: 2.6rem; /* 2 linhas: mesma altura em todos */ }
   body.pc-mode .rf-city-grid {
     grid-template-columns: repeat(4, 1fr) !important;
   }
@@ -347,18 +356,24 @@
     max-width: 500px !important;
     padding: 8px 8px 100px;
   }
-  /* Home: 2 colunas no celular para tudo caber na tela, sem rolar muito. */
+  /* Home: 2 colunas no celular, cartões do mesmo tamanho e alinhados
+     com a largura da tela (360px): mesma largura, mesma altura,
+     margem igual dos dois lados, sem sair da tela. */
   body.mobile-mode .hub-cards-grid {
     display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: 1fr !important;
     gap: 8px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
-  body.mobile-mode .hub-card { padding: 8px 9px; gap: 4px; }
-  body.mobile-mode .hub-card-top { gap: 8px; }
-  body.mobile-mode .hub-card-icon-wrap { width: 30px; height: 30px; border-radius: 8px; }
+  body.mobile-mode .hub-card { padding: 10px 9px; gap: 5px; min-width: 0; height: 100%; box-sizing: border-box; }
+  body.mobile-mode .hub-card-top { gap: 8px; align-items: flex-start; }
+  body.mobile-mode .hub-card-top > div { min-width: 0; flex: 1; }
+  body.mobile-mode .hub-card-icon-wrap { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0; }
   body.mobile-mode .hub-card-icon-wrap svg { width: 19px; height: 19px; }
-  body.mobile-mode .hub-card-title { font-size: 0.83rem; line-height: 1.15; }
-  body.mobile-mode .hub-card-desc { font-size: 0.67rem; line-height: 1.25; }
+  body.mobile-mode .hub-card-title { font-size: 0.83rem; line-height: 1.15; min-height: 1.91rem; /* 2 linhas: títulos alinhados */ }
+  body.mobile-mode .hub-card-desc { font-size: 0.67rem; line-height: 1.25; min-height: 1.68rem; /* 2 linhas: mesma altura em todos */ }
   @media (max-width:430px){.rf-grid-2{grid-template-columns:1fr}}
 
   /* Colors for each Buscar Preço button */
@@ -431,8 +446,9 @@
 
   .hub-card {
     background: var(--panel-glass);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border: 2px solid #0d0a07;
+    border-radius: 16px;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 4px 10px rgba(0,0,0,0.35);
     padding: 10px 12px;
     display: flex;
     flex-direction: column;
@@ -441,11 +457,13 @@
     transition: all 0.25s ease;
     position: relative;
     overflow: hidden;
+    min-width: 0;
+    box-sizing: border-box;
   }
   .hub-card:hover {
     transform: translateY(-2px);
     border-color: var(--brass);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    box-shadow: 0 5px 0 rgba(0,0,0,0.45), 0 8px 16px rgba(0,0,0,0.4);
   }
   .hub-card-top {
     display: flex;
