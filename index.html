@@ -721,6 +721,12 @@
      tempo artificial: some só quando o preço aparece ou a busca falha. */
   #fetchOverlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); z-index:9999; }
   #fetchOverlay.show{ display:flex; }
+  /* Lista de TODOS os itens sendo buscados (bak65): sem cortar — item
+     principal + todos os recursos, um por linha, com rolagem só se a
+     lista for maior que a tela do celular. */
+  #fetchOverlayItems{ list-style:none; margin:12px auto 0; padding:0; width:100%; max-width:320px; max-height:52vh; overflow:auto; text-align:left; font-size:0.85rem; line-height:1.55; color:var(--text); }
+  #fetchOverlayItems li{ padding:1px 0 1px 16px; position:relative; }
+  #fetchOverlayItems li::before{ content:"\2022"; position:absolute; left:4px; color:var(--brass); }
 
   /* ---- Área do usuário (topo, perto do menu) + Reportar falha ---- */
   /* O botão "Reportar falha" não é mais flutuante no canto inferior: ele
@@ -12118,7 +12124,7 @@ async function buscar(){
   const histUrl  = `${base}/history/${item}.json?locations=${loc(fetchLocations)}&time-scale=24`;
 
   const fetchBtn = $("fetch");
-  const _fetchRun = setFetchBusy("fetch", true);
+  const _fetchRun = setFetchBusy("fetch", true, undefined, allNeededItems.map(o => o.nome));
   try{
     const [data, hist] = await Promise.all([getJSON(priceUrl), getJSON(histUrl).catch(() => null)]);
     if(!Array.isArray(data) || !data.length) throw new Error("API sem dados");
@@ -12893,7 +12899,7 @@ async function rfBuscar(){
   const recipe = rfGetRecipeLines();
   const allIds = [...recipe.lines.map(l => l.id), recipe.outputId];
   const btn = $("rfFetch");
-  const _fetchRun = setFetchBusy("rfFetch", true);
+  const _fetchRun = setFetchBusy("rfFetch", true, undefined, [`${recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}`, ...recipe.lines.map(l => l.label)]);
   try {
     const url = `https://${SERVER}.albion-online-data.com/api/v2/stats/prices/${allIds.join(",")}.json?locations=${RF_CITIES.map(encodeURIComponent).join(",")}&qualities=1`;
     const histUrl = `https://${SERVER}.albion-online-data.com/api/v2/stats/history/${recipe.outputId}.json?locations=${RF_CITIES.map(encodeURIComponent).join(",")}&time-scale=24`;
@@ -13612,7 +13618,7 @@ async function foodBuscar() {
   }
 
   const btn = $("foodFetch");
-  const _fetchRun = setFetchBusy("foodFetch", true);
+  const _fetchRun = setFetchBusy("foodFetch", true, undefined, [`${it.n} T${it.tier}${foodEnch ? "." + foodEnch : ""}`, ...rc.lines.map(l => l.nome)]);
 
   try {
     const url = `https://${SERVER}.albion-online-data.com/api/v2/stats/prices/${ids.join(",")}.json?locations=${CITIES.map(encodeURIComponent).join(",")}&qualities=1`;
@@ -13907,7 +13913,7 @@ async function bBuscar() {
   const a = bAnimal();
   $("bMsg").textContent = "";
   const btn = $("bFetch");
-  const _fetchRun = setFetchBusy("bFetch", true);
+  const _fetchRun = setFetchBusy("bFetch", true, undefined, [`${a.meatNome} T${a.tier}`, `${a.nome} T${a.tier}`]);
   try {
     const grown = a.icon;   // animal adulto que vai para o açougue, ex.: T3_FARM_CHICKEN_GROWN
     const url = `https://${SERVER}.albion-online-data.com/api/v2/stats/prices/${a.meat},${grown}.json?locations=${CITIES.map(encodeURIComponent).join(",")}&qualities=1`;
@@ -14342,7 +14348,7 @@ async function alchBuscar() {
   const allIds = [...new Set([outId, ...lines.map(l => l.id)])];
   $("alchMsg").textContent = "";
   const btn = $("alchFetch");
-  const _fetchRun = setFetchBusy("alchFetch", true);
+  const _fetchRun = setFetchBusy("alchFetch", true, undefined, [`${alchType().n} T${alchTierEntry().t}${alchEnch ? "." + alchEnch : ""}`, ...lines.map(l => l.nome)]);
   try {
     const url = `https://${SERVER}.albion-online-data.com/api/v2/stats/prices/${allIds.join(",")}.json?locations=${CITIES.map(encodeURIComponent).join(",")}&qualities=1`;
     const histUrl = `https://${SERVER}.albion-online-data.com/api/v2/stats/history/${outId}.json?locations=${CITIES.map(encodeURIComponent).join(",")}&time-scale=24`;
@@ -14802,7 +14808,7 @@ async function plantBuscar(px) {
   const c = plantCur(px);
   $(px + "Msg").textContent = "";
   const btn = $(px + "Fetch");
-  const _fetchRun = setFetchBusy(px + "Fetch", true);
+  const _fetchRun = setFetchBusy(px + "Fetch", true, undefined, [`${c.nome} T${c.tier}`, `Semente de ${c.nome} T${c.tier}`]);
   try {
     const loc = CITIES.map(encodeURIComponent).join(",");
     const base = `https://${SERVER}.albion-online-data.com/api/v2/stats`;
@@ -15427,9 +15433,15 @@ async function animalBuscar() {
   const meatId = anMeatId(a);
   const prodId = anProd(a) ? anProd(a).id : null;
   const ids = [...new Set([feedId, babyId, ...matIds, qid, meatId, prodId].filter(Boolean))];
+  const anFetchNames = [FI[anFeedKey()][1]];
+  if (babyId) anFetchNames.push(`${a.nome} T${a.tier} (filhote)`);
+  if (m) { anFetchNames.push(...anMountMatList(a, m).map(mm => mm.nome)); if (qid) anFetchNames.push(`${m.nome} T${a.tier}`); }
+  else if (qid) anFetchNames.push(`${a.nome} T${a.tier} (adulto)`);
+  if (meatId) anFetchNames.push(`${anMeatName(a)} T${a.tier}`);
+  const anPr = anProd(a); if (prodId && anPr) anFetchNames.push(anPr.nome);
   $("anMsg").textContent = "";
   const btn = $("anFetch");
-  const _fetchRun = setFetchBusy("anFetch", true);
+  const _fetchRun = setFetchBusy("anFetch", true, undefined, anFetchNames);
   try {
     const loc = CITIES.map(encodeURIComponent).join(",");
     const base = `https://${SERVER}.albion-online-data.com/api/v2/stats`;
@@ -15566,12 +15578,22 @@ function showFetchOverlay() {
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
 }
+// Lista TODOS os itens sendo buscados na tela "Buscando preço..." (bak65):
+// item principal + todos os recursos, sem cortar a lista. Cada buscador
+// passa os nomes que já tem (nada inventado); a lista é limpa ao esconder.
+function setFetchOverlayItems(items) {
+  const ul = document.getElementById('fetchOverlayItems');
+  if (!ul) return;
+  const list = [...new Set((items || []).map(x => String(x || '').trim()).filter(Boolean))];
+  ul.innerHTML = list.map(n => `<li>${escHtml(n)}</li>`).join('');
+}
 function hideFetchOverlayNow() {
   const ov = document.getElementById('fetchOverlay');
   if (!ov) return;
   _fetchOverlayHideTimer = null;
   if (_fetchOverlayCount > 0) return; // outra busca começou no meio do tempo mínimo
   _fetchOverlayCount = 0;
+  setFetchOverlayItems([]);
   delete ov.dataset.busy;
   ov.classList.remove('show');
   ov.setAttribute('aria-hidden', 'true');
@@ -15587,7 +15609,7 @@ function hideFetchOverlay() {
   }
   hideFetchOverlayNow();
 }
-function setFetchBusy(btnId, busy, runId) {
+function setFetchBusy(btnId, busy, runId, items) {
   const btn = $(btnId);
   if (!btn) return busy ? null : false;
   if (busy) {
@@ -15596,6 +15618,7 @@ function setFetchBusy(btnId, busy, runId) {
     if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = FETCH_BUSY_HTML;
+    setFetchOverlayItems(items);
     showFetchOverlay();
     return run;
   }
@@ -15711,6 +15734,7 @@ function switchFoodSubTab(view) {
   <h1>O Crafteiro</h1>
   <p>Buscando preço&hellip;</p>
   <div class="auth-spinner"></div>
+  <ul id="fetchOverlayItems"></ul>
 </div></div>
 
 </body>
