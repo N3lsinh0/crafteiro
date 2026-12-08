@@ -137,8 +137,13 @@
   .toggle-text { font-size: 0.7rem; font-weight: 600; color: var(--mute); }
   .toggle-btn-clean[aria-pressed="true"] .toggle-text { color: var(--text); }
   
+  /* Botão "Buscar Preço" em fluxo normal (bak63): NÃO flutua mais por cima
+     do conteúdo — fica no fim da página, depois da aba ativa, fora do
+     Painel do Destino, sem cobrir nenhuma linha da lista. A margem de
+     baixo deixa o botão acima da barra inferior fixa do celular. */
   .floatbtn-container {
-    position: fixed; left: 0; right: 0; bottom: 12px; z-index: 50; display: flex; justify-content: center; pointer-events: none;
+    position: static; display: flex; justify-content: center; pointer-events: none;
+    margin: 12px auto 90px;
   }
   .btn{appearance:none;border:0;border-radius:999px;padding:12px 28px;font:inherit;font-weight:800;cursor:pointer;text-align:center;pointer-events:auto}
   .btn--primary{
@@ -256,6 +261,43 @@
   .refine-sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 8px; }
   .refine-sub-tabs .sub-tab-btn { padding: 5px 4px; font-size: 0.68rem; }
   .refine-sub-tabs .sub-tab-btn img { width: 16px; height: 16px; }
+
+  /* Ícones do Painel do Destino mais cartunados (bak63): medalhão dourado
+     com contorno grosso escuro, cores vivas e sombra dura de desenho, no
+     mesmo estilo do "Enviar", do "Buscar Preço" e das bordas dos cartões
+     da Home. Só visual: não muda o que cada ícone significa, nem a
+     posição, nem o comportamento do painel. */
+  #btnHomeInfo img, #btnRefInfoSub img, #btnFoodInfoSub img,
+  #btnButcherInfo img, #btnAlchInfo img, [id$="PanelBtn"] img,
+  [id$="InfoSection"] img, [id$="PanelBody"] img,
+  [id$="MasteryBody"] img, #tierInfoBodyCraft img,
+  .refine-sub-tabs .sub-tab-btn img {
+    background: radial-gradient(circle at 35% 30%, #f5c542, #bd8a1d);
+    border: 2px solid #0d0a07 !important;
+    border-radius: 50%;
+    padding: 2px;
+    box-sizing: border-box;
+    filter: saturate(1.35) contrast(1.08) drop-shadow(2px 2px 0 rgba(0,0,0,.45));
+  }
+  /* Ícones um pouco maiores para o medalhão aparecer. */
+  #btnHomeInfo img, #btnRefInfoSub img, #btnFoodInfoSub img,
+  #btnButcherInfo img, #btnAlchInfo img, [id$="PanelBtn"] img,
+  .refine-sub-tabs .sub-tab-btn img { width: 22px !important; height: 22px !important; }
+  [id$="InfoSection"] > div img { width: 24px !important; height: 24px !important; }
+  [id$="InfoSection"] [id$="MasteryBody"] img, [id$="PanelBody"] img,
+  #tierInfoBodyCraft img { width: 30px !important; height: 30px !important; }
+  .refine-sub-tabs .sub-tab-btn img { width: 22px !important; height: 22px !important; }
+  /* Ícone emoji do painel (ex: 🐾 da Criação de animais): contorno escuro. */
+  [id$="PanelBtn"] > span:first-child {
+    filter: drop-shadow(1px 0 0 #0d0a07) drop-shadow(-1px 0 0 #0d0a07)
+            drop-shadow(0 1px 0 #0d0a07) drop-shadow(0 -1px 0 #0d0a07)
+            drop-shadow(2px 2px 0 rgba(0,0,0,.45));
+  }
+  /* Nome e descrição do Painel do Destino centralizados (bak63): o título
+     (ex: "Painel do Destino ( Alquimista )") e a descrição ("Gerencie o
+     nível de maestria...") ficam no meio da tela, em todos os painéis. */
+  [id$="InfoSection"] > div:first-of-type { justify-content: center; text-align: center; }
+  [id$="InfoSection"] .hint, [id$="PanelBox"] .hint { text-align: center; }
 
   .market-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.75rem; table-layout: fixed; }
   .market-table th, .market-table td { border: 1px solid var(--line); padding: 5px 3px; text-align: left; word-break: break-word; }
@@ -599,10 +641,10 @@
   body.mobile-mode main {
     max-width: 520px !important;
     margin: 0 auto;
-    padding: 8px 8px 120px !important;
+    padding: 8px 8px 16px !important;
   }
   body.mobile-mode .floatbtn-container, .floatbtn-container {
-    bottom: 66px !important;
+    margin-bottom: 90px !important;
   }
 
   /* ---- Modo Computador (PC): Barra lateral FIXA durante a rolagem ---- */
@@ -612,7 +654,7 @@
   body.pc-mode main {
     max-width: 1240px !important;
     margin: 0 auto !important;
-    padding: 16px 24px 100px 96px !important;
+    padding: 16px 24px 16px 96px !important;
     display: block !important;
   }
   body.pc-mode .top-nav-bar {
@@ -665,9 +707,7 @@
     margin-bottom: 12px !important;
   }
   body.pc-mode .floatbtn-container {
-    bottom: 20px !important;
-    left: 72px !important;
-    right: 0 !important;
+    margin-bottom: 24px !important;
   }
 
 
