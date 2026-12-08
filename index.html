@@ -1009,7 +1009,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z" fill="#e0a92e" stroke="#e0a92e"/><line x1="12" y1="10" x2="12" y2="14.5" stroke="#0d0a07" stroke-width="2.4"/><circle cx="12" cy="17.2" r="1.2" fill="#0d0a07" stroke="none"/></svg>
       </button>
       <button type="button" class="top-icon-btn" id="toggleViewModeBtn" onclick="toggleViewMode()" title="Alternar modo PC / Mobile" aria-label="Alternar modo PC ou Mobile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>
+        <span id="viewModeIcon"><svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg></span>
       </button>
       <button id="viewReportsBtn" class="top-icon-btn" type="button" title="Report" aria-label="Report" onclick="openReportsModal()">
         <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 4v14H8z" transform="translate(-1.5 0)"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
@@ -12387,15 +12387,19 @@ function toggleViewMode() {
 }
 
 function setViewMode(mode) {
+  // Ícones do botão: celular (modo mobile) e PC/monitor (modo PC), no mesmo
+  // traço dourado dos outros ícones do topo. O ícone mostra o modo atual.
+  const ICO_MOBILE = '<svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>';
+  const ICO_PC = '<svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><line x1="9" y1="20.5" x2="15" y2="20.5"/><line x1="12" y1="16.5" x2="12" y2="20.5"/></svg>';
   if(mode === 'pc') {
     document.body.classList.remove('mobile-mode');
     document.body.classList.add('pc-mode');
-    if($('viewModeIcon')) $('viewModeIcon').textContent = '💻';
+    if($('viewModeIcon')) $('viewModeIcon').innerHTML = ICO_PC;
     if($('viewModeLabel')) $('viewModeLabel').textContent = 'PC';
   } else {
     document.body.classList.remove('pc-mode');
     document.body.classList.add('mobile-mode');
-    if($('viewModeIcon')) $('viewModeIcon').textContent = '📱';
+    if($('viewModeIcon')) $('viewModeIcon').innerHTML = ICO_MOBILE;
     if($('viewModeLabel')) $('viewModeLabel').textContent = 'Mobile';
   }
   try { localStorage.setItem('crafteiro_view_mode', mode); } catch(e){}
