@@ -1243,12 +1243,14 @@
                 <select id="item" hidden></select>
               </div>
               <div id="toolPickerWrap" hidden>
-                <div class="food-picker" id="toolItemPicker">
-                  <button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button>
-                  <div class="food-picker-list" hidden></div>
-                  <select id="toolItem" hidden></select>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <div class="food-picker" id="toolItemPicker" style="flex:1;min-width:0">
+                    <button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button>
+                    <div class="food-picker-list" hidden></div>
+                    <select id="toolItem" hidden></select>
+                  </div>
+                  <button type="button" class="toggle-btn-clean" id="toolAvalonToggle" style="--tone:#22d3ee;flex:none" aria-pressed="false" hidden><span class="toggle-icon">✗</span><span class="toggle-text">Avaloniano</span></button>
                 </div>
-                <button type="button" class="toggle-btn-clean" id="toolAvalonToggle" style="--tone:#22d3ee;margin-top:6px" aria-pressed="false" hidden><span class="toggle-icon">✗</span><span class="toggle-text">Avaloniano</span></button>
               </div>
             </div>
 
