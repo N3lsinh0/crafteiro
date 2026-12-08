@@ -295,7 +295,9 @@
   .sale-city-box .rf-city-name { font-size: 0.92rem; }
   .sale-city-box .rf-city-val { font-size: 1.02rem; }
   .sale-city-box .rf-city-date { font-size: 0.72rem; min-height: 1rem; }
-  .sale-city-box .rf-city-sub { font-size: 0.72rem; color: var(--mute); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sale-city-box .rf-city-sub { font-size: 0.72rem; color: var(--mute); text-align: right; white-space: normal; line-height: 1.3; }
+  .rf-city-qty { font-size: 0.65rem; color: var(--mute); text-align: right; }
+  .sale-city-box .rf-city-qty { font-size: 0.72rem; }
   .rf-item-total { font-weight: 700; text-align: right; font-size: 0.85rem; border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 2px; }
   .rf-last-search { text-align: center; font-size: 0.7rem; color: var(--mute); margin: 4px 0 8px; }
 
@@ -639,12 +641,12 @@
   .spin-anim { animation: spin 0.9s linear infinite; transform-origin: center; }
 
   /* ---- Tela de carregamento "Buscando preço..." ---- */
-  /* Overlay que cobre a tela ao clicar em qualquer "Buscar Preço": a busca
-     é rápida, então a tela fica visível por no mínimo ~1s e no máximo 2s. */
-  #fetchOverlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(13,10,7,.72); z-index:9999; }
+  /* Mesmo visual da tela de carregamento da página (.auth-loading): fundo
+     em gradiente radial e o mesmo cartão com título dourado, subtítulo e
+     spinner redondo. Só aparece ao clicar em "Buscar Preço" — NUNCA ao
+     abrir a página. Fica visível por no mínimo ~1s e no máximo 2s. */
+  #fetchOverlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); z-index:9999; }
   #fetchOverlay.show{ display:flex; }
-  .fetch-overlay-card{ background:#211a12; border:1px solid var(--brass); border-radius:16px; padding:22px 28px; display:flex; flex-direction:column; align-items:center; gap:12px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
-  .fetch-overlay-text{ color:var(--brass); font-weight:700; font-size:1rem; }
 
   /* ---- Área do usuário (topo, perto do menu) + Reportar falha ---- */
   /* O botão "Reportar falha" não é mais flutuante no canto inferior: ele
@@ -11764,6 +11766,7 @@ function renderDetail(){
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
+            <div class="rf-city-qty">Qtd: ${money(l.take ?? l.qty)}</div>
           </div>`;
         }).join("")}
       </div>` : "";
@@ -11921,7 +11924,7 @@ function renderCraftSaleTable(){
   }
   tb.innerHTML = saleTableRows(saleCities,
     c => { const d = CITY_PRICES_CACHE[c] || {}; return { b: { price: d.sell_price_min || 0, date: d.sell_price_min_date }, o: { price: d.buy_price_max || 0, date: d.buy_price_max_date } }; },
-    c => CITY_SALES_SPEED[c] || 0, craftSaleCity, c => `craftSelectSaleCity('${c}')`);
+    c => CITY_SALES_SPEED[c] || 0, craftSaleCity, c => `craftSelectSaleCity('${c}')`, num("count"));
 }
 
 // Clique numa linha da tabela de venda: a cidade passa a ser a da venda (preço, taxa, lucro e vendas/dia).
@@ -12689,6 +12692,7 @@ function rfRenderDetail(){
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${rfFormatTimeAgo(d.date)}</div>
+            <div class="rf-city-qty">Qtd: ${money(l.take ?? l.qty)}</div>
           </div>`;
         }).join("")}
       </div>
@@ -12739,7 +12743,7 @@ function rfRenderSaleTable(recipe){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute);">Busque os preços para carregar...</div>';
     return;
   }
-  tb.innerHTML = saleTableRows(saleCities, c => out[c], c => ((rfSalesVel[recipe.outputId] || {})[c]) || 0, rfSaleCity, c => `rfSelectSaleCity('${c}')`);
+  tb.innerHTML = saleTableRows(saleCities, c => out[c], c => ((rfSalesVel[recipe.outputId] || {})[c]) || 0, rfSaleCity, c => `rfSelectSaleCity('${c}')`, num("rfCount"));
 }
 
 window.rfSelectItemCity = (id, c) => { rfBuyCity[id] = c; rfSaveState(); rfRenderDetail(); };
@@ -13391,6 +13395,7 @@ function foodRenderDetail() {
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
+            <div class="rf-city-qty">Qtd: ${money(l.take ?? l.qty)}</div>
           </div>`;
         }).join("")}
       </div>
@@ -13486,10 +13491,10 @@ function foodUpdate() {
     $("foodMaxQtd10kVal").textContent = foodFocoActive ? money(max10kBatches * it.y) : "Ative o Foco";
   }
 
-  renderFoodSaleTable();
+  renderFoodSaleTable(rc.produced);
 }
 
-function renderFoodSaleTable(){
+function renderFoodSaleTable(produced){
   const tb = $("foodSaleTableBody");
   if(!tb) return;
   const lbl = $("foodSaleCityLabel");
@@ -13502,7 +13507,7 @@ function renderFoodSaleTable(){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
     return;
   }
-  tb.innerHTML = saleTableRows(cities, c => out[c], c => ((foodSalesVel[outKey] || {})[c]) || 0, foodSaleCity, c => `foodSelectSaleCity('${c}')`);
+  tb.innerHTML = saleTableRows(cities, c => out[c], c => ((foodSalesVel[outKey] || {})[c]) || 0, foodSaleCity, c => `foodSelectSaleCity('${c}')`, produced);
 }
 
 // Clique numa linha da tabela de venda: a cidade passa a ser a da venda.
@@ -13756,10 +13761,10 @@ function bUpdate() {
   $("bSalesPerDay").textContent = fmtVel(bSales[bSaleCityState] || 0);
   renderBAnimalGrid();
 
-  renderBSaleTable();
+  renderBSaleTable(r.produced);
 }
 
-function renderBSaleTable(){
+function renderBSaleTable(produced){
   const tb = $("bSaleTableBody");
   if(!tb) return;
   const lbl = $("bSaleCityLabel");
@@ -13770,7 +13775,7 @@ function renderBSaleTable(){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
     return;
   }
-  tb.innerHTML = saleTableRows(saleCities, c => bP[c], c => bSales[c] || 0, bSaleCityState, c => `bSelectSaleCity('${c}')`);
+  tb.innerHTML = saleTableRows(saleCities, c => bP[c], c => bSales[c] || 0, bSaleCityState, c => `bSelectSaleCity('${c}')`, produced);
 }
 
 // Clique numa linha da tabela de venda: a cidade passa a ser a da venda.
@@ -13816,6 +13821,7 @@ function renderBAnimalGrid(){
         <div class="rf-city-name">${c}</div>
         <div class="rf-city-val">${d.b.price > 0 ? money(d.b.price) : "sem preço"}</div>
         <div class="rf-city-date">${d.b.price > 0 ? rfFormatTimeAgo(d.b.date) : ""}</div>
+        <div class="rf-city-qty">Qtd: ${money(Math.max(1, Math.floor(num("bCount")) || 1))}</div>
       </div>`;
     }).join("")}</div>`;
 }
@@ -14181,6 +14187,7 @@ function alchRender() {
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
+            <div class="rf-city-qty">Qtd: ${money(l.take ?? l.qty)}</div>
           </div>`;
         }).join("")}
       </div>
@@ -14238,7 +14245,7 @@ function renderAlchSaleTable(){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
     return;
   }
-  tb.innerHTML = saleTableRows(saleCities, c => alchQuote[c], c => alchSales[c] || 0, alchSaleCity, c => `alchSelectSaleCity('${c}')`);
+  tb.innerHTML = saleTableRows(saleCities, c => alchQuote[c], c => alchSales[c] || 0, alchSaleCity, c => `alchSelectSaleCity('${c}')`, alchRecipe().produced);
 }
 
 // Clique numa linha da tabela de venda: a cidade passa a ser a da venda.
@@ -14421,16 +14428,17 @@ function fixSaleCity(cur, prodCity, includeBM){
   return allowed.includes(cur) ? cur : allowed[0];
 }
 
-function saleTableRows(cities, getData, getVel, selected, click){
+function saleTableRows(cities, getData, getVel, selected, click, qty){
   return cities.map(c => {
     const d = getData(c) || {};
     const b = d.b || { price: 0, date: null }, o = d.o || { price: 0, date: null };
     const sel = c === selected;
+    const qtyTxt = (qty !== undefined && qty !== null && qty > 0) ? ` · Qtd: ${fmtVel(qty)}` : "";
     return `<div class="rf-city-box sale-city-box${sel ? " selected-target" : ""}" onclick="${click(c)}">
       <div class="rf-city-name">${sel ? "✓ " : ""}${c}</div>
       <div class="rf-city-val">${b.price > 0 ? money(b.price) : "sem preço"}</div>
       <div class="rf-city-date">${b.price > 0 ? rfFormatTimeAgo(b.date) : ""}</div>
-      <div class="rf-city-sub">Compra: ${o.price > 0 ? money(o.price) : "—"} · ${fmtVel(getVel(c) || 0)}/dia</div>
+      <div class="rf-city-sub">Compra: ${o.price > 0 ? money(o.price) : "—"} · Média 7d: ${fmtVel(getVel(c) || 0)}/dia${qtyTxt}</div>
     </div>`;
   }).join("");
 }
@@ -14674,6 +14682,7 @@ function renderPlantSeedGrid(px){
     return;
   }
   const cur = plantSeedPickCity(px);
+  const seedN = plantCalc(px).n;
   let cheapest = "", low = Infinity;
   FARM_CITIES.forEach(city => { const p = (q[city] || {}).b ? q[city].b.price || 0 : 0; if(p > 0 && p < low){ low = p; cheapest = city; } });
   el.innerHTML = `<div style="font-size:0.7rem; color:var(--mute);">Onde comprar a semente (${cur}):</div>
@@ -14683,6 +14692,7 @@ function renderPlantSeedGrid(px){
         <div class="rf-city-name">${city}</div>
         <div class="rf-city-val">${d.b.price > 0 ? money(d.b.price) : "sem preço"}</div>
         <div class="rf-city-date">${d.b.price > 0 ? rfFormatTimeAgo(d.b.date) : ""}</div>
+        <div class="rf-city-qty">Qtd: ${money(seedN)}</div>
       </div>`;
     }).join("")}</div>`;
 }
@@ -14700,7 +14710,7 @@ function renderPlantSaleTable(px){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
     return;
   }
-  tb.innerHTML = saleTableRows(saleCities, c => q[c], c => ((PL[px].sales[r.c.crop] || {})[c]) || 0, plantSaleCity[px], c => `plantSelectSaleCity('${px}','${c}')`);
+  tb.innerHTML = saleTableRows(saleCities, c => q[c], c => ((PL[px].sales[r.c.crop] || {})[c]) || 0, plantSaleCity[px], c => `plantSelectSaleCity('${px}','${c}')`, r.harvest);
 }
 
 // Clique numa linha da tabela de venda: a cidade passa a ser a da venda.
@@ -14841,7 +14851,7 @@ function anCheapestCity(id) {
   return best;
 }
 const anPicked = id => (anBuyCity[id] && FARM_CITIES.includes(anBuyCity[id])) ? anBuyCity[id] : (anCheapestCity(id) || FARM_CITIES[0]);
-function anGridHtml(id) {
+function anGridHtml(id, qty) {
   if(!id) return `<div style="font-size:0.7rem; color:var(--mute);">Sem busca automática de preço para este item: digite o valor.</div>`;
   const gridIcon = `<img src="${iconUrl(id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;flex:none" onerror="imgFallback(this)">`;
   if(!anQuote[id]) return `<div style="display:flex;align-items:center;gap:6px;">${gridIcon}<span style="font-size:0.7rem; color:var(--mute);">Clique em "Buscar Preço" para ver o valor em cada cidade.</span></div>`;
@@ -14853,6 +14863,7 @@ function anGridHtml(id) {
         <div class="rf-city-name">${c}</div>
         <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
         <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
+        ${qty > 0 ? `<div class="rf-city-qty">Qtd: ${money(qty)}</div>` : ""}
       </div>`;
     }).join("")}</div>`;
 }
@@ -15201,7 +15212,7 @@ function animalRender() {
   animalFeedOptions();
   anAutoFill();
   animalMountBuild();
-  $("anBabyGrid").innerHTML = anGridHtml(anBabyId(a));
+  $("anBabyGrid").innerHTML = anGridHtml(anBabyId(a), Math.max(1, Math.floor(num("anCount")) || 1));
   $("anFeedGrid").innerHTML = anGridHtml(FI[anFeedKey()][0]);
   $("anIcon").innerHTML = animalImg(a, "GROWN", 32);
   $("anBabyEmoji").innerHTML = animalImg(a, "BABY", 28);
@@ -15234,7 +15245,7 @@ function animalRender() {
   }
   $("anMeatGrid").innerHTML = meatId ? anGridHtml(meatId) : "";
   const grownId = a.id ? `${a.id}_GROWN` : null;
-  $("anAdultBuyGrid").innerHTML = grownId ? anGridHtml(grownId) : "";
+  $("anAdultBuyGrid").innerHTML = grownId ? anGridHtml(grownId, Math.max(1, Math.floor(num("anCount")) || 1)) : "";
   if(grownId) { $("anAdultBuyEmoji").innerHTML = animalImg(a, "GROWN", 28); $("anAdultBuyLabel").textContent = `Adulto pronto: ${a.nome.split(" (")[0]}`; }
   if(meatId) { const mi = $("anMeatIcon"); mi.src = iconUrl(meatId, 64); mi.style.display = "inline-block"; $("anMeatLabel").textContent = `Carne do abate: ${anMeatName(a)}`; }
   const [fid, fnome] = FI[anFeedKey()];
@@ -15329,7 +15340,7 @@ function animalUpdate() {
   $("anSalesPerDay").textContent = fmtVel(((anSales[qid] || {})[anSaleCity]) || 0);
   const anLbl = $("anSaleCityLabel"); if(anLbl) anLbl.textContent = anSaleCity || "—";
   $("anQuoteHint").textContent = qid ? "Toque numa cidade para vender nela — o preço do adulto/montaria passa a ser o dessa cidade." : (mt ? "Sem nome oficial desta montaria na base de dados: digite o valor da montaria pronta." : "Sem busca automática de preço para este animal: digite o valor.");
-  $("anQuote").innerHTML = q ? saleTableRows(FARM_CITIES, c => q[c], c => (anSales[qid] || {})[c] || 0, anSaleCity, c => `anSelectSaleCity('${c}')`) : '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
+  $("anQuote").innerHTML = q ? saleTableRows(FARM_CITIES, c => q[c], c => (anSales[qid] || {})[c] || 0, anSaleCity, c => `anSelectSaleCity('${c}')`, r.n) : '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
 }
 
 async function animalBuscar() {
@@ -15505,28 +15516,9 @@ function setFetchBusy(btnId, busy, runId) {
   return true;
 }
 
-// Carregamento ao abrir a página: a tela "Buscando preço..." já vem visível
-// no HTML e some quando a página termina de carregar (mín. ~1s, máx. 2s,
-// pelas regras de hideFetchOverlay). Se o usuário clicar em "Buscar Preço"
-// antes de a página terminar de carregar, o contador do overlay cobre os
-// dois usos e a tela só some quando o último terminar.
-(function () {
-  // O div #fetchOverlay fica DEPOIS do script no HTML, então só existe no
-  // DOM quando a página termina de ser lida: espera o DOMContentLoaded.
-  function setup() {
-    var ov = document.getElementById('fetchOverlay');
-    if (!ov) return;
-    _fetchOverlayCount = 1;
-    _fetchOverlayShownAt = Date.now();
-    ov.dataset.busy = "1";
-    function done() { hideFetchOverlay(); }
-    if (document.readyState === 'complete') { done(); }
-    else { window.addEventListener('load', done); }
-    setTimeout(hideFetchOverlayNow, 2000);
-  }
-  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', setup); }
-  else { setup(); }
-})();
+// O overlay "Buscando preço..." NÃO aparece ao abrir a página: ele só é
+// exibido por showFetchOverlay(), chamado por setFetchBusy() ao clicar em
+// "Buscar Preço", e some quando a busca termina (mín. ~1s, máx. 2s).
 
 // ==================== FIX 4: switchHomeSubTab toggle ====================
 
@@ -15622,17 +15614,14 @@ function switchFoodSubTab(view) {
 
 </script>
 
-<!-- Tela de carregamento "Buscando preço...": já vem visível ao abrir a página
-     e some quando a página termina de carregar (ver fim do script). -->
-<div id="fetchOverlay" class="show" aria-hidden="false"><div class="fetch-overlay-card">
-  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-  <div class="fetch-overlay-text">Buscando preço...</div>
+<!-- Tela de carregamento "Buscando preço...": mesmo visual da tela de
+     carregamento da página (cartão .auth-loading-card). Começa escondida e
+     só aparece ao clicar em "Buscar Preço" (showFetchOverlay). -->
+<div id="fetchOverlay" aria-hidden="true"><div class="auth-loading-card">
+  <h1>O Crafteiro</h1>
+  <p>Buscando preço&hellip;</p>
+  <div class="auth-spinner"></div>
 </div></div>
-<script>
-// Failsafe: se o script principal não rodar, não deixa a tela de
-// carregamento presa na página.
-setTimeout(function(){var o=document.getElementById('fetchOverlay');if(o&&!o.dataset.busy){o.classList.remove('show');o.setAttribute('aria-hidden','true');}},2500);
-</script>
 
 </body>
 </html>
