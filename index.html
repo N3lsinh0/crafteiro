@@ -672,11 +672,16 @@
   }
   .user-photo-btn img{ width:100%; height:100%; object-fit:cover; display:block; }
   .user-photo-btn .user-photo-fallback{ font-size:19px; line-height:1; color:var(--brass); }
-  /* Menu que abre ao tocar na foto: só mostra "Sair" (ou "Entrar com Google"). */
+  /* Menu que abre ao tocar na foto: só mostra "Sair" (ou "Entrar com Google").
+     Ancorado à borda direita da TELA (position:fixed), não à foto: com
+     position:absolute ele se estendia 260px para a esquerda da foto e
+     passava da borda esquerda no celular, cortando o conteúdo. */
   .user-menu{
-    position:absolute; top:40px; right:0; z-index:90; min-width:260px; max-width:86vw;
+    position:fixed; top:52px; right:8px; left:auto; z-index:90;
+    width:min(320px, calc(100vw - 16px)); min-width:0; max-width:calc(100vw - 16px);
     background:#1c150e; border:1px solid var(--line); border-radius:10px;
     box-shadow:0 8px 24px rgba(0,0,0,0.5); padding:6px; box-sizing:border-box;
+    overflow-wrap:anywhere;
   }
   .user-menu-name{ font-size:0.75rem; font-weight:700; color:var(--text); padding:6px 8px;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -697,6 +702,7 @@
   .history-item{ background:#171208; border:1px solid var(--line); border-radius:8px; padding:8px 10px; text-align:left; cursor:pointer; width:100%; color:var(--text); font:inherit; }
   .history-item:hover{ border-color:var(--brass); }
   .history-item-head{ display:flex; justify-content:space-between; gap:8px; font-size:0.85rem; font-weight:700; }
+  .history-item-head > span:first-child{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .history-item-price{ color:var(--brass); white-space:nowrap; }
   .history-item-meta{ font-size:0.7rem; color:var(--mute); margin-top:2px; }
   /* Mensagem do login: não empurra nada no topo — aparece como um balão
