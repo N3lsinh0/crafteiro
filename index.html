@@ -692,6 +692,8 @@
     color:var(--mute); font:inherit; font-size:0.7rem; padding:4px 8px; border-radius:8px; cursor:pointer; }
   .user-menu-clear:hover{ color:var(--brass); }
   .history-list{ max-height:38vh; overflow:auto; display:flex; flex-direction:column; gap:6px; padding:4px 6px 6px; }
+  /* Página do Histórico de pesquisas: lista maior, ocupa mais da tela. */
+  .history-page-list{ max-height:60vh; }
   .history-item{ background:#171208; border:1px solid var(--line); border-radius:8px; padding:8px 10px; text-align:left; cursor:pointer; width:100%; color:var(--text); font:inherit; }
   .history-item:hover{ border-color:var(--brass); }
   .history-item-head{ display:flex; justify-content:space-between; gap:8px; font-size:0.85rem; font-weight:700; }
@@ -876,8 +878,12 @@
       <button type="button" class="top-icon-btn" id="toggleViewModeBtn" onclick="toggleViewMode()" title="Alternar modo PC / Mobile" aria-label="Alternar modo PC ou Mobile">
         <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>
       </button>
-      <button id="viewReportsBtn" class="top-icon-btn" type="button" title="Ver reportes" aria-label="Ver reportes" onclick="openReportsModal()">
+      <button id="viewReportsBtn" class="top-icon-btn" type="button" title="Report" aria-label="Report" onclick="openReportsModal()">
         <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 4v14H8z" transform="translate(-1.5 0)"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+      </button>
+      <!-- Página do Histórico de pesquisas: ícone de relógio, só ícone, sem texto. -->
+      <button id="searchHistoryBtn" class="top-icon-btn" type="button" title="Histórico de pesquisas" aria-label="Histórico de pesquisas" onclick="openSearchHistoryPage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
       </button>
     </div>
     <span id="loginStatus" class="login-status" aria-live="polite"></span>
@@ -1944,22 +1950,39 @@
   </div>
 </div>
 
-<!-- Ver reportes: lista dos reportes salvos no banco de dados (Firestore,
+<!-- Report: lista dos reportes salvos no banco de dados (Firestore,
      coleção "reportes"), para o Nelsinho ver depois que o site estiver
      publicado. Sem Firebase configurado, mostra que o banco ainda não
      foi configurado. -->
 <div id="reportsModal" class="report-modal" hidden>
   <div class="report-card" style="max-width:420px;">
     <button class="close-modal" type="button" onclick="closeReportsModal()" aria-label="Fechar">&times;</button>
-    <h1>Reportes</h1>
+    <h1>Report</h1>
     <p>Falhas reportadas no site, salvas no banco de dados.</p>
     <div style="display:flex;gap:8px;margin-bottom:10px;">
-      <button id="reportsTabBtn" class="btn-guest active" type="button" onclick="showReportsList()">Reportes</button>
+      <button id="reportsTabBtn" class="btn-guest active" type="button" onclick="showReportsList()">Report</button>
       <button id="loginHistoryTabBtn" class="btn-guest" type="button" onclick="openLoginHistory()">Histórico de login</button>
     </div>
     <div id="reportsList" class="reports-list"></div>
     <div id="loginHistoryList" class="reports-list" hidden></div>
     <button class="btn-guest" type="button" onclick="closeReportsModal()">Fechar</button>
+  </div>
+</div>
+
+<!-- Página do Histórico de pesquisas: tela grande com todas as pesquisas
+     salvas neste aparelho (localStorage), com item, aba, cidade, preço e
+     data/hora. Tocar num item abre a aba dele e busca o preço de novo,
+     mostrando o resultado na tela daquela aba. -->
+<div id="searchHistoryModal" class="report-modal" hidden>
+  <div class="report-card" style="max-width:480px;">
+    <button class="close-modal" type="button" onclick="closeSearchHistoryPage()" aria-label="Fechar">&times;</button>
+    <h1>Histórico de pesquisas</h1>
+    <p>Toque numa pesquisa para abrir a aba dela e buscar o preço de novo.</p>
+    <div id="searchHistoryPageList" class="history-list history-page-list"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-guest" type="button" onclick="clearSearchHistory()">Limpar histórico</button>
+      <button class="btn-guest" type="button" onclick="closeSearchHistoryPage()">Fechar</button>
+    </div>
   </div>
 </div>
 
@@ -1985,7 +2008,7 @@ const FIREBASE_CONFIG = {
 
 // ============ REPORTAR FALHA ============
 // O reporte vai SÓ para o banco de dados do site (Firestore, coleção
-// "reportes"), onde o Nelsinho vê em "Ver reportes". Não há mais envio
+// "reportes"), onde o Nelsinho vê em "Report". Não há mais envio
 // por WhatsApp nem por e-mail, e nenhum número ou e-mail fica neste arquivo.
 let _googleUserEmail = "";
 
@@ -2102,11 +2125,33 @@ function renderHistoryList(){
       + '</button>';
   }).join("");
 }
-function clearSearchHistory(){ saveSearchHistory([]); renderHistoryList(); }
+function clearSearchHistory(){ saveSearchHistory([]); renderHistoryList(); renderSearchHistoryPage(); }
+// ---- Página do Histórico de pesquisas (tela grande, botão no topo) ----
+function openSearchHistoryPage(){
+  closeUserMenu();
+  renderSearchHistoryPage();
+  const m = $("searchHistoryModal"); if(m) m.hidden = false;
+}
+function closeSearchHistoryPage(){ const m = $("searchHistoryModal"); if(m) m.hidden = true; }
+function renderSearchHistoryPage(){
+  const box = $("searchHistoryPageList"); if(!box) return;
+  const list = loadSearchHistory();
+  if(!list.length){ box.innerHTML = '<p class="reports-empty">Nenhuma pesquisa ainda. Use o botão de busca de preço em qualquer aba.</p>'; return; }
+  box.innerHTML = list.map((h, i) => {
+    let when = "";
+    try{ when = new Date(h.when).toLocaleString("pt-BR"); }catch(e){ when = String(h.when || ""); }
+    return '<button class="history-item" type="button" onclick="replaySearchHistory(' + i + ')">'
+      + '<span class="history-item-head"><span>' + escHtml(h.item) + '</span>'
+      + '<span class="history-item-price">' + escHtml(fmtHistPrice(h.price)) + '</span></span>'
+      + '<span class="history-item-meta">' + escHtml(h.tab || "") + (h.city ? ' · ' + escHtml(h.city) : '') + ' · ' + escHtml(when) + '</span>'
+      + '</button>';
+  }).join("");
+}
 // Refazer uma pesquisa do histórico: abre a aba do item e dispara a busca de preço.
 function replaySearchHistory(i){
   const h = loadSearchHistory()[i]; if(!h) return;
   closeUserMenu();
+  closeSearchHistoryPage();
   const tabMap = { Craft: "craft", Refino: "refine", Food: "food", "Açougue": "butcher", Alquimista: "alchemist", Animais: "animals", Fazendeiro: "farmer", Herbolista: "herbalist" };
   const tab = tabMap[h.tab] || "craft";
   try{ switchMainTab(tab); }catch(e){}
@@ -2176,7 +2221,7 @@ async function optionalGoogleLogout(){
 
 // ---- Reportes no banco de dados (Firestore, coleção "reportes") ----
 // Cada reporte enviado vai SÓ para o banco, para o Nelsinho ver depois na
-// tela "Ver reportes". Sem o Firebase configurado, o envio mostra erro e
+// tela "Report". Sem o Firebase configurado, o envio mostra erro e
 // não finge que enviou.
 function firebaseConfigured(){
   return (typeof FIREBASE_CONFIG !== "undefined" && FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
