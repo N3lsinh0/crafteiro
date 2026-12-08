@@ -709,6 +709,17 @@
   body.auth-locked main, body.auth-locked .floatbtn-container{ display:none !important; }
   .login-gate{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); }
   .login-gate[hidden]{ display:none !important; }
+  /* Tela de carregamento neutra: aparece ao abrir o site enquanto o Firebase
+     verifica se há usuário logado ou convidado lembrado. Não tem botões de
+     login — a tela de login só aparece depois dessa verificação, e só se não
+     houver login nem convidado lembrado. */
+  .auth-loading{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); }
+  .auth-loading[hidden]{ display:none !important; }
+  .auth-loading-card{ text-align:center; }
+  .auth-loading-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
+  .auth-loading-card p{ color:var(--mute); font-size:0.85rem; margin:0 0 12px; }
+  .auth-spinner{ width:28px; height:28px; margin:0 auto; border:3px solid var(--line); border-top-color:var(--brass); border-radius:50%; animation:auth-spin 0.9s linear infinite; }
+  @keyframes auth-spin{ to{ transform:rotate(360deg); } }
   .login-gate-card{ background:linear-gradient(145deg,#2a2118,#1a140e); border:1px solid rgba(224,169,46,0.4); border-radius:var(--radius); padding:28px 20px; text-align:center; width:100%; max-width:340px; box-sizing:border-box; margin:auto; max-height:calc(100vh - 32px); overflow:auto; box-shadow:0 12px 40px rgba(0,0,0,0.6); }
   .login-gate-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
   .login-gate-card p{ color:var(--mute); font-size:0.85rem; margin:0 0 12px; }
@@ -765,10 +776,21 @@
 </style>
 </head>
 <body class="auth-locked">
+<!-- Carregamento neutro: aparece ao abrir o site enquanto o Firebase verifica
+     se há usuário logado ou convidado lembrado. Sem botões de login: a tela
+     de login só aparece depois dessa verificação, e só se não houver login
+     nem convidado lembrado. -->
+<div id="authLoading" class="auth-loading" aria-hidden="true">
+  <div class="auth-loading-card">
+    <h1>O Crafteiro</h1>
+    <p>Carregando&hellip;</p>
+    <div class="auth-spinner"></div>
+  </div>
+</div>
 <!-- Tela de login em tela cheia: bloqueia o site até entrar com o Google OU
      continuar sem login. O login é só uma opção — o botão "Continuar sem
      login" destrava e deixa o acesso livre, como o Nelsinho pediu. -->
-<div id="loginGate" class="login-gate" role="dialog" aria-modal="true" aria-labelledby="loginGateTitle">
+<div id="loginGate" class="login-gate" role="dialog" aria-modal="true" aria-labelledby="loginGateTitle" hidden>
   <div class="login-gate-card">
     <h1 id="loginGateTitle">O Crafteiro</h1>
     <p>Calculadora de Craft e Refino &mdash; Albion Online</p>
@@ -2110,7 +2132,18 @@ function loadFirebaseAuth(){
     // no mesmo navegador/aparelho (é o padrão do Firebase, mas deixamos explícito).
     try{ await _firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){}
     _firebaseDb = firebase.firestore();
-    _firebaseAuth.onAuthStateChanged(u => updateUserUI(u));
+    // A primeira chamada do onAuthStateChanged é o resultado da restauração
+    // do login: se houver usuário, destrava direto; se não houver, mostra a
+    // tela de login — e só agora, nunca antes da verificação.
+    let _authFirst = true;
+    _firebaseAuth.onAuthStateChanged(u => {
+      updateUserUI(u);
+      if(_authFirst){
+        _authFirst = false;
+        _authChecked = true;
+        if(!u && !isGuestRemembered()) setAuthLocked(true);
+      }
+    });
     return _firebaseAuth;
   })();
   return _firebaseLoading;
@@ -2242,17 +2275,39 @@ async function markReportResolved(id){
 }
 
 // ---- Tela de login em tela cheia (trava o site, com acesso livre) ----
-// A tela aparece ao abrir o site e bloqueia tudo até a pessoa entrar com o
-// Google OU tocar em "Continuar sem login", que destrava e deixa o acesso
-// livre. O login continua sendo só uma opção, nunca uma obrigação.
+// A tela só aparece depois da verificação inicial de login, e só se não
+// houver usuário logado nem convidado lembrado. Antes disso, ao abrir o site,
+// só o carregamento neutro aparece. O login continua sendo só uma opção,
+// nunca uma obrigação.
 function loginGateStatus(msg){
   const el = $("loginGateStatus"); if(el) el.textContent = msg || "";
 }
+// A verificação inicial de login já terminou? Enquanto não terminar, travar
+// o site mostra só o carregamento neutro — a tela de login só aparece depois
+// da verificação (ou ao clicar em "Sair").
+let _authChecked = false;
 function setAuthLocked(locked){
   document.body.classList.toggle("auth-locked", !!locked);
   // Usa getElementById direto (não $): esta função roda no carregamento,
   // antes da definição de $ mais abaixo, e $ ainda estaria em TDZ.
-  const gate = document.getElementById("loginGate"); if(gate) gate.hidden = !locked;
+  const gate = document.getElementById("loginGate");
+  const loading = document.getElementById("authLoading");
+  if(!locked){
+    // Destrava: some com a tela de login e com o carregamento.
+    if(gate) gate.hidden = true;
+    if(loading) loading.hidden = true;
+    return;
+  }
+  if(_authChecked){
+    // Verificação já feita (ex: clicou em "Sair"): mostra a tela de login.
+    if(gate) gate.hidden = false;
+    if(loading) loading.hidden = true;
+  } else {
+    // Verificação ainda em andamento: mostra só o carregamento neutro,
+    // nunca a tela de login.
+    if(gate) gate.hidden = true;
+    if(loading) loading.hidden = false;
+  }
 }
 function enterAsGuest(){
   // Acesso livre: destrava sem pedir login nenhum, e lembra a escolha
@@ -2288,14 +2343,18 @@ function rememberGuest(){ try{ localStorage.setItem(GUEST_KEY, "1"); }catch(e){}
 function forgetGuest(){ try{ localStorage.removeItem(GUEST_KEY); }catch(e){} }
 // Ao abrir o site: se já entrou como convidado, destrava direto. Senão,
 // carrega o Firebase Auth cedo para restaurar o login do Google (persistência
-// LOCAL) antes de decidir se a tela de login precisa aparecer. Sem usuário
-// logado, a tela continua aparecendo como antes.
+// LOCAL) antes de decidir se a tela de login precisa aparecer. Enquanto a
+// verificação não termina, só o carregamento neutro aparece — a tela de login
+// nunca aparece para quem já está logado ou é convidado lembrado. Se o
+// Firebase demorar demais (ex: sem internet), mostra a tela de login após
+// 8 segundos, para o site não ficar preso no carregamento.
 function initAuthRestore(){
   if(isGuestRemembered()){ setAuthLocked(false); return; }
-  if(!firebaseConfigured()) return;
-  loadFirebaseAuth().catch(() => { /* sem Firebase/internet: a tela de login fica visível */ });
+  if(!firebaseConfigured()){ _authChecked = true; setAuthLocked(true); return; }
+  setTimeout(() => { if(!_authChecked){ _authChecked = true; setAuthLocked(true); } }, 8000);
+  loadFirebaseAuth().catch(() => { _authChecked = true; setAuthLocked(true); });
 }
-// A tela de login aparece ao abrir o site (travando a tela).
+// Ao abrir o site, trava a tela mostrando só o carregamento neutro.
 try{ setAuthLocked(true); }catch(e){}
 try{ initAuthRestore(); }catch(e){}
 
