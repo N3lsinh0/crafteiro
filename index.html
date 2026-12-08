@@ -770,6 +770,15 @@
   }
   .report-card textarea:focus{ outline:none; border-color:var(--brass); }
   .report-card .btn-guest{ margin-bottom:8px; }
+  /* X de fechar cartunado do modal Reportar falha: bolinha dourada com
+     borda escura grossa, sombra e um X desenhado de traço grosso. */
+  .close-modal--cartoon{ position:absolute; top:10px; right:10px; width:34px; height:34px; border-radius:50%; border:2px solid #0d0a07; background:linear-gradient(145deg,#f5c542,#bd8a1d); color:#0d0a07; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 0 #6b4d0f, 0 4px 10px rgba(0,0,0,.45); padding:0; }
+  .close-modal--cartoon:active{ transform:translateY(2px); box-shadow:0 1px 0 #6b4d0f; }
+  .close-modal--cartoon svg{ width:16px; height:16px; display:block; }
+  /* Botão "Fechar" cartunado do modal Reportar falha: pílula dourada com
+     borda escura e sombra, no mesmo estilo do X. */
+  .btn-close-cartoon{ width:100%; appearance:none; border:2px solid #0d0a07; border-radius:999px; padding:11px 20px; font:inherit; font-weight:800; font-size:0.95rem; color:#0d0a07; background:linear-gradient(135deg,#f5c542,#e0a92e 55%,#bd8a1d); cursor:pointer; box-shadow:0 3px 0 #6b4d0f, 0 6px 14px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; gap:8px; }
+  .btn-close-cartoon:active{ transform:translateY(2px); box-shadow:0 1px 0 #6b4d0f; }
   .report-status{ color:var(--good) !important; font-size:0.75rem !important; font-weight:700; margin:8px 0 0 !important; min-height:1em; }
   /* ---- Lista de reportes (banco de dados) ---- */
   .reports-list{ max-height:50vh; overflow:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
@@ -1930,14 +1939,14 @@
 
 <div id="reportModal" class="report-modal" hidden>
   <div class="report-card">
-    <button class="close-modal" type="button" onclick="closeReportModal()" aria-label="Fechar">&times;</button>
+    <button class="close-modal close-modal--cartoon" type="button" onclick="closeReportModal()" aria-label="Fechar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" stroke="#0d0a07" stroke-width="3" stroke-linecap="round"/></svg></button>
     <h1>Reportar falha</h1>
     <div class="field">
       <label for="reportDesc">O que aconteceu? Me conte</label>
       <textarea id="reportDesc" rows="4" placeholder="Ex.: o pre&ccedil;o da barra T6 n&atilde;o apareceu..."></textarea>
     </div>
     <button id="reportSend" class="btn btn--primary" type="button" onclick="sendReportToDb()" style="width:100%;margin-bottom:8px;">Enviar</button>
-    <button class="btn-guest" type="button" onclick="closeReportModal()">Cancelar</button>
+    <button class="btn-close-cartoon" type="button" onclick="closeReportModal()">&#10005; Fechar</button>
     <p class="report-status" id="reportStatus" aria-live="polite"></p>
   </div>
 </div>
