@@ -401,7 +401,7 @@
   body.pc-mode .hub-cards-grid {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    grid-auto-rows: 1fr !important;
+    grid-auto-rows: minmax(min-content, 1fr) !important;
     gap: 14px !important;
     max-width: 1080px !important;
     margin: 0 auto !important;
@@ -431,7 +431,7 @@
   body.mobile-mode .hub-cards-grid {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-auto-rows: 1fr !important;
+    grid-auto-rows: minmax(min-content, 1fr) !important;
     gap: 8px !important;
     width: 100% !important;
     box-sizing: border-box !important;
@@ -539,6 +539,7 @@
     align-items: center;
     gap: 12px;
   }
+  .hub-card-top > div { min-width: 0; }
   .hub-card-icon-wrap {
     width: 36px;
     height: 36px;
@@ -559,12 +560,16 @@
     font-size: 0.95rem;
     font-weight: 800;
     color: var(--text);
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
   .hub-card-desc {
     color: var(--mute);
     font-size: 0.72rem;
     line-height: 1.3;
     margin: 0;
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
   .hub-card-btn {
     align-self: flex-start;
