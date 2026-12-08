@@ -583,7 +583,14 @@
   .station-card img { width: 26px; height: 26px; object-fit: contain; }
   .station-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .station-card.selected { border-color: var(--brass); }
-  .city-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .city-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .city-cards .station-card { font-size: 0.62rem; line-height: 1.15; }
+  .city-cards .station-card span { white-space: normal; }
+  .mode-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .mode-box { border: 2px solid #0d0a07; border-radius: 12px; background: var(--panel-glass); box-shadow: 0 3px 0 rgba(0,0,0,0.45); padding: 6px 8px; cursor: pointer; text-align: center; }
+  .mode-box.selected { border-color: var(--brass); }
+  .mode-box-name { font-size: 0.68rem; font-weight: 700; color: var(--mute); }
+  .mode-box-val { font-size: 0.85rem; font-weight: 700; }
   .hub-card-btn {
     align-self: flex-start;
     padding: 6px 14px;
@@ -1311,11 +1318,6 @@
         <section class="panel">
           <h2>Custos da rota</h2>
           <select id="routeSel" hidden></select>
-          <div class="row">
-            <div class="field"><label for="mode">Custo calculado com</label>
-              <select id="mode"><option value="b">Pedido de venda</option><option value="o">Pedido de compra</option></select></div>
-          </div>
-
           <div id="stationRatesGrid" style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
             <div class="field"><label for="rateC">Taxa craft (por 100 nut.)</label><input id="rateC" type="number" min="0" value="400"></div>
             <div id="rateRPlaceholder" class="field"><label for="rateR0">Taxa refino (por 100 nut.)</label><input id="rateR0" type="number" min="0" value="400"></div>
@@ -1475,11 +1477,9 @@
           <div class="field"><label>Categoria / Material</label><select id="rfResCat" hidden></select><div class="station-cards" id="rfResCatCards"></div></div>
           <div class="rf-grid-2">
             <div class="field"><label for="rfCount">Qtd a produzir </label><input id="rfCount" type="number" min="1" value="100" onfocus="this.select()"></div>
-            <div class="field"><label for="rfMode">Preço de compra dos insumos</label>
-              <select id="rfMode"><option value="b">Pedido de venda</option><option value="o">Pedido de compra</option></select></div>
+            <div class="field"><label for="rfRate">Taxa da estação (por 100 nut.)</label><input id="rfRate" type="number" min="0" value="400" onfocus="this.select()"></div>
           </div>
           <div class="field"><label>Cidade de refino</label><select id="rfRefCity" hidden></select><div class="city-cards" id="rfRefCityCards"></div></div>
-          <div class="field"><label for="rfRate">Taxa da estação (por 100 nut.)</label><input id="rfRate" type="number" min="0" value="400" onfocus="this.select()"></div>
 
           <div class="field center-header" style="margin-top:6px">
             <label>Tier</label>
@@ -1657,9 +1657,6 @@
             <div class="field"><label id="foodRateLabel" for="foodRate">Taxa da Barraca (por 100 nut.)</label><input id="foodRate" type="number" min="0" value="820" onfocus="this.select()"></div>
             <div class="field"><label for="foodRateMoinho">Taxa do Moinho (por 100 nut.)</label><input id="foodRateMoinho" type="number" min="0" value="999" onfocus="this.select()"></div>
             <div class="field"><label for="foodRateAcougue">Taxa do Açougue (por 100 nut.)</label><input id="foodRateAcougue" type="number" min="0" value="950" onfocus="this.select()"></div>
-            <div class="field"><label for="foodBuyMode">Preço dos ingredientes</label>
-              <select id="foodBuyMode"><option value="b">Pedido de venda</option><option value="o">Pedido de compra</option></select>
-            </div>
           </div>
 
           <div class="field center-header" style="margin-top:6px">
@@ -1967,9 +1964,6 @@
           </div>
           <div class="rf-grid-2">
             <div class="field"><label for="alchRate">Taxa do Laboratório (por 100 nut.)</label><input id="alchRate" type="number" min="0" value="820" onfocus="this.select()"></div>
-            <div class="field"><label for="alchBuyMode">Preço dos ingredientes</label>
-              <select id="alchBuyMode"><option value="b">Pedido de venda</option><option value="o">Pedido de compra</option></select>
-            </div>
           </div>
           <div style="display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
             <button type="button" class="toggle-btn-clean" id="alchFocoToggle" style="--tone:#10b981;" aria-pressed="false">
@@ -11666,6 +11660,27 @@ const stockLeft = (id, qty) => Math.max(0, qty - stockEff(id));
 function stockSave(){ try { localStorage.setItem("crafteiro_stock_v1", JSON.stringify(STOCK)); localStorage.setItem("crafteiro_stock_on_v1", JSON.stringify(STOCK_ON)); } catch(e){} }
 window.setStock = (id, v) => { const n = Math.max(0, Math.floor(Number(v) || 0)); if(n > 0) STOCK[id] = n; else delete STOCK[id]; stockSave(); };
 window.toggleStock = id => { STOCK_ON[id] = !stockActive(id); stockSave(); };
+// Modo de preço por recurso: "b" (Venda) ou "o" (Compra). Padrão: Venda.
+// O usuário toca na caixa Venda ou Compra do recurso para escolher de onde
+// vem o preço dele; fica salvo no navegador por item, como o Estoque.
+let RESMODE = {};
+try { RESMODE = JSON.parse(localStorage.getItem("crafteiro_mode_v1") || "{}") || {}; } catch(e) { RESMODE = {}; }
+const resMode = id => (RESMODE[id] === "o" ? "o" : "b");
+const resModeSave = () => { try { localStorage.setItem("crafteiro_mode_v1", JSON.stringify(RESMODE)); } catch(e){} };
+window.setResMode = (id, m) => { RESMODE[id] = m; resModeSave(); };
+// Duas caixas (Venda / Compra) com o valor de cada uma; tocar seleciona.
+// rerender é o nome da função que redesenha a aba (ex.: "renderDetail()").
+// setFn é a função que grava o modo; o padrão é setResMode. Abas que guardam
+// o preço unitário num só campo (Alquimista) passam o próprio setter, que
+// além de gravar o modo já copia o preço do lado escolhido.
+const modeBoxesHtml = (id, priceB, priceO, rerender, setFn) => {
+  const m = resMode(id);
+  const sf = setFn || "setResMode";
+  return `<div class="mode-boxes">
+    <div class="mode-box ${m === "b" ? "selected" : ""}" onclick="${sf}('${id}','b'); ${rerender}"><div class="mode-box-name">Venda</div><div class="mode-box-val">${priceB > 0 ? money(priceB) : "sem preço"}</div></div>
+    <div class="mode-box ${m === "o" ? "selected" : ""}" onclick="${sf}('${id}','o'); ${rerender}"><div class="mode-box-name">Compra</div><div class="mode-box-val">${priceO > 0 ? money(priceO) : "sem preço"}</div></div>
+  </div>`;
+};
 const num = id => parseFloat($(id).value) || 0;
 const opts = list => list.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
 
@@ -12025,7 +12040,7 @@ function routes(){
   return out;
 }
 
-const unit = id => (P[id] && P[id][$("mode").value]) || 0;
+const unit = id => (P[id] && P[id][resMode(id)]) || 0;
 const useJournalEmpty = () => $("toggleJEmpty")?.getAttribute("aria-pressed") === "true";
 const useJournalFull = () => $("toggleJFull")?.getAttribute("aria-pressed") === "true";
 
@@ -12089,7 +12104,7 @@ function craftBuyCities(){
 function craftPickCity(id){
   const cities = craftBuyCities();
   if(craftBuyCity[id] && cities.includes(craftBuyCity[id])) return craftBuyCity[id];
-  const mode = $("mode").value;
+  const mode = resMode(id);
   let best = "", low = Infinity;
   cities.forEach(c => {
     const p = (((CITY_P[id] || {})[c] || {})[mode] || {}).price || 0;
@@ -12113,7 +12128,7 @@ function renderDetail(){
   $("detail").innerHTML = rt ? rt.lines.map((l, i) => {
     const p = P[l.id] || {};
     const tUpd = T_UPD[l.id] || "";
-    const cities = craftBuyCities(), cp = CITY_P[l.id] || {}, modeNow = $("mode").value;
+    const cities = craftBuyCities(), cp = CITY_P[l.id] || {}, modeNow = resMode(l.id);
     let cheapest = "", low = Infinity;
     cities.forEach(c => { const v = (((cp[c] || {})[modeNow]) || {}).price || 0; if(v > 0 && v < low){ low = v; cheapest = c; } });
     const curCity = craftPickCity(l.id);
@@ -12147,8 +12162,8 @@ function renderDetail(){
       </div>
       ${cityGrid}
       <div class="inputs-grid">
-        <div><label>Venda</label><input type="number" min="0" data-id="${l.id}" data-f="b" value="${p.b || ""}"></div>
-        <div><label>Compra</label><input type="number" min="0" data-id="${l.id}" data-f="o" value="${p.o || ""}"></div>
+        <div class="mode-box ${modeNow === "b" ? "selected" : ""}" onclick="if(event.target.tagName !== 'INPUT'){ setResMode('${l.id}','b'); renderDetail(); }"><label>Venda</label><input type="number" min="0" data-id="${l.id}" data-f="b" value="${p.b || ""}"></div>
+        <div class="mode-box ${modeNow === "o" ? "selected" : ""}" onclick="if(event.target.tagName !== 'INPUT'){ setResMode('${l.id}','o'); renderDetail(); }"><label>Compra</label><input type="number" min="0" data-id="${l.id}" data-f="o" value="${p.o || ""}"></div>
       </div>
     </div>`;
   }).join("") : "";
@@ -12161,7 +12176,7 @@ function renderDetail(){
     $("jEmptyIcon").src = iconUrl(J.eid, 64);
     $("jEmptyLabel").textContent = `${J.name} (vazio)`;
     $("qJEmpty").textContent = money(J.count);
-    $("pJEmpty").value = pe[$("mode").value] || "";
+    $("pJEmpty").value = pe[resMode(J.eid)] || "";
     $("upd-je").textContent = formatTimeAgo(T_UPD[J.eid]);
 
     $("jFullIcon").style.display = "inline-block";
@@ -12175,7 +12190,7 @@ function renderDetail(){
 }
 
 function update(){
-  const rs = routes(), rt = rs[sel], mode = $("mode").value, it = cur(), n = num("count");
+  const rs = routes(), rt = rs[sel], it = cur(), n = num("count");
   $("cmpPanel").hidden = rs.length < 2;
 
   const evals = rs.map(evalRoute);
@@ -12489,6 +12504,12 @@ const onPrice = e => {
   if(!i.id) return;
   P[i.id] = P[i.id] || { b: 0, o: 0 };
   P[i.id][i.f] = parseFloat(e.target.value) || 0;
+  // Digitar o preço num lado já escolhe aquele lado como preço do recurso.
+  if(i.f === "b" || i.f === "o"){
+    setResMode(i.id, i.f);
+    const wrap = e.target.closest(".row-data");
+    if(wrap) wrap.querySelectorAll(".mode-box").forEach((b, idx) => b.classList.toggle("selected", (idx === 0 && i.f === "b") || (idx === 1 && i.f === "o")));
+  }
   update();
 };
 $("detail").addEventListener("input", onPrice);
@@ -12496,7 +12517,7 @@ $("pJEmpty").addEventListener("input", e => {
   const J = journalInfo(routes()[sel]);
   if(!J) return;
   P[J.eid] = P[J.eid] || { b: 0, o: 0 };
-  P[J.eid][$("mode").value] = parseFloat(e.target.value) || 0;
+  P[J.eid][resMode(J.eid)] = parseFloat(e.target.value) || 0;
   update();
 });
 $("pJFull").addEventListener("input", e => {
@@ -12517,7 +12538,6 @@ $("stationRatesGrid").addEventListener("input", e => {
   if (e.target.dataset && e.target.dataset.res){ RATE_R_VAL[e.target.dataset.res] = parseFloat(e.target.value) || 0; update(); }
 });
 ["pItem","rateC"].forEach(id => $(id).addEventListener("input", update));
-$("mode").addEventListener("input", () => { applyCityPrices(); renderDetail(); });
 $("saleMode").addEventListener("input", () => applySalePrice(CITY_PRICES_CACHE[craftSaleCity]));
 DAILY_PANELS.flat().forEach(id => $(id).addEventListener("input", onDaily));
 
@@ -12929,7 +12949,6 @@ function rfSaveState(){
     localStorage.setItem("rf_saleCity", rfSaleCity);
     localStorage.setItem("rf_saleMode", $("rfSaleModeSelect").value);
     localStorage.setItem("rf_hasSaleCity", rfHasSaleCity);
-    localStorage.setItem("rf_mode", $("rfMode").value);
     localStorage.setItem("rf_count", $("rfCount").value);
     localStorage.setItem("rf_rate", $("rfRate").value);
     localStorage.setItem("rf_premium", $("rfPremium").getAttribute("aria-pressed"));
@@ -12959,7 +12978,7 @@ function rfSetToggle(btn, on){
 $("rfRefCity").innerHTML = RF_CITIES.map(c => `<option>${c}</option>`).join("");
 $("rfResCat").innerHTML = Object.entries(RF_TYPES).map(([k, v]) => `<option value="${k}">${v.refNome} (${v.rawNome})</option>`).join("");
 
-[["rf_resCat","rfResCat"],["rf_refCity","rfRefCity"],["rf_mode","rfMode"],["rf_saleMode","rfSaleModeSelect"],["rf_count","rfCount"],["rf_rate","rfRate"]].forEach(([k, id]) => {
+[["rf_resCat","rfResCat"],["rf_refCity","rfRefCity"],["rf_saleMode","rfSaleModeSelect"],["rf_count","rfCount"],["rf_rate","rfRate"]].forEach(([k, id]) => {
   const v = localStorage.getItem(k);
   if(v !== null && v !== "") $(id).value = v;
 });
@@ -13050,13 +13069,14 @@ function rfGetRecipeLines(){
 
 function rfRenderDetail(){
   rfSyncChips();
-  const recipe = rfGetRecipeLines(), mode = $("rfMode").value;
+  const recipe = rfGetRecipeLines();
   if(!rfHasSaleCity && !localStorage.getItem("rf_saleCity")){ rfSaleCity = $("rfRefCity").value; }
 
   $("rfRrrInfo").textContent = `Retorno: ${pct1(recipe.returnRate)}${recipe.hasCityBonus ? " (bônus da cidade de refino ativo)" : ""}.`;
 
   $("rfDetail").innerHTML = recipe.lines.map((l, i) => {
     const itemPrices = rfP[l.id] || {};
+    const mode = resMode(l.id);
     let cheapestCity = "", lowestPrice = Infinity;
     RF_CITIES.forEach(c => {
       const p = itemPrices[c] ? (itemPrices[c][mode]?.price || 0) : 0;
@@ -13069,6 +13089,8 @@ function rfRenderDetail(){
     const stock = stockEff(l.id);
     const buy = stockLeft(l.id, l.qty);
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
+    const curPrices = itemPrices[curCity] || {};
+    const modeBoxes = modeBoxesHtml(l.id, (curPrices.b || {}).price || 0, (curPrices.o || {}).price || 0, "rfRenderDetail()");
 
     return `<div class="row-data">
       <div class="item-card-row">
@@ -13091,6 +13113,7 @@ function rfRenderDetail(){
           </div>`;
         }).join("")}
       </div>
+      ${modeBoxes}
       <div class="field" style="margin-top:4px;">
         <label>Preço unitário</label>
         <input type="number" min="0" value="${unitPrice || ""}" placeholder="0" onfocus="this.select()" oninput="rfOnCustomPrice(event, '${l.id}')">
@@ -13143,7 +13166,7 @@ function rfRenderSaleTable(recipe){
 
 window.rfSelectItemCity = (id, c) => { rfBuyCity[id] = c; rfSaveState(); rfRenderDetail(); };
 window.rfOnCustomPrice = (e, id) => {
-  const val = parseFloat(e.target.value) || 0, mode = $("rfMode").value, c = rfBuyCity[id] || $("rfRefCity").value;
+  const val = parseFloat(e.target.value) || 0, mode = resMode(id), c = rfBuyCity[id] || $("rfRefCity").value;
   rfP[id] = rfP[id] || {};
   rfP[id][c] = rfP[id][c] || { b: { price: 0, date: null }, o: { price: 0, date: null } };
   rfP[id][c][mode] = { price: val, date: new Date().toISOString() };
@@ -13152,11 +13175,11 @@ window.rfOnCustomPrice = (e, id) => {
 };
 
 function rfUpdate(){
-  const recipe = rfGetRecipeLines(), mode = $("rfMode").value, n = num("rfCount");
+  const recipe = rfGetRecipeLines(), n = num("rfCount");
   let cost = 0;
   recipe.lines.forEach((l, i) => {
     const c = rfBuyCity[l.id] || $("rfRefCity").value;
-    const itemData = ((rfP[l.id] || {})[c] || {})[mode] || { price: 0 };
+    const itemData = ((rfP[l.id] || {})[c] || {})[resMode(l.id)] || { price: 0 };
     const p = itemData.price || 0;
     const buy = stockLeft(l.id, l.qty);
     cost += buy * p;
@@ -13281,7 +13304,6 @@ $("rfResCat").addEventListener("input", () => {
   rfSaveState();
   rfOnVariant();
 });
-$("rfMode").addEventListener("input", rfOnVariant);
 $("rfRefCity").addEventListener("input", () => {
   syncCityCards("rfRefCityCards", "rfRefCity");
   rfSaleCity = fixSaleCity(rfSaleCity, $("rfRefCity").value, false);
@@ -13733,7 +13755,6 @@ function foodRenderDetail() {
   foodSetIcon("foodSaleIcon", currentId);
   updateFoodSelectThumb();
 
-  const mode = $("foodBuyMode").value;
   const cities = foodBuyCities();
 
   const perCraftTxt = rc.lines.filter(l => l.depth === 0).map(l => `${l.nome} ×${l.perCraft}`).join(", ");
@@ -13762,6 +13783,7 @@ function foodRenderDetail() {
       ? `<button type="button" class="chip" style="--tone:#e0a92e;padding:2px 8px;font-size:0.68rem;flex:none" aria-pressed="${!!foodCityBonus[l.ref]}" onclick="foodToggleCityBonus('${l.ref}')">${foodCityBonus[l.ref] ? "✓" : "✗"} Cidade bônus</button>`
       : "";
     const prices = foodP[l.key] || {};
+    const mode = resMode(l.key);
     let cheapest = "", low = Infinity;
     cities.forEach(c => {
       const p = (((prices[c] || {})[mode]) || {}).price || 0;
@@ -13772,6 +13794,8 @@ function foodRenderDetail() {
     const stock = stockEff(l.key);
     const buyTake = stockLeft(l.key, l.take ?? l.qty);
     const buyQty = stockLeft(l.key, l.qty);
+    const curPrices = prices[curCity] || {};
+    const modeBoxes = l.make ? "" : modeBoxesHtml(l.key, (curPrices.b || {}).price || 0, (curPrices.o || {}).price || 0, "foodRenderDetail()");
     const stockBox = l.make ? "" : `<span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.key) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.key) ? "" : "disabled"} onchange="setStock('${l.key}', this.value); foodRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.key)}" onclick="toggleStock('${l.key}'); foodRenderDetail()">${stockActive(l.key) ? "✓" : "✗"}</button></span>`;
     const compraRow = l.make ? "" : `<div style="font-size:0.7rem; color:var(--mute);">Compra: <b>${money(buyTake)}x</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</div>`;
     const head = `<div class="item-card-row">
@@ -13801,6 +13825,7 @@ function foodRenderDetail() {
           </div>`;
         }).join("")}
       </div>
+      ${modeBoxes}
       <div class="field" style="margin-top:4px;">
         <label>Preço unitário</label>
         <input type="number" min="0" value="${unitPrice || ""}" placeholder="0" onfocus="this.select()" oninput="foodOnCustomPrice(event, '${l.key}')">
@@ -13815,7 +13840,7 @@ function foodRenderDetail() {
 window.foodSelectCity = (key, city) => { foodBuyCity[key] = city; foodRenderDetail(); };
 window.foodOnCustomPrice = (e, key) => {
   const val = parseFloat(e.target.value) || 0;
-  const mode = $("foodBuyMode").value;
+  const mode = resMode(key);
   const c = foodPickCity(key, mode);
   foodP[key] = foodP[key] || {};
   foodP[key][c] = foodP[key][c] || { b: { price: 0, date: null }, o: { price: 0, date: null } };
@@ -13835,15 +13860,15 @@ function foodUpdate() {
   const it = curFoodItem();
   if(!it) return;
   const rc = foodRecipe();
-  const mode = $("foodBuyMode").value;
 
   let ingCost = 0;
   rc.lines.forEach((l, i) => {
     let tot;
     if(l.make) tot = l.fee;
     else {
-      const c = foodPickCity(l.key, mode);
-      const p = (((foodP[l.key] || {})[c] || {})[mode] || {}).price || 0;
+      const m = resMode(l.key);
+      const c = foodPickCity(l.key, m);
+      const p = (((foodP[l.key] || {})[c] || {})[m] || {}).price || 0;
       tot = stockLeft(l.key, l.qty) * p;
     }
     ingCost += tot;
@@ -14047,7 +14072,6 @@ function foodInit() {
   $("foodRate").addEventListener("input", foodRenderDetail);
   $("foodRateMoinho").addEventListener("input", foodRenderDetail);
   $("foodRateAcougue").addEventListener("input", foodRenderDetail);
-  $("foodBuyMode").addEventListener("input", foodRenderDetail);
   $("foodPItem").addEventListener("input", foodUpdate);
 
   $("foodEnchs").addEventListener("click", e => {
@@ -14497,7 +14521,7 @@ const alchSpec = () => specOf(`alch_spec_${alchType().k}`);
 const alchFocusPerCraft = () => Math.round(alchTierEntry().focus[alchEnch] * Math.pow(0.5, (Math.min(100, alchSpec()) * 280) / 10000));
 const alchTaxPct = () => $("alchPremium").getAttribute("aria-pressed") === "true" ? 6.5 : 10.5;
 const alchRr = () => rrr(0.18 + ($("alchCraftCity").value === "Brecilien" ? 0.15 : 0) + dailyAdd("potion") + (alchFocoActive ? 0.59 : 0));
-const alchMode = () => $("alchBuyMode").value;
+const alchMode = id => resMode(id);
 let alchBuyCity = {}; // alchBuyCity[id] = cidade escolhida para comprar o ingrediente
 // Brecilien só Brecilien; Caerleon só Caerleon; demais cidades (Royal) compram nas Royal + Caerleon — REGRA ANTIGA, não vale mais: alchBuyCities() abaixo retorna todas as 7 cidades.
 function alchBuyCities() {
@@ -14516,7 +14540,16 @@ function alchPickCity(id, mode) {
 }
 window.alchSelectCity = (id, city) => {
   alchBuyCity[id] = city;
-  const p = (((alchIngQ[id] || {})[city] || {})[alchMode()] || {}).price || 0;
+  const p = (((alchIngQ[id] || {})[city] || {})[alchMode(id)] || {}).price || 0;
+  if(p > 0) alchIngP[id] = p;
+  alchRender();
+};
+// Troca o lado (Venda/Compra) do ingrediente e já passa o preço unitário
+// para o preço daquele lado na cidade escolhida.
+window.alchSetMode = (id, m) => {
+  setResMode(id, m);
+  const city = alchPickCity(id, m);
+  const p = (((alchIngQ[id] || {})[city] || {})[m] || {}).price || 0;
   if(p > 0) alchIngP[id] = p;
   alchRender();
 };
@@ -14586,9 +14619,11 @@ function alchRender() {
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
     const buyQty = stockLeft(l.id, l.qty);
     const total = buyQty * price;
-    const cities = alchBuyCities(), mode = alchMode(), curCity = alchPickCity(l.id, mode);
+    const cities = alchBuyCities(), mode = alchMode(l.id), curCity = alchPickCity(l.id, mode);
     let cheapest = "", low = Infinity;
     cities.forEach(c => { const p = (((alchIngQ[l.id] || {})[c] || {})[mode] || {}).price || 0; if(p > 0 && p < low) { low = p; cheapest = c; } });
+    const curQ = (alchIngQ[l.id] || {})[curCity] || {};
+    const modeBoxes = modeBoxesHtml(l.id, (curQ.b || {}).price || 0, (curQ.o || {}).price || 0, "", "alchSetMode");
     return `<div class="row-data">
       <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome}${l.extract ? " (encanto)" : ""}</span></span><span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); alchRender()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); alchRender()">${stockActive(l.id) ? "✓" : "✗"}</button></span><b style="white-space:nowrap">${money(total)}</b></div>
       <div style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(buyTake)}x</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</div>
@@ -14604,6 +14639,7 @@ function alchRender() {
           </div>`;
         }).join("")}
       </div>
+      ${modeBoxes}
       <div class="field" style="margin-top:4px;"><label>Preço unitário (${l.nome})</label><input type="number" min="0" value="${price || ""}" placeholder="0" onfocus="this.select()" oninput="alchSetPrice('${l.id}', this.value)"></div>
     </div>`;
   }).join("");
@@ -14689,11 +14725,11 @@ async function alchBuscar() {
     alchIngQ = {};
     lines.forEach(l => { alchIngQ[l.id] = buildQuote(data, l.id); });
     // Preenche o preço dos ingredientes com o menor preço entre as cidades de compra (sem sobrescrever o digitado)
-    const mode = alchMode();
     lines.forEach(l => {
       if (!(alchIngP[l.id] > 0)) {
-        const city = alchPickCity(l.id, mode);
-        const p = ((alchIngQ[l.id] || {})[city] || {})[mode];
+        const m = alchMode(l.id);
+        const city = alchPickCity(l.id, m);
+        const p = ((alchIngQ[l.id] || {})[city] || {})[m];
         if (p && p.price > 0) alchIngP[l.id] = p.price;
       }
     });
@@ -14781,7 +14817,7 @@ function alchInit() {
     alchQuote = {}; alchSales = {}; $("alchPItem").value = ""; $("alchUpdSale").textContent = "Sem dados";
     alchRender();
   });
-  ["alchCount", "alchCraftCity", "alchRate", "alchBuyMode"].forEach(id => $(id).addEventListener("input", alchRender));
+  ["alchCount", "alchCraftCity", "alchRate"].forEach(id => $(id).addEventListener("input", alchRender));
   $("alchPItem").addEventListener("input", alchUpdate);
   $("alchFocoToggle").addEventListener("click", () => {
     alchFocoActive = !alchFocoActive;
@@ -15312,8 +15348,8 @@ const anMountId = (a, m) => !m ? null : m.k === "riding" ? `T${a.tier}_MOUNT_HOR
   : m.k === "transport" ? `T${a.tier}_MOUNT_OX` : (RARE_MOUNT_ID[a.k] || null);
 const anBabyId = a => a.id ? `${a.id}_BABY` : null;
 const anQuoteId = (a, m) => m ? anMountId(a, m) : (a.id ? `${a.id}_GROWN` : null);
-const anMode = () => $("anBuyMode").value;
-const anPriceAt = (id, city) => { const q = anQuote[id]; return (q && q[city] && q[city][anMode()].price) || 0; };
+const anMode = id => resMode(id);
+const anPriceAt = (id, city) => { const q = anQuote[id]; return (q && q[city] && q[city][anMode(id)].price) || 0; };
 function anCheapestCity(id) {
   let best = "", low = Infinity;
   FARM_CITIES.forEach(c => { const p = anPriceAt(id, c); if(p > 0 && p < low) { low = p; best = c; } });
@@ -15324,7 +15360,9 @@ function anGridHtml(id, qty) {
   if(!id) return `<div style="font-size:0.7rem; color:var(--mute);">Sem busca automática de preço para este item: digite o valor.</div>`;
   const gridIcon = `<img src="${iconUrl(id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;flex:none" onerror="imgFallback(this)">`;
   if(!anQuote[id]) return `<div style="display:flex;align-items:center;gap:6px;">${gridIcon}<span style="font-size:0.7rem; color:var(--mute);">Clique em "Buscar Preço" para ver o valor em cada cidade.</span></div>`;
-  const cur = anPicked(id), cheapest = anCheapestCity(id), mode = anMode();
+  const cur = anPicked(id), cheapest = anCheapestCity(id), mode = anMode(id);
+  const curQ = (anQuote[id][cur] || {});
+  const modeBoxes = modeBoxesHtml(id, (curQ.b || {}).price || 0, (curQ.o || {}).price || 0, "", "anSetMode");
   return `<div style="font-size:0.7rem; color:var(--mute); display:flex; align-items:center; gap:6px;"><img src="${iconUrl(id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;flex:none" onerror="imgFallback(this)"><span>Onde comprar (${cur}):</span></div>
     <div class="rf-city-grid">${FARM_CITIES.map(c => {
       const d = (anQuote[id][c] || {})[mode] || { price: 0, date: null };
@@ -15334,7 +15372,8 @@ function anGridHtml(id, qty) {
         <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
         ${qty > 0 ? `<div class="rf-city-qty">Qtd: ${money(qty)}</div>` : ""}
       </div>`;
-    }).join("")}</div>`;
+    }).join("")}</div>
+    ${modeBoxes}`;
 }
 function anAutoFill() {
   const a = anCur(), babyId = anBabyId(a), feedId = FI[anFeedKey()][0];
@@ -15363,6 +15402,22 @@ window.anPickCity = (id, city) => {
     if(id === anBabyId(a)) $("anBabyPrice").value = p;
     else if(id === FI[anFeedKey()][0]) $("anFeedPrice").value = p;
     else if(id === anMeatId(a)) $("anMeatPrice").value = p;
+    else anMatP[id] = p;
+  }
+  animalRender();
+};
+// Troca o lado (Venda/Compra) do item e já passa o preço dele para o preço
+// daquele lado na cidade escolhida.
+window.anSetMode = (id, m) => {
+  setResMode(id, m);
+  const a = anCur(), p = anPriceAt(id, anPicked(id));
+  if(p > 0) {
+    const prod = anProd(a);
+    if(id === anBabyId(a)) $("anBabyPrice").value = p;
+    else if(id === FI[anFeedKey()][0]) $("anFeedPrice").value = p;
+    else if(id === anMeatId(a)) $("anMeatPrice").value = p;
+    else if(prod && id === prod.id) $("anProdPrice").value = p;
+    else if(id === anQuoteId(a, animalMountState())) $("anAdultBuyPrice").value = p;
     else anMatP[id] = p;
   }
   animalRender();
@@ -15431,7 +15486,6 @@ function animalSectionHtml() {
       <div style="margin-bottom:8px; font-size:0.75rem; color:var(--mute); background:rgba(15,23,42,0.6); padding:6px 10px; border-radius:6px; border:1px solid var(--line);" id="anInfo"></div>
       <div class="rf-grid-2">
         <div class="field"><label for="anFeed">Alimento <span id="anFeedFixed" class="update-time"></span></label><div style="display:flex;align-items:center;gap:8px"><img id="anFeedSelectIcon" class="item-icon" src="" alt="" style="flex:none" onerror="imgFallback(this)"><select id="anFeed" style="flex:1;min-width:0"></select></div></div>
-        <div class="field"><label for="anBuyMode">Preço de compra (filhote, alimento e materiais)</label><select id="anBuyMode"><option value="b">Pedido de venda</option><option value="o">Pedido de compra</option></select></div>
       </div>
       <div style="display:flex; gap:10px; justify-content:center; margin-top:10px; flex-wrap:wrap;">
         <button type="button" class="toggle-btn-clean" id="anFoco" style="--tone:#10b981;" aria-pressed="false"><span class="toggle-icon">✗</span><span class="toggle-text">Foco</span></button>
@@ -15881,7 +15935,6 @@ function animalInit() {
   pickerRefresh("anItem", v => animalImg(ANIMALS.find(x => x.k === v), "GROWN", 34));
   pickerInit("anItem");
   $("anItem").addEventListener("input", () => { $("anFeedPrice").value = ""; $("anBabyPrice").value = ""; $("anProdPrice").value = ""; $("anAdultBuyPrice").value = ""; animalRender(); });
-  $("anBuyMode").addEventListener("input", () => { $("anBabyPrice").value = ""; $("anFeedPrice").value = ""; anMatP = {}; animalRender(); });
   $("anFeed").addEventListener("input", () => { $("anFeedPrice").value = ""; animalRender(); });
   $("anMountType").addEventListener("input", animalRender);
   $("anMountToggle").addEventListener("click", () => {
