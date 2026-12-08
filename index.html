@@ -2167,6 +2167,12 @@ function closeReportModal(){ $("reportModal").hidden = true; }
 // O e-mail registrado é o do login do Google, quando houver — sem pedir nada.
 async function sendReportToDb(){
   const st = $("reportStatus");
+  // Reportar falha só com login: sem Google logado, não envia.
+  if(!_googleUserEmail){
+    if(st) st.textContent = "Para reportar uma falha, entre com o Google primeiro.";
+    optionalGoogleLogin();
+    return;
+  }
   const desc = $("reportDesc") ? $("reportDesc").value.trim() : "";
   if(!desc){
     if(st) st.textContent = "Escreva o que aconteceu antes de enviar.";
