@@ -137,13 +137,10 @@
   .toggle-text { font-size: 0.7rem; font-weight: 600; color: var(--mute); }
   .toggle-btn-clean[aria-pressed="true"] .toggle-text { color: var(--text); }
   
-  /* Botão "Buscar Preço" em fluxo normal (bak63): NÃO flutua mais por cima
-     do conteúdo — fica no fim da página, depois da aba ativa, fora do
-     Painel do Destino, sem cobrir nenhuma linha da lista. A margem de
-     baixo deixa o botão acima da barra inferior fixa do celular. */
+  /* Botão "Buscar Preço" flutuante (bak64): fixo no rodapé da tela, por cima
+     do conteúdo — volta ao comportamento de antes. */
   .floatbtn-container {
-    position: static; display: flex; justify-content: center; pointer-events: none;
-    margin: 12px auto 90px;
+    position: fixed; left: 0; right: 0; bottom: 12px; z-index: 50; display: flex; justify-content: center; pointer-events: none;
   }
   .btn{appearance:none;border:0;border-radius:999px;padding:12px 28px;font:inherit;font-weight:800;cursor:pointer;text-align:center;pointer-events:auto}
   .btn--primary{
@@ -641,10 +638,10 @@
   body.mobile-mode main {
     max-width: 520px !important;
     margin: 0 auto;
-    padding: 8px 8px 16px !important;
+    padding: 8px 8px 120px !important;
   }
   body.mobile-mode .floatbtn-container, .floatbtn-container {
-    margin-bottom: 90px !important;
+    bottom: 66px !important;
   }
 
   /* ---- Modo Computador (PC): Barra lateral FIXA durante a rolagem ---- */
@@ -654,7 +651,7 @@
   body.pc-mode main {
     max-width: 1240px !important;
     margin: 0 auto !important;
-    padding: 16px 24px 16px 96px !important;
+    padding: 16px 24px 100px 96px !important;
     display: block !important;
   }
   body.pc-mode .top-nav-bar {
@@ -707,7 +704,9 @@
     margin-bottom: 12px !important;
   }
   body.pc-mode .floatbtn-container {
-    margin-bottom: 24px !important;
+    bottom: 20px !important;
+    left: 72px !important;
+    right: 0 !important;
   }
 
 
@@ -15549,9 +15548,19 @@ const _fetchBusyRun = {};
 // mesmo tempo: só some quando a última terminar (setFetchBusy(false) no
 // finally de cada buscador).
 let _fetchOverlayCount = 0;
+// Tempo mínimo que a tela "Buscando preço..." fica visível (bak64): nas
+// outras abas a busca é rápida e a tela sumia antes de dar para ver — no
+// Craft a busca demora mais e a notificação aparece. A tela fica no mínimo
+// ~900ms e continua até a busca terminar de verdade (sem máximo): se a
+// busca demorar mais que isso, a tela só some quando ela terminar.
+const FETCH_OVERLAY_MIN_MS = 900;
+let _fetchOverlayShownAt = 0;
+let _fetchOverlayHideTimer = null;
 function showFetchOverlay() {
   const ov = document.getElementById('fetchOverlay');
   if (!ov) return;
+  if (_fetchOverlayHideTimer) { clearTimeout(_fetchOverlayHideTimer); _fetchOverlayHideTimer = null; }
+  if (_fetchOverlayCount === 0) _fetchOverlayShownAt = Date.now();
   _fetchOverlayCount++;
   ov.dataset.busy = "1";
   ov.classList.add('show');
@@ -15560,6 +15569,8 @@ function showFetchOverlay() {
 function hideFetchOverlayNow() {
   const ov = document.getElementById('fetchOverlay');
   if (!ov) return;
+  _fetchOverlayHideTimer = null;
+  if (_fetchOverlayCount > 0) return; // outra busca começou no meio do tempo mínimo
   _fetchOverlayCount = 0;
   delete ov.dataset.busy;
   ov.classList.remove('show');
@@ -15568,6 +15579,12 @@ function hideFetchOverlayNow() {
 function hideFetchOverlay() {
   _fetchOverlayCount = Math.max(0, _fetchOverlayCount - 1);
   if (_fetchOverlayCount > 0) return;
+  const elapsed = Date.now() - _fetchOverlayShownAt;
+  if (elapsed < FETCH_OVERLAY_MIN_MS) {
+    if (_fetchOverlayHideTimer) clearTimeout(_fetchOverlayHideTimer);
+    _fetchOverlayHideTimer = setTimeout(hideFetchOverlayNow, FETCH_OVERLAY_MIN_MS - elapsed);
+    return;
+  }
   hideFetchOverlayNow();
 }
 function setFetchBusy(btnId, busy, runId) {
