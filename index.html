@@ -1482,6 +1482,10 @@
 
         <p class="msg" id="rfMsg" role="alert"></p>
 
+        <div id="rfMissingPanel" class="missing-inline-box" hidden>
+          <b>Itens sem preço:</b> <span id="rfMissingItems"></span>
+        </div>
+
         <section class="panel">
           <h2>Custos do refino</h2>
           <p class="hint" id="rfRrrInfo" style="margin:0 0 8px"></p>
@@ -1657,6 +1661,10 @@
 
         <p class="msg" id="foodMsg" role="alert"></p>
 
+        <div id="foodMissingPanel" class="missing-inline-box" hidden>
+          <b>Itens sem preço:</b> <span id="foodMissingItems"></span>
+        </div>
+
         <section class="panel">
           <h2>Custos de Produção</h2>
           <p class="hint" id="foodRrrInfo" style="margin:0 0 8px"></p>
@@ -1782,6 +1790,10 @@
         </section>
 
         <p class="msg" id="bMsg" role="alert"></p>
+
+        <div id="bMissingPanel" class="missing-inline-box" hidden>
+          <b>Itens sem preço:</b> <span id="bMissingItems"></span>
+        </div>
 
         <section class="panel">
           <h2>Custos do Açougue</h2>
@@ -1951,6 +1963,10 @@
         </section>
 
         <p class="msg" id="alchMsg" role="alert"></p>
+
+        <div id="alchMissingPanel" class="missing-inline-box" hidden>
+          <b>Itens sem preço:</b> <span id="alchMissingItems"></span>
+        </div>
 
         <section class="panel">
           <h2>Custos de Produção</h2>
@@ -12130,6 +12146,22 @@ function applySalePrice(xi){
   update();
 }
 
+// Notificação "Itens sem preço" (igual à do Craft) para todas as abas.
+// quoteHasPrice: true se a cotação (buildQuote) tem algum preço em qualquer cidade.
+const quoteHasPrice = q => !!q && Object.values(q).some(c => (c && c.b && c.b.price > 0) || (c && c.o && c.o.price > 0));
+window.quoteHasPrice = quoteHasPrice;
+function showMissingBox(panelId, containerId, nomes){
+  const panel = $(panelId), box = $(containerId);
+  if(!panel || !box) return;
+  if(nomes && nomes.length){
+    panel.hidden = false;
+    box.textContent = nomes.join(", ");
+  } else {
+    panel.hidden = true;
+    box.textContent = "";
+  }
+}
+
 async function buscar(){
   if(!ready()) return;
   $("msg").textContent = "";
@@ -12954,6 +12986,9 @@ async function rfBuscar(){
       });
     });
     rfUpdateSalePriceInputFromStrategy();
+    const rfTodos = [{ id: recipe.outputId, nome: `${recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}` }, ...recipe.lines.map(l => ({ id: l.id, nome: l.label }))];
+    const rfFaltou = [...new Map(rfTodos.map(o => [o.id, o])).values()].filter(o => !quoteHasPrice(rfP[o.id])).map(o => o.nome);
+    showMissingBox("rfMissingPanel", "rfMissingItems", rfFaltou);
     recordSearchHistory({ item: recipe.res.refNome + " T" + rfTier + (rfEnch ? "." + rfEnch : ""), icon: recipe.outputId, tab: "Refino", city: rfSaleCity, price: (((rfP[recipe.outputId] || {})[rfSaleCity] || {}).b || {}).price || 0, qty: num("rfCount") });
 
     rfSaveState();
@@ -13672,6 +13707,9 @@ async function foodBuscar() {
       });
     });
     foodBuyCity = {};
+    const foodTodos = [...(outId ? [{ id: outId, nome: `${it.n} T${it.tier}${foodEnch ? "." + foodEnch : ""}` }] : []), ...rc.lines.filter(l => l.id).map(l => ({ id: l.id, nome: l.nome }))];
+    const foodFaltou = [...new Map(foodTodos.map(o => [o.id, o])).values()].filter(o => !quoteHasPrice(foodP[o.id])).map(o => o.nome);
+    showMissingBox("foodMissingPanel", "foodMissingItems", foodFaltou);
 
   } catch(e) {
     $("foodMsg").textContent = "Erro ao buscar preços: " + e.message;
@@ -13972,6 +14010,10 @@ async function bBuscar() {
         o: { price: x?.buy_price_max || 0, date: x?.buy_price_max > 0 ? x?.buy_price_max_date : null }
       };
     });
+    const bFaltou = [];
+    if(!quoteHasPrice(bP)) bFaltou.push(`${a.meatNome} T${a.tier}`);
+    if(!quoteHasPrice(bAnimalP)) bFaltou.push(`${a.nome} T${a.tier}`);
+    showMissingBox("bMissingPanel", "bMissingItems", bFaltou);
     if(!num("bAnimalPrice")){
       const ap = bAnimalPickCity(), ad = bAnimalP[ap];
       if(ad && ad.b.price > 0) $("bAnimalPrice").value = ad.b.price;
@@ -14401,6 +14443,9 @@ async function alchBuscar() {
         if (p && p.price > 0) alchIngP[l.id] = p.price;
       }
     });
+    const alchTodos = [{ id: outId, nome: `${alchType().n} T${alchTierEntry().t}${alchEnch ? "." + alchEnch : ""}`, q: alchQuote }, ...lines.map(l => ({ id: l.id, nome: l.nome, q: alchIngQ[l.id] }))];
+    const alchFaltou = [...new Map(alchTodos.map(o => [o.id, o])).values()].filter(o => !quoteHasPrice(o.q)).map(o => o.nome);
+    showMissingBox("alchMissingPanel", "alchMissingItems", alchFaltou);
   } catch (e) {
     $("alchMsg").textContent = "Erro ao buscar preços: " + e.message;
   } finally {
@@ -14700,6 +14745,9 @@ function plantSectionHtml(px) {
       <p class="hint" id="${px}Bonus" style="text-align:center"></p>
     </section>
     <p class="msg" id="${px}Msg" role="alert"></p>
+    <div id="${px}MissingPanel" class="missing-inline-box" hidden>
+      <b>Itens sem preço:</b> <span id="${px}MissingItems"></span>
+    </div>
     <section class="panel">
       <h2>Custos do plantio</h2>
       <div class="tbl">
@@ -14879,6 +14927,10 @@ async function plantBuscar(px) {
     else $(px + "SeedHint").textContent = "Sem preço de semente no mercado: digite o valor.";
     const sale = PL[px].quote[c.crop][plantSaleCity[px]];
     if(sale && sale.b.price > 0) { $(px + "CropPrice").value = sale.b.price; $(px + "UpdSale").textContent = rfFormatTimeAgo(sale.b.date) || "Sem dados"; }
+    const plantFaltou = [];
+    if(!quoteHasPrice(PL[px].quote[c.crop])) plantFaltou.push(`${c.nome} T${c.tier}`);
+    if(!quoteHasPrice(PL[px].seedQuote[c.seed])) plantFaltou.push(`Semente de ${c.nome} T${c.tier}`);
+    showMissingBox(px + "MissingPanel", px + "MissingItems", plantFaltou);
   } catch(e) {
     $(px + "Msg").textContent = "Erro ao buscar preços: " + e.message;
   } finally {
@@ -15111,6 +15163,9 @@ function animalSectionHtml() {
       <p class="hint" style="text-align:center">${AN_CITY_INFO}</p>
     </section>
     <p class="msg" id="anMsg" role="alert"></p>
+    <div id="anMissingPanel" class="missing-inline-box" hidden>
+      <b>Itens sem preço:</b> <span id="anMissingItems"></span>
+    </div>
     <section class="panel">
       <h2>Custos da criação</h2>
       <div class="tbl">
@@ -15508,6 +15563,14 @@ async function animalBuscar() {
     ]);
     if(!Array.isArray(data) || !data.length) throw new Error("API sem dados");
     ids.forEach(id => { anQuote[id] = buildQuote(data, id); delete anBuyCity[id]; });
+    const anTodos = [{ id: feedId, nome: FI[anFeedKey()][1] }];
+    if(babyId) anTodos.push({ id: babyId, nome: `${a.nome} T${a.tier} (filhote)` });
+    if(m){ anMountMatList(a, m).forEach(mm => anTodos.push({ id: mm.id, nome: mm.nome })); if(qid) anTodos.push({ id: qid, nome: `${m.nome} T${a.tier}` }); }
+    else if(qid) anTodos.push({ id: qid, nome: `${a.nome} T${a.tier} (adulto)` });
+    if(meatId) anTodos.push({ id: meatId, nome: `${anMeatName(a)} T${a.tier}` });
+    if(prodId && anProd(a)) anTodos.push({ id: prodId, nome: anProd(a).nome });
+    const anFaltou = [...new Map(anTodos.map(o => [o.id, o])).values()].filter(o => !quoteHasPrice(anQuote[o.id])).map(o => o.nome);
+    showMissingBox("anMissingPanel", "anMissingItems", anFaltou);
     if(qid) anSales[qid] = hist ? calcSalesVelocity(hist) : {};
     if(anSaleCity && qid){ const d = (anQuote[qid] || {})[anSaleCity]; if(d && d.b.price > 0) $("anAdultPrice").value = d.b.price; }
     $("anBabyPrice").value = ""; $("anFeedPrice").value = ""; $("anMeatPrice").value = ""; $("anProdPrice").value = ""; $("anAdultBuyPrice").value = ""; anMatP = {};
