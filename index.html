@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0a07">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>O Crafteiro - Calculadora de Craft e Refino</title>
 <style>
   :root{
@@ -15961,6 +15964,10 @@ function scheduleAutoFetchOnLoad(){
   setTimeout(tick, 600);
 }
 try{ scheduleAutoFetchOnLoad(); }catch(e){}
+
+// bak82: registra o service worker para o site virar aplicativo (PWA/APK).
+// Sem isso o PWABuilder não detecta o manifest nem o service worker.
+try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{}); }catch(e){}
 
 </script>
 
