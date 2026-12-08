@@ -644,7 +644,8 @@
   /* Mesmo visual da tela de carregamento da página (.auth-loading): fundo
      em gradiente radial e o mesmo cartão com título dourado, subtítulo e
      spinner redondo. Só aparece ao clicar em "Buscar Preço" — NUNCA ao
-     abrir a página. Fica visível por no mínimo ~1s e no máximo 2s. */
+     abrir a página. Fica até a busca terminar de verdade, sem limite de
+     tempo artificial: some só quando o preço aparece ou a busca falha. */
   #fetchOverlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); z-index:9999; }
   #fetchOverlay.show{ display:flex; }
 
@@ -15459,40 +15460,33 @@ function farmInit() {
 });
 
 
-// ==================== Carregamento "Buscando preço..." (máx. 2s) ====================
+// ==================== Carregamento "Buscando preço..." ====================
 // Um único helper para os 8 botões "Buscar Preço": mostra girador + texto
 // "Buscando preço..." ao clicar e volta ao texto original ao terminar.
-// Se a busca demorar mais de 2 segundos, o botão volta sozinho (não trava
-// a tela). O "run" impede que uma busca antiga restaure o botão de uma
-// busca nova que já começou.
+// A tela de carregamento fica até a busca terminar de verdade — sem limite
+// artificial de tempo: os 8 buscadores chamam setFetchBusy(false) no
+// finally, então a tela some quando o preço aparece ou quando a busca
+// falha (o erro normal aparece na mensagem da aba). O "run" impede que
+// uma busca antiga restaure o botão de uma busca nova que já começou.
 const FETCH_BUSY_HTML = '<span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Buscando preço...</span>';
 const _fetchBusyRun = {};
-const _fetchBusyTimer = {};
-// Tela de carregamento: fica visível por no mínimo ~1s (para dar para ver,
-// já que a busca é rápida) e no máximo 2s. O contador cobre o caso raro de
-// duas buscas ao mesmo tempo: só some quando a última terminar.
+// Tela de carregamento: fica até a busca terminar de verdade, sem mínimo
+// nem máximo artificial. O contador cobre o caso raro de duas buscas ao
+// mesmo tempo: só some quando a última terminar (setFetchBusy(false) no
+// finally de cada buscador).
 let _fetchOverlayCount = 0;
-let _fetchOverlayShownAt = 0;
-let _fetchOverlayHideTimer = null;
-let _fetchOverlayMaxTimer = null;
 function showFetchOverlay() {
   const ov = document.getElementById('fetchOverlay');
   if (!ov) return;
   _fetchOverlayCount++;
-  clearTimeout(_fetchOverlayHideTimer);
-  clearTimeout(_fetchOverlayMaxTimer);
-  if (_fetchOverlayCount === 1) _fetchOverlayShownAt = Date.now();
   ov.dataset.busy = "1";
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
-  _fetchOverlayMaxTimer = setTimeout(hideFetchOverlayNow, 2000);
 }
 function hideFetchOverlayNow() {
   const ov = document.getElementById('fetchOverlay');
   if (!ov) return;
   _fetchOverlayCount = 0;
-  clearTimeout(_fetchOverlayHideTimer);
-  clearTimeout(_fetchOverlayMaxTimer);
   delete ov.dataset.busy;
   ov.classList.remove('show');
   ov.setAttribute('aria-hidden', 'true');
@@ -15500,10 +15494,7 @@ function hideFetchOverlayNow() {
 function hideFetchOverlay() {
   _fetchOverlayCount = Math.max(0, _fetchOverlayCount - 1);
   if (_fetchOverlayCount > 0) return;
-  const elapsed = Date.now() - _fetchOverlayShownAt;
-  if (elapsed >= 1000) { hideFetchOverlayNow(); return; }
-  clearTimeout(_fetchOverlayHideTimer);
-  _fetchOverlayHideTimer = setTimeout(hideFetchOverlayNow, 1000 - elapsed);
+  hideFetchOverlayNow();
 }
 function setFetchBusy(btnId, busy, runId) {
   const btn = $(btnId);
@@ -15511,16 +15502,13 @@ function setFetchBusy(btnId, busy, runId) {
   if (busy) {
     const run = (_fetchBusyRun[btnId] || 0) + 1;
     _fetchBusyRun[btnId] = run;
-    clearTimeout(_fetchBusyTimer[btnId]);
     if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = FETCH_BUSY_HTML;
     showFetchOverlay();
-    _fetchBusyTimer[btnId] = setTimeout(() => { if (_fetchBusyRun[btnId] === run) setFetchBusy(btnId, false, run); }, 2000);
     return run;
   }
   if (runId !== undefined && _fetchBusyRun[btnId] !== runId) return false;
-  clearTimeout(_fetchBusyTimer[btnId]);
   if (btn.dataset.origHtml) { btn.innerHTML = btn.dataset.origHtml; delete btn.dataset.origHtml; }
   btn.disabled = false;
   hideFetchOverlay();
@@ -15529,7 +15517,7 @@ function setFetchBusy(btnId, busy, runId) {
 
 // O overlay "Buscando preço..." NÃO aparece ao abrir a página: ele só é
 // exibido por showFetchOverlay(), chamado por setFetchBusy() ao clicar em
-// "Buscar Preço", e some quando a busca termina (mín. ~1s, máx. 2s).
+// "Buscar Preço", e some quando a busca termina de verdade (sucesso ou erro).
 
 // ==================== FIX 4: switchHomeSubTab toggle ====================
 
