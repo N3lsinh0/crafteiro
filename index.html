@@ -12023,7 +12023,7 @@ function refresh(){
   }
   const id = itemId();
   const nProd = num("count");
-  $("sub").textContent = `${cur().n} T${tier}.${ench} (${money(nProd)}x)`;
+  $("sub").textContent = `${cur().n} T${tier}.${ench}`;
   $("mainItemIcon").style.display = "inline-block";
   $("mainItemIcon").src = iconUrl(id, 64);
   $("saleItemIcon").style.display = "inline-block";
@@ -12884,7 +12884,7 @@ function rfOnVariant(){
   rfSyncChips();
   syncRfCatPicker();
   const recipe = rfGetRecipeLines();
-  $("rfSub").textContent = `Refino de ${recipe.res.refNome} T${rfTier}.${rfEnch} (${money(num("rfCount"))}x)`;
+  $("rfSub").textContent = `Refino de ${recipe.res.refNome} T${rfTier}.${rfEnch}`;
   const icon = $("rfMainItemIcon");
   if(icon && recipe.outputId) {
     icon.src = iconUrl(recipe.outputId, 64);
@@ -13413,7 +13413,7 @@ function foodRenderDetail() {
 
   const currentId = foodItemId();
   const rc = foodRecipe();
-  $("foodSub").textContent = `${it.n} T${it.tier}${foodEnch ? "." + foodEnch : ""} (${money(rc.produced)} un)`;
+  $("foodSub").textContent = `${it.n} T${it.tier}${foodEnch ? "." + foodEnch : ""}`;
   foodSetIcon("foodItemIcon", currentId);
   foodSetIcon("foodSaleIcon", currentId);
   updateFoodSelectThumb();
@@ -13796,7 +13796,7 @@ const bFocusPerAnimal = () => {
 
 function bRender() {
   const r = bRecipe();
-  $("bSub").textContent = `${r.a.meatNome} T${r.a.tier} (${money(r.produced)} un)`;
+  $("bSub").textContent = `${r.a.meatNome} T${r.a.tier}`;
   const icon = $("bItemIcon");
   icon.src = iconUrl(r.a.meat, 64);
   icon.style.display = "inline-block";
@@ -14228,7 +14228,7 @@ function alchRender() {
   if (alchType().noEnch) alchEnch = 0;   // alcoois nao tem encantamento
   const r = alchRecipe();
   const id = alchItemId();
-  $("alchSub").textContent = `${r.p.n} T${r.te.t}${alchEnch ? "." + alchEnch : ""} · ${r.te.y} por craft (${money(r.produced)} un)`;
+  $("alchSub").textContent = `${r.p.n} T${r.te.t}${alchEnch ? "." + alchEnch : ""} · ${r.te.y} por craft`;
   const icon = $("alchItemIcon");
   icon.src = iconUrl(id, 64);
   icon.style.display = "inline-block";
