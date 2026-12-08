@@ -15460,6 +15460,7 @@ function showFetchOverlay() {
   clearTimeout(_fetchOverlayHideTimer);
   clearTimeout(_fetchOverlayMaxTimer);
   if (_fetchOverlayCount === 1) _fetchOverlayShownAt = Date.now();
+  ov.dataset.busy = "1";
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
   _fetchOverlayMaxTimer = setTimeout(hideFetchOverlayNow, 2000);
@@ -15470,6 +15471,7 @@ function hideFetchOverlayNow() {
   _fetchOverlayCount = 0;
   clearTimeout(_fetchOverlayHideTimer);
   clearTimeout(_fetchOverlayMaxTimer);
+  delete ov.dataset.busy;
   ov.classList.remove('show');
   ov.setAttribute('aria-hidden', 'true');
 }
@@ -15502,6 +15504,29 @@ function setFetchBusy(btnId, busy, runId) {
   hideFetchOverlay();
   return true;
 }
+
+// Carregamento ao abrir a página: a tela "Buscando preço..." já vem visível
+// no HTML e some quando a página termina de carregar (mín. ~1s, máx. 2s,
+// pelas regras de hideFetchOverlay). Se o usuário clicar em "Buscar Preço"
+// antes de a página terminar de carregar, o contador do overlay cobre os
+// dois usos e a tela só some quando o último terminar.
+(function () {
+  // O div #fetchOverlay fica DEPOIS do script no HTML, então só existe no
+  // DOM quando a página termina de ser lida: espera o DOMContentLoaded.
+  function setup() {
+    var ov = document.getElementById('fetchOverlay');
+    if (!ov) return;
+    _fetchOverlayCount = 1;
+    _fetchOverlayShownAt = Date.now();
+    ov.dataset.busy = "1";
+    function done() { hideFetchOverlay(); }
+    if (document.readyState === 'complete') { done(); }
+    else { window.addEventListener('load', done); }
+    setTimeout(hideFetchOverlayNow, 2000);
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', setup); }
+  else { setup(); }
+})();
 
 // ==================== FIX 4: switchHomeSubTab toggle ====================
 
@@ -15597,11 +15622,17 @@ function switchFoodSubTab(view) {
 
 </script>
 
-<!-- Tela de carregamento "Buscando preço..." (mostrada por setFetchBusy) -->
-<div id="fetchOverlay" aria-hidden="true"><div class="fetch-overlay-card">
+<!-- Tela de carregamento "Buscando preço...": já vem visível ao abrir a página
+     e some quando a página termina de carregar (ver fim do script). -->
+<div id="fetchOverlay" class="show" aria-hidden="false"><div class="fetch-overlay-card">
   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2.5" class="spin-anim"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
   <div class="fetch-overlay-text">Buscando preço...</div>
 </div></div>
+<script>
+// Failsafe: se o script principal não rodar, não deixa a tela de
+// carregamento presa na página.
+setTimeout(function(){var o=document.getElementById('fetchOverlay');if(o&&!o.dataset.busy){o.classList.remove('show');o.setAttribute('aria-hidden','true');}},2500);
+</script>
 
 </body>
 </html>
