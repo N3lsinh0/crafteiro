@@ -12202,6 +12202,8 @@ function syncGroupNav(tab){
 }
 function switchMainTab(tab) {
   currentMainTab = tab;
+  // Lembra onde o usuário parou: ao atualizar a página, volta nesta aba.
+  try { localStorage.setItem('crafteiro_last_tab_v1', tab); } catch (e) {}
   ['btnTabHome', 'btnTabCraft', 'btnTabRefine', 'btnTabFood', 'btnTabButcher'].forEach(id => {
     const el = $(id);
     if(el) el.classList.remove('active');
@@ -15444,7 +15446,15 @@ function farmInit() {
 // Cada init isolado: um erro num modulo nao pode mais matar o resto do script
 // (antes, um erro em farmInit() impedia initViewMode(), switchMainTab() e
 // todas as definicoes `let` do fim do script de executarem).
-[['food', foodInit], ['butcher', butcherInit], ['alchemist', alchInit], ['farm', farmInit], ['viewMode', initViewMode], ['mainTab', () => switchMainTab("home")]].forEach(([name, fn]) => {
+[['food', foodInit], ['butcher', butcherInit], ['alchemist', alchInit], ['farm', farmInit], ['viewMode', initViewMode], ['mainTab', () => {
+  // Ao carregar/atualizar, volta para a última aba aberta (não para a Home).
+  let tab = 'home';
+  try {
+    const saved = localStorage.getItem('crafteiro_last_tab_v1');
+    if (['home', 'craft', 'refine', 'food', 'butcher', 'animals', 'farmer', 'herbalist', 'alchemist'].indexOf(saved) !== -1) tab = saved;
+  } catch (e) {}
+  switchMainTab(tab);
+}]].forEach(([name, fn]) => {
   try { fn(); } catch (e) { console.error('Init falhou (' + name + '):', e); }
 });
 
