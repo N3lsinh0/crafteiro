@@ -75,6 +75,7 @@
 
   .food-picker{position:relative;width:100%}
   .food-picker-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--input-h);padding:4px 10px;background:#171208;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:0.9rem;cursor:pointer;text-align:left}
+  .food-picker-btn:disabled{opacity:.5;cursor:not-allowed}
   .food-picker-btn:focus,.food-picker-btn:hover{border-color:var(--brass);outline:none}
   .food-picker-btn img{width:32px;height:32px;object-fit:contain;flex-shrink:0}
   .food-picker-btn .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -11493,6 +11494,7 @@ const DAILYMAP = { sandalias:"clothShoes", robes:"clothArmor", capotes:"clothHel
 const REFMAP = { CLOTH:"refCloth", LEATHER:"refLeather", METALBAR:"refMetal", PLANKS:"refPlanks", STONEBLOCK:"refStone" };
 const SEED = { day: "2026-10-24", list: [["bow", 10]] };
 let daily = [];
+let dailyBonusLocked = false; // bak79: bônus automático travado — o usuário não altera enquanto houver bônus automático válido hoje.
 const bonusDay = () => new Date(Date.now() - 10 * 3600 * 1000).toISOString().slice(0, 10);
 const dailyAdd = key => daily.filter(([k]) => k && k === key).reduce((s, [, p]) => s + p / 100, 0);
 
@@ -11532,8 +11534,10 @@ function loadDaily(){
   const list = s && s.day === bonusDay() ? s.list : (SEED.day === bonusDay() ? SEED.list : []);
   daily = [0, 1].map(n => list[n] || ["", 10]);
   writeDaily();
+  if(s && s.day === bonusDay() && s.auto) setDailyBonusLocked(true); // bak79: bônus automático de hoje já travado de ontem/abertura anterior.
 }
 function onDaily(e){
+  if(dailyBonusLocked){ writeDaily(); return; } // bak79: travado — não deixa o usuário mudar o bônus automático.
   const idx = DAILY_PANELS.findIndex(ids => ids.includes(e.target.id));
   readDaily(idx < 0 ? 0 : idx);
   writeDaily();
@@ -11563,6 +11567,16 @@ DAILY_CAT_IDS.forEach(id => {
   pickerLabel(id, dailyIconHtml($(id).value));
 });
 
+// bak79: trava/destrava os 8 seletores de bônus do dia (categoria + %).
+// Travado = botão da caixa fechada e o seletor de % ficam desabilitados,
+// então o usuário não consegue abrir a lista nem trocar a %.
+const DAILY_PCT_IDS = ["d1p", "d2p", "r1p", "r2p", "f1p", "f2p", "a1p", "a2p"];
+function setDailyBonusLocked(on){
+  dailyBonusLocked = !!on;
+  DAILY_CAT_IDS.forEach(id => { const w = $(id + "Picker"); const b = w && w.querySelector(".food-picker-btn"); if(b) b.disabled = !!on; });
+  DAILY_PCT_IDS.forEach(id => { const s = $(id); if(s) s.disabled = !!on; });
+}
+
 // bak78: Bônus do dia automático (categoria + %): o site busca o bônus de
 // hoje do servidor das Américas num arquivo daily-bonus.json servido junto
 // com o site (mesma origem, sem login e sem chave). Não existe API pública
@@ -11571,8 +11585,10 @@ DAILY_CAT_IDS.forEach(id => {
 // planilha do AFM exige chave paga). Por isso o daily-bonus.json precisa
 // ser atualizado todo dia (data = dia do jogo, que vira às 10h UTC / 7h em
 // Brasília). Se o arquivo não existir, estiver desatualizado ou vazio, nada
-// muda e o seletor manual continua valendo como antes. O bônus automático
-// nunca sobrescreve uma escolha manual feita hoje.
+// muda e o seletor manual continua valendo como antes. bak79: o bônus
+// automático agora é FORÇADO — ele sempre vence e trava os seletores, então
+// o usuário não consegue alterar o bônus do dia enquanto houver dado válido
+// de hoje; sem dado válido, o manual continua livre.
 const DAILY_BONUS_URL = "daily-bonus.json";
 const DAILY_BONUS_KEYS = new Set(DAILY_CATS.map(([k]) => k));
 function parseDailyBonusData(j){
@@ -11587,9 +11603,7 @@ function parseDailyBonusData(j){
 }
 async function fetchDailyBonusAuto(){
   try {
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem("albionDaily") || "null"); } catch(e){}
-    if(saved && saved.day === bonusDay() && !saved.auto) return; // escolha manual de hoje: não sobrescreve
+    // bak79: sem exceção para escolha manual — o automático sempre vence e trava.
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 5000);
     const r = await fetch(DAILY_BONUS_URL, { cache: "no-store", signal: ctrl.signal });
@@ -11600,6 +11614,7 @@ async function fetchDailyBonusAuto(){
     daily = [0, 1].map(n => list[n] || ["", 10]);
     writeDaily();
     try { localStorage.setItem("albionDaily", JSON.stringify({ day: bonusDay(), list: daily, auto: true })); } catch(e){}
+    setDailyBonusLocked(true); // bak79: bônus automático aplicado e travado.
     renderDetail(); rfRenderDetail(); foodRenderDetail();
     if(typeof alchRender === "function") alchRender();
   } catch(e){ /* sem bônus automático: o manual continua valendo */ }
