@@ -11715,10 +11715,13 @@ function syncToolPicker(){
   const cat = CATALOG.ferramenteiro.cats[$("cat").value];
   const ii = cat ? cat.items.indexOf(it) : 0;
   sel.value = `${$("cat").value}:${Math.max(0, ii)}`;
-  pickerLabel("toolItem", it ? `<img src="${iconUrl(`T${tier}_${it.id}`, 48)}" alt="" style="width:32px;height:32px;object-fit:contain;" onerror="imgFallback(this,1)">` : undefined);
+  // A caixa fechada mostra o item efetivo: com o Avaloniano ligado, mostra
+  // a variante avaloniana (nome e imagem), não o item normal.
+  const eff = cur();
+  pickerLabel("toolItem", eff ? `<img src="${iconUrl(`T${tier}_${eff.id}`, 48)}" alt="" style="width:32px;height:32px;object-fit:contain;" onerror="imgFallback(this,1)">` : undefined);
   // A caixa fechada mostra "Nome · T{tier}" (o tier agora vai no chip, não na linha).
   const lbl = $("toolItemPicker") && $("toolItemPicker").querySelector(".lbl");
-  if(lbl && it) lbl.textContent = `${it.n} · T${tier}`;
+  if(lbl && eff) lbl.textContent = `${eff.n} · T${tier}`;
 }
 function renderToolPicker(){
   const wrap = $("toolPickerWrap"), picker = $("itemPicker");
