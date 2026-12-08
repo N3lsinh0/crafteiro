@@ -571,6 +571,8 @@
     overflow-wrap: break-word;
     word-break: break-word;
   }
+  /* Taxas do Craft: caixas alinhadas 2 por linha (Taxa craft + taxas de refino). */
+  #stationRatesGrid .field { margin-bottom: 0; min-width: 0; }
   .hub-card-btn {
     align-self: flex-start;
     padding: 6px 14px;
@@ -1295,13 +1297,13 @@
 
         <section class="panel">
           <h2>Custos da rota</h2>
+          <select id="routeSel" hidden></select>
           <div class="row">
-            <div class="field"><label for="routeSel">Rota</label><select id="routeSel"></select></div>
             <div class="field"><label for="mode">Custo calculado com</label>
               <select id="mode"><option value="b">Pedido de venda</option><option value="o">Pedido de compra</option></select></div>
           </div>
 
-          <div id="stationRatesGrid" class="row" style="margin-top:8px">
+          <div id="stationRatesGrid" style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
             <div class="field"><label for="rateC">Taxa craft (por 100 nut.)</label><input id="rateC" type="number" min="0" value="400"></div>
             <div id="rateRPlaceholder" class="field"><label for="rateR0">Taxa refino (por 100 nut.)</label><input id="rateR0" type="number" min="0" value="400"></div>
           </div>
