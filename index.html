@@ -11563,6 +11563,48 @@ DAILY_CAT_IDS.forEach(id => {
   pickerLabel(id, dailyIconHtml($(id).value));
 });
 
+// bak78: Bônus do dia automático (categoria + %): o site busca o bônus de
+// hoje do servidor das Américas num arquivo daily-bonus.json servido junto
+// com o site (mesma origem, sem login e sem chave). Não existe API pública
+// e gratuita do bônus diário: o Albion Free Market e o AO-SAGE mostram o
+// bônus no site deles, mas os dados vêm de uma API interna deles (o kit de
+// planilha do AFM exige chave paga). Por isso o daily-bonus.json precisa
+// ser atualizado todo dia (data = dia do jogo, que vira às 10h UTC / 7h em
+// Brasília). Se o arquivo não existir, estiver desatualizado ou vazio, nada
+// muda e o seletor manual continua valendo como antes. O bônus automático
+// nunca sobrescreve uma escolha manual feita hoje.
+const DAILY_BONUS_URL = "daily-bonus.json";
+const DAILY_BONUS_KEYS = new Set(DAILY_CATS.map(([k]) => k));
+function parseDailyBonusData(j){
+  if(!j || typeof j !== "object") return null;
+  if(j.date !== bonusDay()) return null; // dado de outro dia: não usa
+  if(!Array.isArray(j.bonuses)) return null;
+  const list = j.bonuses
+    .filter(b => b && DAILY_BONUS_KEYS.has(b.key) && (b.pct === 10 || b.pct === 20))
+    .slice(0, 2)
+    .map(b => [b.key, b.pct]);
+  return list.length ? list : null; // vazio = ainda sem dado hoje
+}
+async function fetchDailyBonusAuto(){
+  try {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem("albionDaily") || "null"); } catch(e){}
+    if(saved && saved.day === bonusDay() && !saved.auto) return; // escolha manual de hoje: não sobrescreve
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    const r = await fetch(DAILY_BONUS_URL, { cache: "no-store", signal: ctrl.signal });
+    clearTimeout(t);
+    if(!r.ok) return;
+    const list = parseDailyBonusData(await r.json());
+    if(!list) return;
+    daily = [0, 1].map(n => list[n] || ["", 10]);
+    writeDaily();
+    try { localStorage.setItem("albionDaily", JSON.stringify({ day: bonusDay(), list: daily, auto: true })); } catch(e){}
+    renderDetail(); rfRenderDetail(); foodRenderDetail();
+    if(typeof alchRender === "function") alchRender();
+  } catch(e){ /* sem bônus automático: o manual continua valendo */ }
+}
+
 const taxPct = () => craftSaleCity === "Black Market" ? 0 : ($("premium").getAttribute("aria-pressed") === "true" ? 6.5 : 10.5);
 const money = n => Math.round(n).toLocaleString("pt-BR");
 // bak68: valor total de compra de um recurso (quantidade x preço unitário).
@@ -13085,6 +13127,7 @@ fillCats(); if($("cat")) $("cat").value = "espadas";
 fillItems(); if($("item")) $("item").value = "0";
 
 loadDaily();
+fetchDailyBonusAuto(); // bak78: busca o bônus de hoje (categoria + %) sozinho; se falhar, fica o manual.
 onVariant();
 pickerInit("toolItem");
 $("toolItem").addEventListener("input", () => {
