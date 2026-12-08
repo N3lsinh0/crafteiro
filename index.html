@@ -578,11 +578,12 @@
   .stock-inline > span { font-size: 0.65rem; color: var(--mute); white-space: nowrap; }
   .stock-inline input { width: 58px; padding: 4px 6px; text-align: center; }
   /* Estações em cartões, todos na mesma linha: ícone + nome curto. */
-  .station-cards { display: flex; gap: 8px; }
-  .station-card { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; background: var(--panel-glass); border: 2px solid #0d0a07; border-radius: 12px; box-shadow: 0 3px 0 rgba(0,0,0,0.45); cursor: pointer; font-size: 0.75rem; font-weight: 700; color: var(--text); text-align: center; }
-  .station-card img { width: 32px; height: 32px; object-fit: contain; }
+  .station-cards { display: flex; gap: 6px; }
+  .station-card { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; background: var(--panel-glass); border: 2px solid #0d0a07; border-radius: 12px; box-shadow: 0 3px 0 rgba(0,0,0,0.45); cursor: pointer; font-size: 0.68rem; font-weight: 700; color: var(--text); text-align: center; }
+  .station-card img { width: 26px; height: 26px; object-fit: contain; }
   .station-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .station-card.selected { border-color: var(--brass); }
+  .city-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .hub-card-btn {
     align-self: flex-start;
     padding: 6px 14px;
@@ -1266,7 +1267,7 @@
 
 
 
-            <div class="field"><label for="buyCity">Cidade de compra e craft</label><select id="buyCity"></select></div>
+            <div class="field"><label>Cidade de compra e craft</label><select id="buyCity" hidden></select><div class="city-cards" id="buyCityCards"></div></div>
           </div>
 
           <div style="margin-top: 10px;" class="row">
@@ -1471,15 +1472,13 @@
         </section>
 
         <section class="panel">
+          <div class="field"><label>Categoria / Material</label><select id="rfResCat" hidden></select><div class="station-cards" id="rfResCatCards"></div></div>
           <div class="rf-grid-2">
-            <div class="field"><label>Categoria / Material</label><div class="food-picker" id="rfResCatPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="rfResCat" hidden></select></div></div>
             <div class="field"><label for="rfCount">Qtd a produzir </label><input id="rfCount" type="number" min="1" value="100" onfocus="this.select()"></div>
-          </div>
-          <div class="rf-grid-2">
-            <div class="field"><label for="rfRefCity">Cidade de refino</label><select id="rfRefCity"></select></div>
             <div class="field"><label for="rfMode">Preço de compra dos insumos</label>
               <select id="rfMode"><option value="b">Pedido de venda</option><option value="o">Pedido de compra</option></select></div>
           </div>
+          <div class="field"><label>Cidade de refino</label><select id="rfRefCity" hidden></select><div class="city-cards" id="rfRefCityCards"></div></div>
           <div class="field"><label for="rfRate">Taxa da estação (por 100 nut.)</label><input id="rfRate" type="number" min="0" value="400" onfocus="this.select()"></div>
 
           <div class="field center-header" style="margin-top:6px">
@@ -11672,6 +11671,7 @@ const opts = list => list.map(([v, t]) => `<option value="${v}">${t}</option>`).
 
 $("buyCity").innerHTML = CITIES.map(c => `<option>${c}</option>`).join("");
 $("buyCity").value = "Caerleon";
+renderCityCards("buyCityCards", "buyCity", CITIES);
 
 function fillStations(){ $("station").innerHTML = opts(Object.entries(CATALOG).map(([k, s]) => [k, s.nome])); renderStationCards(); }
 // Estações em cartões: nome curto (o nome cheio do prédio — "Forja do
@@ -11697,6 +11697,36 @@ function renderStationCards(){
 function syncStationCards(){
   const wrap = $("stationCards"); if(!wrap) return;
   wrap.querySelectorAll(".station-card").forEach(el => el.classList.toggle("selected", el.dataset.k === $("station").value));
+}
+// Cartões de cidade (Refino e Craft): 7 cidades em grade de 3 por linha,
+// sem ícone — só o nome, legível mesmo pequeno.
+function renderCityCards(wrapId, selectId, cities){
+  const wrap = $(wrapId); if(!wrap) return;
+  wrap.innerHTML = cities.map(c =>
+    `<div class="station-card ${$(selectId).value === c ? "selected" : ""}" data-k="${c}"><span>${c}</span></div>`).join("");
+  wrap.querySelectorAll(".station-card").forEach(el => el.addEventListener("click", () => {
+    $(selectId).value = el.dataset.k;
+    $(selectId).dispatchEvent(new Event("input"));
+  }));
+}
+function syncCityCards(wrapId, selectId){
+  const wrap = $(wrapId); if(!wrap) return;
+  wrap.querySelectorAll(".station-card").forEach(el => el.classList.toggle("selected", el.dataset.k === $(selectId).value));
+}
+// Cartões de categoria do Refino: 5 materiais numa linha, como as estações
+// do Craft. O ícone é o recurso refinado no tier atual (T{tier}_STONEBLOCK...).
+function renderRfCatCards(){
+  const wrap = $("rfResCatCards"); if(!wrap) return;
+  wrap.innerHTML = Object.entries(RF_TYPES).map(([k, v]) =>
+    `<div class="station-card ${$("rfResCat").value === k ? "selected" : ""}" data-k="${k}"><img src="${iconUrl(`T${rfTier}_${v.ref}`, 48)}" alt="" onerror="imgFallback(this)"><span>${v.refNome}</span></div>`).join("");
+  wrap.querySelectorAll(".station-card").forEach(el => el.addEventListener("click", () => {
+    $("rfResCat").value = el.dataset.k;
+    $("rfResCat").dispatchEvent(new Event("input"));
+  }));
+}
+function syncRfCatCards(){
+  const wrap = $("rfResCatCards"); if(!wrap) return;
+  wrap.querySelectorAll(".station-card").forEach(el => el.classList.toggle("selected", el.dataset.k === $("rfResCat").value));
 }
 function fillCats(){
   const cats = CATALOG[$("station").value].cats;
@@ -12522,6 +12552,7 @@ $("cat").addEventListener("input", () => { syncCatPicker(); fillItems(); onVaria
 $("item").addEventListener("input", () => { onVariant(); buildCategoryMasteryTable(); });
 
 $("buyCity").addEventListener("input", () => {
+  syncCityCards("buyCityCards", "buyCity");
   const craftCity = $("buyCity").value;
   if (craftCity === "Brecilien") craftSaleCity = "Brecilien";
   else if (craftCity === "Caerleon") craftSaleCity = "Black Market";
@@ -12927,11 +12958,6 @@ function rfSetToggle(btn, on){
 
 $("rfRefCity").innerHTML = RF_CITIES.map(c => `<option>${c}</option>`).join("");
 $("rfResCat").innerHTML = Object.entries(RF_TYPES).map(([k, v]) => `<option value="${k}">${v.refNome} (${v.rawNome})</option>`).join("");
-// Seletor de categoria do Refino com imagem (mesmo componente food-picker do
-// animal/ferramenta): a imagem é a do recurso refinado no tier atual
-// (T{tier}_STONEBLOCK/PLANKS/METALBAR/CLOTH/LEATHER).
-pickerRefresh("rfResCat", v => `<img src="${iconUrl(`T${rfTier}_${RF_TYPES[v].ref}`, 48)}" alt="" style="width:34px;height:34px;object-fit:contain;" onerror="imgFallback(this,1)">`);
-pickerInit("rfResCat");
 
 [["rf_resCat","rfResCat"],["rf_refCity","rfRefCity"],["rf_mode","rfMode"],["rf_saleMode","rfSaleModeSelect"],["rf_count","rfCount"],["rf_rate","rfRate"]].forEach(([k, id]) => {
   const v = localStorage.getItem(k);
@@ -12939,6 +12965,8 @@ pickerInit("rfResCat");
 });
 if(!RF_TYPES[$("rfResCat").value]) $("rfResCat").value = "STONEBLOCK";
 if(!$("rfRefCity").value) $("rfRefCity").value = RF_CITIES[0];
+renderRfCatCards();
+renderCityCards("rfRefCityCards", "rfRefCity", RF_CITIES);
 if(rfSaleCity && !RF_CITIES.includes(rfSaleCity)) rfSaleCity = "";
 if(!rfSaleCity) rfSaleCity = RF_CITIES[0];
 
@@ -13159,15 +13187,9 @@ function rfUpdate(){
   rfSaveState();
 }
 
-// Atualiza a caixa fechada do seletor de categoria do Refino (imagem + nome).
-function syncRfCatPicker(){
-  const res = RF_TYPES[$("rfResCat").value];
-  if(!res) return;
-  pickerLabel("rfResCat", `<img src="${iconUrl(`T${rfTier}_${res.ref}`, 48)}" alt="" style="width:32px;height:32px;object-fit:contain;" onerror="imgFallback(this,1)">`);
-}
 function rfOnVariant(){
   rfSyncChips();
-  syncRfCatPicker();
+  renderRfCatCards();
   const recipe = rfGetRecipeLines();
   $("rfSub").textContent = `Refino de ${recipe.res.refNome} T${rfTier}.${rfEnch}`;
   const icon = $("rfMainItemIcon");
@@ -13253,6 +13275,7 @@ $("rfPremium").addEventListener("click", () => {
 });
 $("rfResCat").addEventListener("input", () => {
   refineSub = $("rfResCat").value;
+  syncRfCatCards();
   buildRefineMasteryTable();
   rfBuildChips();
   rfSaveState();
@@ -13260,6 +13283,7 @@ $("rfResCat").addEventListener("input", () => {
 });
 $("rfMode").addEventListener("input", rfOnVariant);
 $("rfRefCity").addEventListener("input", () => {
+  syncCityCards("rfRefCityCards", "rfRefCity");
   rfSaleCity = fixSaleCity(rfSaleCity, $("rfRefCity").value, false);
   if(!rfHasSaleCity) rfSaleCity = $("rfRefCity").value;
   rfSaveState();
