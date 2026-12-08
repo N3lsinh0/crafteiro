@@ -14851,6 +14851,7 @@ function plantSectionHtml(px) {
           <div id="${px}SeedGrid" style="margin-top:4px"></div>
         </div>
         <div class="row-data"><div class="item-card-row"><span>Foco gasto</span><b id="${px}FocusVal" style="color:var(--brass)">0</b></div></div>
+        <div class="row-data"><div class="item-card-row"><span>Devolver as sementes</span><b id="${px}ReturnFocus" style="color:var(--brass)"></b></div><div style="font-size:0.7rem; color:var(--mute)" id="${px}ReturnFocusHint"></div></div>
         <div class="row-data total"><div class="item-card-row"><span>Custo líquido das sementes</span><span id="${px}Cost">0</span></div></div>
       </div>
     </section>
@@ -14897,7 +14898,13 @@ function plantCalc(px) {
   const gross = harvest * cropPrice, tax = gross * tp / 100, net = gross - tax;
   const profit = net - seedCost;
   const focusTotal = focus ? n * focusPerSlot(`${px}_spec_${c.k}`) : 0;
-  return { c, n, focus, prem, bonusCity, chance, harvest, seedsBack, netSeeds, seedPrice, cropPrice, seedCost, tp, gross, tax, net, profit, focusTotal, hours: prem ? 22 : 44 };
+  // Espaços com foco necessários para a colheita devolver as sementes plantadas:
+  // x*foco + (n-x)*base = n  =>  x = n*(1-base)/(foco-base). Arredonda para cima:
+  // sobrar uma semente é aceitável, faltar não.
+  const focusSlotsNeeded = c.focus > c.base ? Math.min(n, Math.ceil(n * (1 - c.base) / (c.focus - c.base) - 1e-9)) : 0;
+  const focusToReturnSeeds = focusSlotsNeeded * focusPerSlot(`${px}_spec_${c.k}`);
+  const seedsBackWithFocus = focusSlotsNeeded * c.focus + (n - focusSlotsNeeded) * c.base;
+  return { c, n, focus, prem, bonusCity, chance, harvest, seedsBack, netSeeds, seedPrice, cropPrice, seedCost, tp, gross, tax, net, profit, focusTotal, focusSlotsNeeded, focusToReturnSeeds, seedsBackWithFocus, hours: prem ? 22 : 44 };
 }
 
 function plantRender(px) {
@@ -14919,6 +14926,8 @@ function plantUpdate(px) {
   $(px + "SeedQty").textContent = `Plantadas: ${money(r.n)} · voltam ~${r.seedsBack.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} · líquido: ${r.netSeeds.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}`;
   $(px + "SeedTotal").textContent = money(r.seedCost);
   $(px + "FocusVal").textContent = r.focus ? `${money(r.focusTotal)} (${focusPerSlot(`${px}_spec_${r.c.k}`)}/espaço)` : "0 (Desativado)";
+  $(px + "ReturnFocus").textContent = r.focusSlotsNeeded > 0 ? `${r.focusSlotsNeeded} de ${r.n} espaço${r.n === 1 ? "" : "s"} · ${money(r.focusToReturnSeeds)} foco` : "—";
+  $(px + "ReturnFocusHint").textContent = r.focusSlotsNeeded > 0 ? `Com foco em ${r.focusSlotsNeeded} espaço${r.focusSlotsNeeded === 1 ? "" : "s"}, voltam ~${r.seedsBackWithFocus.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} sementes das ${money(r.n)} plantadas.` : "";
   $(px + "Cost").textContent = money(r.seedCost);
   $(px + "Harvest").textContent = `${r.harvest.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} un${r.bonusCity ? " (+10% cidade bônus)" : ""}`;
   $(px + "Gross").textContent = money(r.gross);
