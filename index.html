@@ -1898,7 +1898,7 @@
   <div class="report-card">
     <button class="close-modal" type="button" onclick="closeReportModal()" aria-label="Fechar">&times;</button>
     <h1>Reportar falha</h1>
-    <p>Encontrou algo errado? Conta pra gente que a gente arruma.</p>
+    <p>Encontrou algo errado? Conta pra gente que a gente arruma. O reporte vai direto para o site, onde a gente vê depois.</p>
     <div class="field">
       <label for="reportTab">Aba onde aconteceu</label>
       <select id="reportTab">
@@ -1920,13 +1920,7 @@
       <label for="reportName">Seu nome (opcional)</label>
       <input id="reportName" type="text" placeholder="Seu nome">
     </div>
-    <div class="field">
-      <label for="reportEmail">Seu e-mail *</label>
-      <input id="reportEmail" type="email" required placeholder="seu@email.com">
-    </div>
-    <button id="reportSendWa" class="btn btn--primary" type="button" onclick="sendReportWhatsApp()" style="width:100%;margin-bottom:8px;">Enviar pelo WhatsApp</button>
-    <button id="reportSendEmail" class="btn btn--primary" type="button" onclick="sendReportEmail()" style="width:100%;margin-bottom:8px;">Enviar por e-mail</button>
-    <button id="reportCopy" class="btn-guest" type="button" onclick="copyReportText()">Copiar texto</button>
+    <button id="reportSend" class="btn btn--primary" type="button" onclick="sendReportToDb()" style="width:100%;margin-bottom:8px;">Enviar reporte</button>
     <button class="btn-guest" type="button" onclick="closeReportModal()">Cancelar</button>
     <p class="report-status" id="reportStatus" aria-live="polite"></p>
   </div>
@@ -1967,10 +1961,9 @@ const FIREBASE_CONFIG = {
 };
 
 // ============ REPORTAR FALHA ============
-// Link encurtado para o WhatsApp do Nelsinho. O número dele NÃO fica
-// neste arquivo: o envio usa só este link encurtado.
-const REPORT_WHATSAPP_LINK = "https://is.gd/CBTW17";
-const REPORT_EMAIL = "nelsinhosiq@hotmail.com";
+// O reporte vai SÓ para o banco de dados do site (Firestore, coleção
+// "reportes"), onde o Nelsinho vê em "Ver reportes". Não há mais envio
+// por WhatsApp nem por e-mail, e nenhum número ou e-mail fica neste arquivo.
 let _googleUserEmail = "";
 
 const REPORT_TAB_LABELS = {craft:"Craft", refine:"Refino", food:"Food", butcher:"Açougue", animals:"Criação de animais", farmer:"Fazendeiro", herbalist:"Herbolista", alchemist:"Alquimista"};
@@ -1978,78 +1971,34 @@ function reportTabLabel(tab){ return REPORT_TAB_LABELS[tab] || "Craft"; }
 function openReportModal(){
   const sel = $("reportTab");
   if(sel) sel.value = REPORT_TAB_LABELS[currentMainTab] ? currentMainTab : "craft";
-  const em = $("reportEmail");
-  if(em && _googleUserEmail) em.value = _googleUserEmail;
   const st = $("reportStatus"); if(st) st.textContent = "";
   $("reportModal").hidden = false;
 }
 function closeReportModal(){ $("reportModal").hidden = true; }
-function buildReportText(){
-  const tab = $("reportTab") ? $("reportTab").value : "craft";
+// Envia o reporte SÓ para o banco de dados (Firestore, coleção "reportes").
+// O e-mail registrado é o do login do Google, quando houver — sem pedir nada.
+async function sendReportToDb(){
+  const st = $("reportStatus");
   const desc = $("reportDesc") ? $("reportDesc").value.trim() : "";
-  const name = $("reportName") ? $("reportName").value.trim() : "";
-  const email = $("reportEmail") ? $("reportEmail").value.trim() : "";
-  const when = new Date().toLocaleString("pt-BR");
-  const lines = ["Falha no Crafteiro", "Aba: " + reportTabLabel(tab), "Data/hora: " + when];
-  if(name) lines.push("Nome: " + name);
-  lines.push("E-mail: " + (email || "(não informado)"));
-  lines.push("O que aconteceu: " + (desc || "(não informado)"));
-  return lines.join("\n");
-}
-function reportEmailOk(){
-  const em = $("reportEmail");
-  const v = em ? em.value.trim() : "";
-  const st = $("reportStatus");
-  if(!v || v.indexOf("@") === -1){
-    if(st) st.textContent = "Informe seu e-mail para enviar o reporte.";
-    if(em) em.focus();
-    return false;
+  if(!desc){
+    if(st) st.textContent = "Escreva o que aconteceu antes de enviar.";
+    const d = $("reportDesc"); if(d) d.focus();
+    return;
   }
-  return true;
-}
-function sendReportEmail(){
-  if(!reportEmailOk()) return;
-  const tab = $("reportTab") ? $("reportTab").value : "craft";
-  const text = buildReportText();
-  const subject = "Falha no Crafteiro - " + reportTabLabel(tab);
-  window.location.href = "mailto:" + REPORT_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
-  const st = $("reportStatus");
-  if(st) st.textContent = "Abrindo o e-mail...";
-  // Salva também no banco de dados (se o Firebase estiver configurado).
-  saveReportToDb().then(r => {
-    if(!st) return;
-    if(r.saved) st.textContent = "Abrindo o e-mail... Salvo no banco.";
-    else if(r.reason === "not-configured") st.textContent = "Abrindo o e-mail... (o banco só ativa depois de configurar o Firebase)";
-  });
-}
-async function sendReportWhatsApp(){
-  if(!reportEmailOk()) return;
-  const text = buildReportText();
-  // O link encurtado leva direto ao WhatsApp do Nelsinho. O texto vai
-  // anexado como parâmetro e também é copiado para a área de transferência,
-  // para o caso de o encurtador não repassar o parâmetro na hora do redirecionamento.
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); }
-  }catch(e){ /* copiar é só um reforço; o envio continua */ }
-  window.open(REPORT_WHATSAPP_LINK + "?text=" + encodeURIComponent(text), "_blank");
-  const st = $("reportStatus");
-  if(st) st.textContent = "Abrindo o WhatsApp... o texto já foi copiado, é só colar se ele vier vazio.";
-  // Salva também no banco de dados (se o Firebase estiver configurado).
-  saveReportToDb();
-  closeReportModal();
-}
-async function copyReportText(){
-  const text = buildReportText();
-  const st = $("reportStatus");
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); }
-    else {
-      const ta = document.createElement("textarea");
-      ta.value = text; document.body.appendChild(ta); ta.select();
-      document.execCommand("copy"); document.body.removeChild(ta);
-    }
-    if(st) st.textContent = "Texto copiado!";
-  }catch(e){ if(st) st.textContent = "Não consegui copiar. Copie o texto manualmente."; }
+  const btn = $("reportSend"); if(btn) btn.disabled = true;
+  if(st) st.textContent = "Enviando...";
+  const r = await saveReportToDb();
+  if(btn) btn.disabled = false;
+  if(r.saved){
+    if(st) st.textContent = "Reporte enviado! Obrigado por avisar.";
+    if($("reportDesc")) $("reportDesc").value = "";
+    if($("reportName")) $("reportName").value = "";
+    setTimeout(closeReportModal, 1200);
+  } else if(r.reason === "not-configured"){
+    if(st) st.textContent = "Não consegui enviar: o banco de dados ainda não está configurado. Tente de novo mais tarde.";
+  } else {
+    if(st) st.textContent = "Não consegui enviar o reporte. Verifique a internet e tente de novo — ele não foi enviado.";
+  }
 }
 // ---- Login opcional com Google (nunca bloqueia o site) ----
 let _firebaseAuth = null, _firebaseDb = null, _firebaseLoading = null;
@@ -2192,10 +2141,9 @@ async function optionalGoogleLogout(){
 }
 
 // ---- Reportes no banco de dados (Firestore, coleção "reportes") ----
-// Quando o site estiver publicado, cada reporte enviado também é salvo no
-// banco, para o Nelsinho ver depois na tela "Ver reportes". Sem o Firebase
-// configurado, o envio por WhatsApp/e-mail continua funcionando do mesmo
-// jeito — só o salvamento no banco fica desativado, sem quebrar nada.
+// Cada reporte enviado vai SÓ para o banco, para o Nelsinho ver depois na
+// tela "Ver reportes". Sem o Firebase configurado, o envio mostra erro e
+// não finge que enviou.
 function firebaseConfigured(){
   return (typeof FIREBASE_CONFIG !== "undefined" && FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey);
 }
@@ -2214,7 +2162,7 @@ function collectReportData(){
     aba: reportTabLabel(tab),
     descricao: $("reportDesc") ? $("reportDesc").value.trim() : "",
     nome: $("reportName") ? $("reportName").value.trim() : "",
-    email: $("reportEmail") ? $("reportEmail").value.trim() : "",
+    email: _googleUserEmail || "",
     dataHora: new Date().toISOString(),
     status: "novo"
   };
