@@ -1231,7 +1231,7 @@
           <div class="row">
             <div class="field"><label for="count">Quantidade produzida</label><input id="count" type="number" min="1" value="60"></div>
             <div class="field"><label for="station">Estação</label><select id="station"></select></div>
-            <div class="field" id="catField"><label for="cat">Categoria</label><select id="cat"></select></div>
+            <div class="field" id="catField"><label>Categoria</label><div class="food-picker" id="catPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="cat" hidden></select></div></div>
             
             <div class="field" id="itemField">
               <label>Item</label>
@@ -11661,6 +11661,19 @@ function fillStations(){ $("station").innerHTML = opts(Object.entries(CATALOG).m
 function fillCats(){
   const cats = CATALOG[$("station").value].cats;
   $("cat").innerHTML = opts(Object.entries(cats).map(([k, c]) => [k, c.nome]));
+  // Catálogo com imagem: cada categoria mostra a imagem do seu primeiro item.
+  pickerRefresh("cat", v => catIcon(v));
+  syncCatPicker();
+}
+// Imagem da categoria = imagem do primeiro item dela (T4).
+function catIcon(catKey){
+  const c = CATALOG[$("station").value].cats[catKey];
+  const first = c && c.items && c.items[0];
+  return first ? `<img src="${iconUrl("T4_" + first.id, 48)}" alt="" style="width:34px;height:34px;object-fit:contain;" onerror="imgFallback(this,1)">` : "";
+}
+// Atualiza a caixa fechada do seletor de categoria do Craft (imagem + nome).
+function syncCatPicker(){
+  pickerLabel("cat", catIcon($("cat").value));
 }
 function fillItems(){
   const items = CATALOG[$("station").value].cats[$("cat").value].items;
@@ -12420,7 +12433,7 @@ $("toggleJEmpty").addEventListener("click", () => { const pressed = $("toggleJEm
 $("toggleJFull").addEventListener("click", () => { const pressed = $("toggleJFull").getAttribute("aria-pressed") !== "true"; $("toggleJFull").setAttribute("aria-pressed", String(pressed)); $("toggleJFull").textContent = pressed ? "✓" : "✗"; update(); });
 
 $("station").addEventListener("input", () => { fillCats(); fillItems(); onVariant(); buildCategoryMasteryTable(); });
-$("cat").addEventListener("input", () => { fillItems(); onVariant(); buildCategoryMasteryTable(); });
+$("cat").addEventListener("input", () => { syncCatPicker(); fillItems(); onVariant(); buildCategoryMasteryTable(); });
 $("item").addEventListener("input", () => { onVariant(); buildCategoryMasteryTable(); });
 
 $("buyCity").addEventListener("input", () => {
@@ -13177,8 +13190,9 @@ $("rfSaleModeSelect").addEventListener("input", () => { rfUpdateSalePriceInputFr
 $("rfFetch").addEventListener("click", rfBuscar);
 
 fillStations(); if($("station")) $("station").value = "guerreiro";
-fillCats(); if($("cat")) $("cat").value = "espadas";
+fillCats(); if($("cat")) $("cat").value = "espadas"; syncCatPicker();
 fillItems(); if($("item")) $("item").value = "0";
+pickerInit("cat");
 
 loadDaily();
 fetchDailyBonusAuto(); // bak78: busca o bônus de hoje (categoria + %) sozinho; se falhar, fica o manual.
@@ -13186,7 +13200,7 @@ onVariant();
 pickerInit("toolItem");
 $("toolItem").addEventListener("input", () => {
   const [ck, ii] = $("toolItem").value.split(":");
-  $("cat").value = ck; fillItems(); $("item").value = String(ii); ench = 0;   // tier e encanto vão nos chips; onVariant ajusta o tier p/ o item
+  $("cat").value = ck; syncCatPicker(); fillItems(); $("item").value = String(ii); ench = 0;   // tier e encanto vão nos chips; onVariant ajusta o tier p/ o item
   onVariant(); buildCategoryMasteryTable();
 });
 buildCategoryMasteryTable();
