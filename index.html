@@ -11860,7 +11860,7 @@ function renderDetail(){
         <b id="td${i}">0</b>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:0.7rem; color:var(--mute)">${l.take !== undefined ? `A levar: <b>${money(l.take)}</b> · Líquido: ${money(l.qty)}${l.gross !== undefined ? ` · Bruto: ${money(l.gross)}` : ""}` : `Qtd: ${money(l.qty)}`}</span>
+        <span style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(l.qty * unit(l.id))}</b></span>
         <span class="update-time" id="upd-${l.id}">${formatTimeAgo(tUpd)}</span>${bonusChip}
       </div>
       ${cityGrid}
@@ -12765,7 +12765,7 @@ function rfRenderDetail(){
         <b id="rfTd${i}">${money(l.qty * unitPrice)}</b>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);">
-        <span>A levar: <b>${money(l.take ?? l.qty)}</b> · Líquido: ${money(l.qty)}</span><span>Bruto: ${money(l.gross)}</span><span class="pct-badge">${l.badge}</span>
+        <span>Compra: <b>${money(l.qty * unitPrice)}</b></span><span class="pct-badge">${l.badge}</span>
       </div>
       <div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
@@ -13446,21 +13446,6 @@ function foodRenderDetail() {
     const bonusBtn = (l.canMake && l.make && l.bonusAdd)
       ? `<button type="button" class="chip" style="--tone:#e0a92e;padding:2px 8px;font-size:0.68rem;flex:none" aria-pressed="${!!foodCityBonus[l.ref]}" onclick="foodToggleCityBonus('${l.ref}')">${foodCityBonus[l.ref] ? "✓" : "✗"} Cidade bônus</button>`
       : "";
-    const head = `<div class="item-card-row">
-        <span>${icon}<span>${l.nome} <b style="color:var(--brass)">(${money(l.qty)}x)</b>${manual}</span></span>
-        <span class="pct-badge" style="flex-shrink:0">${badge}</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">${makeBtn}${bonusBtn}</div>
-      <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);">
-        <span>Por craft: <b>${money(l.perCraft)}</b> · Bruto: ${money(l.gross)}</span><span>A levar: <b>${money(l.take ?? l.qty)}</b> · Líquido: ${money(l.qty)}</span>
-      </div>`;
-
-    if(l.make) {
-      return `<div class="row-data" style="${indent}">${head}
-        <div style="font-size:0.7rem; color:var(--mute);">Fabricando: <b>${money(l.crafts)}</b> craft(s) · taxa de fabricação: <b id="foodTd${i}">${money(l.fee)}</b>. Os componentes aparecem logo abaixo.</div>
-      </div>`;
-    }
-
     const prices = foodP[l.key] || {};
     let cheapest = "", low = Infinity;
     cities.forEach(c => {
@@ -13469,6 +13454,20 @@ function foodRenderDetail() {
     });
     const curCity = foodPickCity(l.key, mode);
     const unitPrice = (((prices[curCity] || {})[mode]) || {}).price || 0;
+    const compraRow = l.make ? "" : `<div style="font-size:0.7rem; color:var(--mute);">Compra: <b>${money(l.qty * unitPrice)}</b></div>`;
+    const head = `<div class="item-card-row">
+        <span>${icon}<span>${l.nome} <b style="color:var(--brass)">(${money(l.qty)}x)</b>${manual}</span></span>
+        <span class="pct-badge" style="flex-shrink:0">${badge}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">${makeBtn}${bonusBtn}</div>
+      ${compraRow}`;
+
+    if(l.make) {
+      return `<div class="row-data" style="${indent}">${head}
+        <div style="font-size:0.7rem; color:var(--mute);">Fabricando: <b>${money(l.crafts)}</b> craft(s) · taxa de fabricação: <b id="foodTd${i}">${money(l.fee)}</b>. Os componentes aparecem logo abaixo.</div>
+      </div>`;
+    }
+
     return `<div class="row-data" style="${indent}">${head}
       <div style="font-size:0.7rem; color:var(--mute);">${cities.length > 1 ? `Onde comprar (${curCity}):` : `Cidade de compra: ${curCity}`}</div>
       <div class="rf-city-grid">
@@ -14261,7 +14260,7 @@ function alchRender() {
     cities.forEach(c => { const p = (((alchIngQ[l.id] || {})[c] || {})[mode] || {}).price || 0; if(p > 0 && p < low) { low = p; cheapest = c; } });
     return `<div class="row-data">
       <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome} <b style="color:var(--brass)">(${money(l.qty)}x)</b>${l.extract ? " (encanto)" : ""}</span></span><b style="white-space:nowrap">${money(total)}</b></div>
-      <div style="font-size:0.7rem; color:var(--mute)">A levar: ${money(l.take ?? l.qty)} (líquido ${money(l.qty)} · bruto ${money(l.gross)} · ${l.perCraft} por craft)</div>
+      <div style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(total)}</b></div>
       <div style="font-size:0.7rem; color:var(--mute);">Onde comprar (${curCity}):</div>
       <div class="rf-city-grid">
         ${cities.map(c => {
