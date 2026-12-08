@@ -1716,7 +1716,10 @@
             </button>
           </div>
           <div id="butcherInfoSection" style="display: none; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
-            <div style="font-weight: bold; color: var(--brass); font-size: 0.85rem; margin-bottom: 4px;">Painel Destino ( Açougue )</div>
+            <div style="font-weight: bold; color: var(--brass); font-size: 0.85rem; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+              <img src="https://render.albiononline.com/v1/item/T7_MEAT.png" alt="" style="width: 18px; height: 18px; object-fit: contain;">
+              <span>Painel do Destino ( Açougue )</span>
+            </div>
             <p class="hint" style="margin: 0 0 8px;">Gerencie o nível de maestria (0 a 100) de cada item do açougue:</p>
             <div style="overflow-x: auto;">
               <table class="market-table">
@@ -14544,6 +14547,10 @@ const panelHtml = (px, titulo, icon, hint) => `
     </button>
   </div>
   <div id="${px}PanelBox" style="display: none; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+    <div style="font-weight: bold; color: var(--brass); font-size: 0.85rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+      ${panelIcon(icon, 18)}
+      <span>Painel do Destino ( ${titulo} )</span>
+    </div>
     <p class="hint" style="margin: 0 0 8px;">${hint}</p>
     <div style="overflow-x: auto;"><table class="market-table"><thead><tr><th>Item</th><th style="width: 100px; text-align: center;">Maestria</th></tr></thead><tbody id="${px}PanelBody"></tbody></table></div>
   </div>`;
