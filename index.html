@@ -347,7 +347,7 @@
   .market-table tbody tr.sale-row { cursor: pointer; }
   .market-table tbody tr.sale-row:hover td { background: rgba(224, 169, 46, 0.08); }
   .market-table tbody tr.sale-selected td { background: color-mix(in srgb, var(--brass) 18%, #171208); }
-  .rf-city-name { font-weight: 700; color: var(--brass); font-size: 0.75rem; white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+  .rf-city-name { font-weight: 700; color: var(--brass); font-size: 0.75rem; white-space:nowrap;overflow:hidden;text-overflow:ellipsis; text-align: center; }
   .rf-city-val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rf-city-val { font-size: 0.82rem; font-weight: 700; text-align: right; margin-top: 2px; }
   .rf-city-date { font-size: 0.6rem; color: var(--mute); text-align: right; min-height: 0.9rem; }
@@ -1829,7 +1829,7 @@
             <div class="row-data">
               <div class="item-card-row"><span><img id="bAnimalIcon" class="item-icon" src="" alt="" style="display:none;" onerror="imgFallback(this)"><span id="bAnimalLabel">Carne</span></span><b id="bAnimalTotal">0</b></div>
               <div style="font-size:0.7rem; color:var(--mute)" id="bAnimalQty"></div>
-              <div style="font-size:0.7rem; color:var(--mute)" id="bAnimalBuy"></div>
+              <div style="font-size:0.75rem; color:var(--mute)" id="bAnimalBuy"></div>
               <div class="field" style="margin-top:4px;">
                 <label for="bAnimalPrice">Preço de compra do animal</label>
                 <input id="bAnimalPrice" type="number" min="0" placeholder="0" onfocus="this.select()">
@@ -12161,7 +12161,7 @@ function renderDetail(){
         <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:0.7rem; color:var(--mute)">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span>
+        <span style="color:var(--mute)">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span>
         <span style="display:flex;align-items:center;gap:6px;"><span style="color:var(--text)">Total: <b id="td${i}">0</b></span>${bonusChip}</span>
       </div>
       ${cityGrid}
@@ -13102,7 +13102,7 @@ function rfRenderDetail(){
         <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); rfRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); rfRenderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
       </div>
       <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);">
-        <span>Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="display:flex;align-items:center;gap:6px;"><span style="color:var(--text);font-size:0.75rem">Total: <b id="rfTd${i}">${money(buy * unitPrice)}</b></span><span class="pct-badge">${l.badge}</span></span>
+        <span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="display:flex;align-items:center;gap:6px;"><span style="color:var(--text);font-size:0.75rem">Total: <b id="rfTd${i}">${money(buy * unitPrice)}</b></span><span class="pct-badge">${l.badge}</span></span>
       </div>
       <div style="font-size:0.7rem; color:var(--mute);">${curCity}:</div>
       <div class="rf-city-grid">
@@ -13796,7 +13796,7 @@ function foodRenderDetail() {
     const curPrices = prices[curCity] || {};
     const modeBoxes = l.make ? "" : modeBoxesHtml(l.key, (curPrices.b || {}).price || 0, (curPrices.o || {}).price || 0, "foodRenderDetail()");
     const stockBox = l.make ? "" : `<span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.key) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.key) ? "" : "disabled"} onchange="setStock('${l.key}', this.value); foodRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.key)}" onclick="toggleStock('${l.key}'); foodRenderDetail()">${stockActive(l.key) ? "✓" : "✗"}</button></span>`;
-    const compraRow = l.make ? "" : `<div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);"><span>Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem">Total: <span id="foodTd${i}">${money(buyQty * unitPrice)}</span></span></div>`;
+    const compraRow = l.make ? "" : `<div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);"><span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem">Total: <span id="foodTd${i}">${money(buyQty * unitPrice)}</span></span></div>`;
     const head = `<div class="item-card-row">
         <span>${icon}<span>${l.nome}${manual}</span></span>
         ${stockBox}
@@ -14620,7 +14620,7 @@ function alchRender() {
     const modeBoxes = modeBoxesHtml(l.id, (curQ.b || {}).price || 0, (curQ.o || {}).price || 0, "", "alchSetMode");
     return `<div class="row-data">
       <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome}${l.extract ? " (encanto)" : ""}</span></span><span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); alchRender()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); alchRender()">${stockActive(l.id) ? "✓" : "✗"}</button></span></div>
-      <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute)"><span>Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem">Total: <b>${money(total)}</b></span></div>
+      <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute)"><span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem">Total: <b>${money(total)}</b></span></div>
       <div style="font-size:0.7rem; color:var(--mute);">${curCity}:</div>
       <div class="rf-city-grid">
         ${cities.map(c => {
@@ -15037,7 +15037,7 @@ function plantSectionHtml(px) {
         <div class="row-data">
           <div class="item-card-row"><span><img id="${px}SeedIcon" class="item-icon" src="" alt="" onerror="imgFallback(this)"><span id="${px}SeedLabel">Sementes</span></span><span class="stock-inline"><span>Estoque</span><input type="number" id="${px}SeedStock" min="0" placeholder="0" onfocus="this.select()" onchange="setPlantStock('${px}', this.value)"><button type="button" id="${px}SeedStockToggle" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="true" onclick="togglePlantStock('${px}')">✓</button></span><b id="${px}SeedTotal">0</b></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="${px}SeedQty"></div>
-          <div style="font-size:0.7rem; color:var(--mute)" id="${px}SeedBuy"></div>
+          <div style="font-size:0.75rem; color:var(--mute)" id="${px}SeedBuy"></div>
           <div class="field" style="margin-top:4px;"><label for="${px}SeedPrice">Preço da semente</label><input id="${px}SeedPrice" type="number" min="0" placeholder="0" onfocus="this.select()"></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="${px}SeedHint"></div>
           <div id="${px}SeedGrid" style="margin-top:4px"></div>
@@ -15496,21 +15496,21 @@ function animalSectionHtml() {
         <div class="row-data">
           <div class="item-card-row"><span><span id="anBabyEmoji" style="display:inline-flex;align-items:center"></span><span id="anBabyLabel">Filhote</span></span><b id="anBabyCost">0</b></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="anBabyQty"></div>
-          <div style="font-size:0.7rem; color:var(--mute)" id="anBabyBuy"></div>
+          <div style="font-size:0.75rem; color:var(--mute)" id="anBabyBuy"></div>
           <div id="anBabyGrid" style="margin-top:4px"></div>
           <div class="field" style="margin-top:4px;"><label for="anBabyPrice">Preço do filhote (valor de cada um)</label><input id="anBabyPrice" type="number" min="0" placeholder="0" onfocus="this.select()"></div>
         </div>
         <div class="row-data">
           <div class="item-card-row"><span><img id="anFeedIcon" class="item-icon" src="" alt="" onerror="imgFallback(this)"><span id="anFeedLabel">Alimento</span></span><b id="anFeedCost">0</b></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="anFeedQty"></div>
-          <div style="font-size:0.7rem; color:var(--mute)" id="anFeedBuy"></div>
+          <div style="font-size:0.75rem; color:var(--mute)" id="anFeedBuy"></div>
           <div id="anFeedGrid" style="margin-top:4px"></div>
           <div class="field" style="margin-top:4px;"><label for="anFeedPrice">Preço do alimento (unidade)</label><input id="anFeedPrice" type="number" min="0" placeholder="0" onfocus="this.select()"></div>
         </div>
         <div class="row-data" id="anAdultBuyBox" hidden>
           <div class="item-card-row"><span><span id="anAdultBuyEmoji" style="display:inline-flex;align-items:center"></span><span id="anAdultBuyLabel">Adulto pronto (compra)</span></span><b id="anAdultBuyCost">0</b></div>
           <div style="font-size:0.7rem; color:var(--mute)" id="anAdultBuyQty"></div>
-          <div style="font-size:0.7rem; color:var(--mute)" id="anAdultBuyBuy"></div>
+          <div style="font-size:0.75rem; color:var(--mute)" id="anAdultBuyBuy"></div>
           <div id="anAdultBuyGrid" style="margin-top:4px"></div>
           <div class="field" style="margin-top:4px;"><label for="anAdultBuyPrice">Preço de compra do adulto pronto (valor de cada um)</label><input id="anAdultBuyPrice" type="number" min="0" placeholder="0" onfocus="this.select()"></div>
         </div>
@@ -15524,7 +15524,7 @@ function animalSectionHtml() {
             <div style="font-size:0.7rem; color:var(--mute)" id="anMountInfo"></div>
           </div>
         </div>
-        <div class="row-data" id="anProdFeedBox" hidden><div class="item-card-row"><span>Ração p/ produzir (ovos/leite)</span><b id="anProdFeedCost">0</b></div><div style="font-size:0.7rem; color:var(--mute)" id="anProdFeedQty"></div><div style="font-size:0.7rem; color:var(--mute)" id="anProdFeedBuy"></div></div>
+        <div class="row-data" id="anProdFeedBox" hidden><div class="item-card-row"><span>Ração p/ produzir (ovos/leite)</span><b id="anProdFeedCost">0</b></div><div style="font-size:0.7rem; color:var(--mute)" id="anProdFeedQty"></div><div style="font-size:0.75rem; color:var(--mute)" id="anProdFeedBuy"></div></div>
         <div class="row-data"><div class="item-card-row"><span>Foco gasto</span><b id="anFocusVal" style="color:var(--brass)">0</b></div></div>
         <div class="row-data total"><div class="item-card-row"><span>Custo Total</span><span id="anCost">0</span></div></div>
       </div>
@@ -15712,7 +15712,7 @@ function animalMountBuild() {
     return `<div class="row-data">
       <div class="item-card-row"><span><img class="item-icon" src="${iconUrl(id, 64)}" alt="" onerror="imgFallback(this)"><span>${mm.nome}</span></span><span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(id) ? "" : "disabled"} onchange="setStock('${id}', this.value); animalMountBuild(); animalUpdate()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(id)}" onclick="toggleStock('${id}'); animalMountBuild(); animalUpdate()">${stockActive(id) ? "✓" : "✗"}</button></span></div>
       <div style="font-size:0.7rem; color:var(--mute)" id="anMatQty${i}"></div>
-      <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute)"><span id="anMatBuy${i}"></span><span style="color:var(--text);font-size:0.75rem">Total: <b id="anMatTot${i}">0</b></span></div>
+      <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute)"><span id="anMatBuy${i}" style="font-size:0.75rem"></span><span style="color:var(--text);font-size:0.75rem">Total: <b id="anMatTot${i}">0</b></span></div>
       ${anGridHtml(id)}
     </div>`;
   }).join("");
