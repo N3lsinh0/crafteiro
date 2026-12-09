@@ -690,6 +690,13 @@
   .group-sub-row .sub-tab-btn { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 46px; padding: 3px 2px; font-size: 0.58rem; color: var(--mute); background: #1c150e; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
   .group-sub-row .sub-tab-btn.active { color: var(--brass); background: rgba(224, 169, 46, 0.18); border-color: var(--brass); }
   .group-sub-row .sub-tab-btn svg { width: 19px; height: 19px; }
+  /* Abas Craft e Refino mais finas (bak130): só a linha da Produção
+     (#subRowProducao) fica mais enxuta — botões menores, menos altura e
+     menos espaçamento, mas legíveis e fáceis de tocar. Cozinha e Fazenda
+     não mudam. */
+  #subRowProducao { padding: 3px 6px; gap: 4px; }
+  #subRowProducao .sub-tab-btn { height: 36px; padding: 2px; font-size: 0.55rem; border-radius: 8px; }
+  #subRowProducao .sub-tab-btn svg { width: 16px; height: 16px; }
 
   .hub-cards-grid{display:flex;flex-direction:column;gap:8px}
   /* ---- Modo Celular (Mobile) ---- */
@@ -2711,12 +2718,31 @@ function loginGateStatus(msg){
 // o site mostra só o carregamento neutro — a tela de login só aparece depois
 // da verificação (ou ao clicar em "Sair").
 let _authChecked = false;
+// A tela de carregamento (bolha) só some depois que a bolha completar o
+// enchimento: mínimo de 5s desde que ela apareceu (bak130). Sem isso, com
+// login/convidado lembrado a verificação terminava em menos de 1s e a tela
+// sumia antes da bolha encher. Vale tanto para destravar o site quanto para
+// mostrar a tela de login: a tela de carregamento não libera a tela antes
+// da bolha encher.
+const AUTH_LOADING_MIN_MS = 5000;
+let _authLoadingShownAt = 0;
+let _authLockTimer = null;
 function setAuthLocked(locked){
-  document.body.classList.toggle("auth-locked", !!locked);
+  if(_authLockTimer){ clearTimeout(_authLockTimer); _authLockTimer = null; }
   // Usa getElementById direto (não $): esta função roda no carregamento,
   // antes da definição de $ mais abaixo, e $ ainda estaria em TDZ.
   const gate = document.getElementById("loginGate");
   const loading = document.getElementById("authLoading");
+  // Se a tela de carregamento está visível e ainda não deu 5s, espera o
+  // restante antes de trocar de tela (destravar ou mostrar o login).
+  if(loading && !loading.hidden && _authLoadingShownAt){
+    const elapsed = Date.now() - _authLoadingShownAt;
+    if(elapsed < AUTH_LOADING_MIN_MS){
+      _authLockTimer = setTimeout(() => { _authLockTimer = null; setAuthLocked(locked); }, AUTH_LOADING_MIN_MS - elapsed);
+      return;
+    }
+  }
+  document.body.classList.toggle("auth-locked", !!locked);
   if(!locked){
     // Destrava: some com a tela de login e com o carregamento.
     if(gate) gate.hidden = true;
@@ -2731,7 +2757,10 @@ function setAuthLocked(locked){
     // Verificação ainda em andamento: mostra só o carregamento neutro,
     // nunca a tela de login.
     if(gate) gate.hidden = true;
-    if(loading) loading.hidden = false;
+    if(loading){
+      if(loading.hidden || !_authLoadingShownAt) _authLoadingShownAt = Date.now();
+      loading.hidden = false;
+    }
   }
 }
 function enterAsGuest(){
@@ -16261,33 +16290,10 @@ function switchFoodSubTab(view) {
   }
 }
 
-// bak68: ao abrir o site, o "Compra:" ficava em 0 porque os preços só
-// existem na memória e nada os buscava sozinho — só apareciam depois de
-// tocar em "Buscar Preço". Agora o site busca os preços da aba restaurada
-// sozinho ao abrir (uma vez só, depois que o site destrava), para o
-// "Compra:" já carregar. Se a tela de login aparecer, não busca nada.
-let _autoFetchDone = false;
-function scheduleAutoFetchOnLoad(){
-  if(_autoFetchDone) return;
-  _autoFetchDone = true;
-  const btnIds = { craft: "fetch", refine: "rfFetch", food: "foodFetch", butcher: "bFetch", alchemist: "alchFetch", animals: "anFetch", farmer: "fzFetch", herbalist: "hbFetch" };
-  let tries = 0;
-  const tick = () => {
-    tries++;
-    try{
-      // Espera o site destravar (login do Google ou convidado resolvido).
-      if(document.body.classList.contains("auth-locked")){
-        if(tries < 20) setTimeout(tick, 500); // até ~10s; depois desiste em silêncio
-        return;
-      }
-      const tab = (typeof currentMainTab !== "undefined" && currentMainTab) ? currentMainTab : "home";
-      const btn = document.getElementById(btnIds[tab] || "");
-      if(btn && !btn.disabled) btn.click();
-    }catch(e){ /* não trava a abertura do site */ }
-  };
-  setTimeout(tick, 600);
-}
-try{ scheduleAutoFetchOnLoad(); }catch(e){}
+// bak130: busca automática ao abrir removida a pedido do usuário (2026-12-09):
+// o resultado (o que vai refinar/craftar) só aparece quando a pessoa clica
+// em "Buscar Preço". Antes (bak68) o site buscava os preços da aba restaurada
+// sozinho ao abrir para o "Compra:" já carregar — agora fica em 0 até buscar.
 
 // bak82: registra o service worker para o site virar aplicativo (PWA/APK).
 // Sem isso o PWABuilder não detecta o manifest nem o service worker.
