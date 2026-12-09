@@ -893,9 +893,15 @@
   .auth-loading-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
   .auth-loading-card p{ color:var(--mute); font-size:0.85rem; margin:0 0 12px; }
   .auth-spinner{ width:28px; height:28px; margin:0 auto; border:3px solid var(--line); border-top-color:var(--brass); border-radius:50%; animation:auth-spin 0.9s linear infinite; }
-  /* Avatar do Nelsinho no carregamento (bak116): vira para a esquerda e para a direita, com a imagem original. */
-  @keyframes auth-avatar-turn{ 0%,100%{ transform:perspective(300px) rotateY(0deg); } 25%{ transform:perspective(300px) rotateY(40deg); } 50%{ transform:perspective(300px) rotateY(0deg); } 75%{ transform:perspective(300px) rotateY(-40deg); } }
-  .auth-loading-avatar{ width:64px; height:64px; margin:0 auto; border-radius:50%; border:2px solid var(--brass); object-fit:cover; display:block; animation:auth-avatar-turn 2s ease-in-out infinite; }
+  /* Avatar do Nelsinho no carregamento (bak117): bola enchendo de preto em 5s, linha dourada piscando bem leve e linha preta fina rodeando. */
+  .auth-loading-ball{ position:relative; width:72px; height:72px; margin:0 auto; }
+  .auth-loading-ball-inner{ position:absolute; top:2px; left:2px; width:68px; height:68px; border-radius:50%; border:2px solid var(--brass); overflow:hidden; animation:auth-line-blink 2s ease-in-out infinite; }
+  .auth-loading-avatar{ width:64px; height:64px; border-radius:50%; object-fit:cover; display:block; position:absolute; top:0; left:0; }
+  .auth-loading-fill{ position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.75); animation:auth-fill 5s linear infinite; }
+  .auth-loading-arc{ position:absolute; inset:0; animation:auth-arc-spin 2.4s linear infinite; }
+  @keyframes auth-fill{ 0%{ height:0%; } 80%{ height:100%; } 100%{ height:100%; } }
+  @keyframes auth-line-blink{ 0%,100%{ border-color:var(--brass); } 50%{ border-color:#dcb95e; } }
+  @keyframes auth-arc-spin{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
   @keyframes auth-spin{ to{ transform:rotate(360deg); } }
   .login-gate-card{ background:linear-gradient(145deg,#2a2118,#1a140e); border:1px solid rgba(224,169,46,0.4); border-radius:var(--radius); padding:28px 20px; text-align:center; width:100%; max-width:340px; box-sizing:border-box; margin:auto; max-height:calc(100vh - 32px); overflow:auto; box-shadow:0 12px 40px rgba(0,0,0,0.6); }
   .login-gate-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
@@ -973,7 +979,13 @@
   <div class="auth-loading-card">
     <h1>O Crafteiro</h1>
     <p>Carregando&hellip;</p>
-    <img class="auth-loading-avatar" src="/avatar-loading.webp" alt="N3lsinh0">
+    <div class="auth-loading-ball">
+      <div class="auth-loading-ball-inner">
+        <img class="auth-loading-avatar" src="/avatar-loading.webp" alt="N3lsinh0">
+        <div class="auth-loading-fill"></div>
+      </div>
+      <svg class="auth-loading-arc" width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="35" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="28 192" stroke-linecap="round"/></svg>
+    </div>
   </div>
 </div>
 <!-- Tela de login em tela cheia: bloqueia o site até entrar com o Google OU
@@ -16025,9 +16037,9 @@ let _fetchOverlayCount = 0;
 // Tempo mínimo que a tela "Buscando preço..." fica visível (bak64): nas
 // outras abas a busca é rápida e a tela sumia antes de dar para ver — no
 // Craft a busca demora mais e a notificação aparece. A tela fica no mínimo
-// ~3000ms e continua até a busca terminar de verdade (sem máximo): se a
-// busca demorar mais que isso, a tela só some quando ela terminar. Tempo mínimo de 3s para a galera ver o carregamento.
-const FETCH_OVERLAY_MIN_MS = 3000;
+// ~5000ms e continua até a busca terminar de verdade (sem máximo): se a
+// busca demorar mais que isso, a tela só some quando ela terminar. Tempo mínimo de 5s para a bola encher de preto.
+const FETCH_OVERLAY_MIN_MS = 5000;
 let _fetchOverlayShownAt = 0;
 let _fetchOverlayHideTimer = null;
 function showFetchOverlay() {
@@ -16227,7 +16239,13 @@ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
 <div id="fetchOverlay" aria-hidden="true"><div class="auth-loading-card">
   <h1>O Crafteiro</h1>
   <p>Buscando preço&hellip;</p>
-  <img class="auth-loading-avatar" src="/avatar-loading.webp" alt="N3lsinh0">
+  <div class="auth-loading-ball">
+    <div class="auth-loading-ball-inner">
+      <img class="auth-loading-avatar" src="/avatar-loading.webp" alt="N3lsinh0">
+      <div class="auth-loading-fill"></div>
+    </div>
+    <svg class="auth-loading-arc" width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="35" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="28 192" stroke-linecap="round"/></svg>
+  </div>
   <ul id="fetchOverlayItems"></ul>
 </div></div>
 
