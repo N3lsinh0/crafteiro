@@ -12161,8 +12161,8 @@ function renderDetail(){
       </div>
       ${cityGrid}
       <div class="inputs-grid">
-        <div class="mode-box ${modeNow === "b" ? "selected" : ""}" onclick="if(event.target.tagName !== 'INPUT'){ setResMode('${l.id}','b'); renderDetail(); }"><label>Pedido de Venda</label><input type="number" min="0" data-id="${l.id}" data-f="b" value="${p.b || ""}"></div>
-        <div class="mode-box ${modeNow === "o" ? "selected" : ""}" onclick="if(event.target.tagName !== 'INPUT'){ setResMode('${l.id}','o'); renderDetail(); }"><label>Pedido de Compra</label><input type="number" min="0" data-id="${l.id}" data-f="o" value="${p.o || ""}"></div>
+        <div class="mode-box ${modeNow === "b" ? "selected" : ""}" onclick="setResMode('${l.id}','b'); renderDetail();"><div class="mode-box-name">Pedido de Venda</div><div class="mode-box-val">${p.b > 0 ? money(p.b) : "sem preço"}</div></div>
+        <div class="mode-box ${modeNow === "o" ? "selected" : ""}" onclick="setResMode('${l.id}','o'); renderDetail();"><div class="mode-box-name">Pedido de Compra</div><div class="mode-box-val">${p.o > 0 ? money(p.o) : "sem preço"}</div></div>
       </div>
     </div>`;
   }).join("") : "";
@@ -13112,10 +13112,6 @@ function rfRenderDetail(){
         }).join("")}
       </div>
       ${modeBoxes}
-      <div class="field" style="margin-top:4px;">
-        <label>Preço unitário</label>
-        <input type="number" min="0" value="${unitPrice || ""}" placeholder="0" onfocus="this.select()" oninput="rfOnCustomPrice(event, '${l.id}')">
-      </div>
     </div>`;
   }).join("");
 
@@ -13824,10 +13820,6 @@ function foodRenderDetail() {
         }).join("")}
       </div>
       ${modeBoxes}
-      <div class="field" style="margin-top:4px;">
-        <label>Preço unitário</label>
-        <input type="number" min="0" value="${unitPrice || ""}" placeholder="0" onfocus="this.select()" oninput="foodOnCustomPrice(event, '${l.key}')">
-      </div>
     </div>`;
   }).join("");
 
@@ -14637,7 +14629,6 @@ function alchRender() {
         }).join("")}
       </div>
       ${modeBoxes}
-      <div class="field" style="margin-top:4px;"><label>Preço unitário (${l.nome})</label><input type="number" min="0" value="${price || ""}" placeholder="0" onfocus="this.select()" oninput="alchSetPrice('${l.id}', this.value)"></div>
     </div>`;
   }).join("");
   alchUpdate();
@@ -15718,7 +15709,6 @@ function animalMountBuild() {
       <div style="font-size:0.7rem; color:var(--mute)" id="anMatQty${i}"></div>
       <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute)"><span id="anMatBuy${i}"></span><span style="color:var(--text);font-size:0.75rem">Total: <b id="anMatTot${i}">0</b></span></div>
       ${anGridHtml(id)}
-      <div class="field" style="margin-top:4px;"><label>Preço unitário</label><input type="number" min="0" placeholder="0" value="${anMatP[id] || ""}" onfocus="this.select()" oninput="anMatPrice('${id}', this.value)"></div>
     </div>`;
   }).join("");
   $("anMountInfo").textContent = `${m.nome}: ${matList.map(mm => `${mm.perMount} ${mm.nome}`).join(" + ")} + 1 animal adulto por montaria. Retorno base ${pct1(rrM)} em qualquer cidade, sem bônus de cidade na selaria (só nos refinados; coração sem retorno). O animal adulto não volta.`;
