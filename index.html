@@ -595,17 +595,28 @@
   /* Craft: Categoria centralizada e caixa mais curta (bak131). */
   #catField > label { text-align: center; }
   #catField .food-picker { align-self: center; width: 100%; max-width: 340px; }
-  /* Craft: caixa do Item mais fina e nome do item centralizado (bak132).
-     Mesmo padrão da caixa de categoria; escopo só #itemPicker para não
-     tocar no seletor de ferramenta (#toolItemPicker) dentro de #itemField. */
+  /* Craft: caixa do Item mais fina (bak132); o nome do item voltou ao
+     alinhamento normal (esquerda) em bak133 — a centralização foi removida.
+     Escopo só #itemPicker para não tocar no seletor de ferramenta
+     (#toolItemPicker) dentro de #itemField. */
   #itemField > label { text-align: center; }
   #itemPicker { align-self: center; width: 100%; max-width: 340px; }
-  #itemPicker .food-picker-btn .lbl { text-align: center; }
   /* Craft: caixa da Quantidade produzida menor, até 999999 (bak131). */
   #count { width: 120px; align-self: center; }
   .city-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .city-cards .station-card { flex: 0 0 calc(25% - 4.5px); font-size: 0.62rem; line-height: 1.15; justify-content: center; }
   .city-cards .station-card span { white-space: normal; }
+  /* Craft e Refino: rótulo da cidade de produção centralizado e só "Cidades" (bak133). */
+  .field:has(#buyCityCards) > label, .field:has(#rfRefCityCards) > label { text-align: center; }
+  /* Balão de pensamento ao escolher Brecilien/Caerleon como cidade de
+     produção no Craft e no Refino (bak133): formato de nuvem, com o rastro
+     de bolinhas do balão de pensamento de quadrinhos. */
+  #cityThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #3a2a12; border: 2px solid #0d0a07; border-radius: 48% 52% 55% 45% / 58% 50% 50% 42%; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,0.45); }
+  #cityThought::before, #cityThought::after { content: ""; position: absolute; background: #fff8e1; border: 2px solid #0d0a07; border-radius: 50%; }
+  #cityThought::before { width: 18px; height: 18px; left: 50%; bottom: -28px; margin-left: -24px; }
+  #cityThought::after { width: 10px; height: 10px; left: 50%; bottom: -42px; margin-left: -32px; }
+  #cityThought.below::before { bottom: auto; top: -28px; }
+  #cityThought.below::after { bottom: auto; top: -42px; }
   .mode-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
   .mode-box { border: 2px solid #0d0a07; border-radius: 12px; background: var(--panel-glass); box-shadow: 0 3px 0 rgba(0,0,0,0.45); padding: 6px 8px; cursor: pointer; text-align: center; }
   .mode-box.selected { border-color: var(--brass); }
@@ -1333,7 +1344,7 @@
 
 
 
-            <div class="field"><label>Cidade de compra e craft</label><select id="buyCity" hidden></select><div class="city-cards" id="buyCityCards"></div></div>
+            <div class="field"><label>Cidades</label><select id="buyCity" hidden></select><div class="city-cards" id="buyCityCards"></div></div>
           </div>
 
           <div style="margin-top: 10px;" class="row">
@@ -1527,7 +1538,7 @@
             <div class="field"><label for="rfCount">Qtd a produzir </label><input id="rfCount" type="number" min="1" value="100" onfocus="this.select()"></div>
             <div class="field"><label for="rfRate">Taxa da estação (por 100 nut.)</label><input id="rfRate" type="number" min="0" value="400" onfocus="this.select()"></div>
           </div>
-          <div class="field"><label>Cidade de refino</label><select id="rfRefCity" hidden></select><div class="city-cards" id="rfRefCityCards"></div></div>
+          <div class="field"><label>Cidades</label><select id="rfRefCity" hidden></select><div class="city-cards" id="rfRefCityCards"></div></div>
 
           <div class="field center-header" style="margin-top:6px">
             <label>Tier</label>
@@ -11855,12 +11866,42 @@ function renderCityCards(wrapId, selectId, cities){
   wrap.querySelectorAll(".station-card").forEach(el => el.addEventListener("click", () => {
     $(selectId).value = el.dataset.k;
     $(selectId).dispatchEvent(new Event("input"));
+    showCityThought(el.dataset.k, el);
   }));
 }
 function syncCityCards(wrapId, selectId){
   const wrap = $(wrapId); if(!wrap) return;
   wrap.querySelectorAll(".station-card").forEach(el => el.classList.toggle("selected", el.dataset.k === $(selectId).value));
 }
+// Balão de pensamento ao escolher Brecilien/Caerleon como cidade de produção
+// no Craft e no Refino (bak133): só essas duas cidades mostram o aviso, que
+// some sozinho após 4s ou ao clicar fora do balão.
+let _cityThoughtTimer = null;
+function showCityThought(city, anchorEl){
+  const bubble = $("cityThought"); if(!bubble) return;
+  if(city !== "Brecilien" && city !== "Caerleon"){ hideCityThought(); return; }
+  bubble.textContent = `Este item só vai ser fabricado em ${city}.`;
+  bubble.classList.remove("below");
+  bubble.style.display = "block";
+  const r = anchorEl.getBoundingClientRect();
+  const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+  let left = r.left + r.width / 2 - bw / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
+  let top = r.top - bh - 48; // espaço para o rastro de bolinhas abaixo do balão
+  if(top < 8){ top = r.bottom + 48; bubble.classList.add("below"); }
+  bubble.style.left = left + "px";
+  bubble.style.top = top + "px";
+  clearTimeout(_cityThoughtTimer);
+  _cityThoughtTimer = setTimeout(hideCityThought, 4000);
+}
+function hideCityThought(){
+  const bubble = $("cityThought"); if(bubble) bubble.style.display = "none";
+  clearTimeout(_cityThoughtTimer);
+}
+document.addEventListener("click", e => {
+  const bubble = $("cityThought");
+  if(bubble && bubble.style.display === "block" && !bubble.contains(e.target) && !e.target.closest(".city-cards")) hideCityThought();
+});
 // Cartões de categoria do Refino: 5 materiais numa linha, como as estações
 // do Craft. O ícone é o recurso refinado no tier atual (T{tier}_STONEBLOCK...).
 function renderRfCatCards(){
@@ -16321,6 +16362,7 @@ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
 <!-- Tela de carregamento "Buscando preço...": mesmo visual da tela de
      carregamento da página (cartão .auth-loading-card). Começa escondida e
      só aparece ao clicar em "Buscar Preço" (showFetchOverlay). -->
+<div id="cityThought" role="status" aria-live="polite"></div>
 <div id="fetchOverlay" aria-hidden="true"><div class="auth-loading-card">
   <h1>O Crafteiro</h1>
   <p>Buscando preço&hellip;</p>
