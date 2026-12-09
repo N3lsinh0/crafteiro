@@ -11677,8 +11677,8 @@ const modeBoxesHtml = (id, priceB, priceO, rerender, setFn) => {
   const m = resMode(id);
   const sf = setFn || "setResMode";
   return `<div class="mode-boxes">
-    <div class="mode-box ${m === "b" ? "selected" : ""}" onclick="${sf}('${id}','b'); ${rerender}"><div class="mode-box-name">Venda</div><div class="mode-box-val">${priceB > 0 ? money(priceB) : "sem preço"}</div></div>
-    <div class="mode-box ${m === "o" ? "selected" : ""}" onclick="${sf}('${id}','o'); ${rerender}"><div class="mode-box-name">Compra</div><div class="mode-box-val">${priceO > 0 ? money(priceO) : "sem preço"}</div></div>
+    <div class="mode-box ${m === "b" ? "selected" : ""}" onclick="${sf}('${id}','b'); ${rerender}"><div class="mode-box-name">Pedido de Venda</div><div class="mode-box-val">${priceB > 0 ? money(priceB) : "sem preço"}</div></div>
+    <div class="mode-box ${m === "o" ? "selected" : ""}" onclick="${sf}('${id}','o'); ${rerender}"><div class="mode-box-name">Pedido de Compra</div><div class="mode-box-val">${priceO > 0 ? money(priceO) : "sem preço"}</div></div>
   </div>`;
 };
 const num = id => parseFloat($(id).value) || 0;
@@ -12162,8 +12162,8 @@ function renderDetail(){
       </div>
       ${cityGrid}
       <div class="inputs-grid">
-        <div class="mode-box ${modeNow === "b" ? "selected" : ""}" onclick="if(event.target.tagName !== 'INPUT'){ setResMode('${l.id}','b'); renderDetail(); }"><label>Venda</label><input type="number" min="0" data-id="${l.id}" data-f="b" value="${p.b || ""}"></div>
-        <div class="mode-box ${modeNow === "o" ? "selected" : ""}" onclick="if(event.target.tagName !== 'INPUT'){ setResMode('${l.id}','o'); renderDetail(); }"><label>Compra</label><input type="number" min="0" data-id="${l.id}" data-f="o" value="${p.o || ""}"></div>
+        <div class="mode-box ${modeNow === "b" ? "selected" : ""}" onclick="if(event.target.tagName !== 'INPUT'){ setResMode('${l.id}','b'); renderDetail(); }"><label>Pedido de Venda</label><input type="number" min="0" data-id="${l.id}" data-f="b" value="${p.b || ""}"></div>
+        <div class="mode-box ${modeNow === "o" ? "selected" : ""}" onclick="if(event.target.tagName !== 'INPUT'){ setResMode('${l.id}','o'); renderDetail(); }"><label>Pedido de Compra</label><input type="number" min="0" data-id="${l.id}" data-f="o" value="${p.o || ""}"></div>
       </div>
     </div>`;
   }).join("") : "";
