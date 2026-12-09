@@ -2350,7 +2350,7 @@ function historyIconFor(h){
         return "";
       case "Refino":
         for(const r of Object.values(RES))
-          if(r.refNome === name)
+          if(r.refNome === name || resGameLabel(r.ref, tier, ench) === name)
             return ench ? ("T" + tier + "_" + r.ref + "_LEVEL" + ench + "@" + ench) : ("T" + tier + "_" + r.ref);
         return "";
       case "Food":
@@ -2822,6 +2822,41 @@ const RES = {
   PLANKS:   { raw: "WOOD",  ref: "PLANKS",   rawNome: "Tronco",  refNome: "Tábua", icon: "T4_WOOD.png" },
   STONEBLOCK: { raw: "ROCK", ref: "STONEBLOCK", rawNome: "Pedra", refNome: "Bloco", icon: "T4_STONEBLOCK.png" }
 };
+
+// Nomes dos recursos no jogo (pt-BR) por tier, com gênero (g) e plural (p) do
+// nome base para concordar o sufixo de encantamento. "gf" marca o tier cujo
+// nome tem gênero diferente do padrão da linha (ex.: Verbena é feminino,
+// Ardósia é feminina). Nomes conferidos em 09/12/2026 (th.gl/aorefinery/
+// albioncraftpath, pt-BR): Fibra T2 Algodão e T3 Linho; Tecido T2 Simples
+// e T3 Limpo. Sem nome confirmado, resGameLabel devolve null e o rótulo
+// genérico (rawNome/refNome) é mantido.
+const RES_GAME = {
+  ORE:        { g: "m", n: { 2: "Minério de Cobre", 3: "Minério de Estanho", 4: "Minério de Ferro", 5: "Minério de Titânio", 6: "Minério de Runita", 7: "Minério de Meteorito", 8: "Minério de Adamante" } },
+  METALBAR:   { g: "f", n: { 2: "Barra de Cobre", 3: "Barra de Bronze", 4: "Barra de Aço", 5: "Barra de Aço Titânio", 6: "Barra de Aço Runita", 7: "Barra de Aço Meteorito", 8: "Barra de Aço de Adamante" } },
+  WOOD:       { g: "m", p: 1, n: { 2: "Troncos de Bétula", 3: "Troncos de Castanheira", 4: "Troncos de Pinho", 5: "Troncos de Cedro", 6: "Troncos de Carvalho-sangue", 7: "Troncos de Freixo", 8: "Troncos de Pau-branco" } },
+  PLANKS:     { g: "f", p: 1, n: { 2: "Tábuas de Bétula", 3: "Tábuas de Castanheira", 4: "Tábuas de Pinho", 5: "Tábuas de Cedro", 6: "Tábuas de Carvalho-sangue", 7: "Tábuas de Freixo", 8: "Tábuas de Pau-branco" } },
+  FIBER:      { g: "m", n: { 2: "Algodão", 3: "Linho", 4: "Cânhamo", 5: "Verbena", 6: "Algodão-dourado", 7: "Linhossol", 8: "Cânhamo-fantasma" }, gf: { 5: "f" } },
+  CLOTH:      { g: "m", n: { 2: "Tecido Simples", 3: "Tecido Limpo", 4: "Tecido Fino", 5: "Tecido Ornado", 6: "Tecido Rico", 7: "Tecido Opulento", 8: "Tecido Barroco" } },
+  HIDE:       { g: "m", n: { 2: "Pelego Rústico", 3: "Pelego Fino", 4: "Pelego Médio", 5: "Pelego Pesado", 6: "Pelego Robusto", 7: "Pelego Grosso", 8: "Pelego Resistente" } },
+  LEATHER:    { g: "m", n: { 2: "Couro Esticado", 3: "Couro Grosso", 4: "Couro Trabalhado", 5: "Couro Curtido", 6: "Couro Endurecido", 7: "Couro Reforçado", 8: "Couro Fortificado" } },
+  ROCK:       { g: "m", n: { 2: "Calcário", 3: "Arenito", 4: "Travertino", 5: "Granito", 6: "Ardósia", 7: "Basalto", 8: "Mármore" }, gf: { 6: "f" } },
+  STONEBLOCK: { g: "m", n: { 2: "Bloco de Calcário", 3: "Bloco de Arenito", 4: "Bloco de Travertino", 5: "Bloco de Granito", 6: "Bloco de Ardósia", 7: "Bloco de Basalto", 8: "Bloco de Mármore" } }
+};
+const ENCH_WORD = { 1: ["Incomum", "Incomum"], 2: ["Raro", "Rara"], 3: ["Excepcional", "Excepcional"], 4: ["Prístino", "Prístina"] };
+// Nome do recurso no jogo + sufixo de encantamento, sem o "T4.4"
+// (ex.: resGameLabel("ORE", 4, 4) = "Minério de Runita Prístino").
+// Devolve null quando o nome do tier não foi confirmado.
+function resGameLabel(code, tier, ench){
+  const g = RES_GAME[code];
+  if(!g) return null;
+  const name = g.n[tier];
+  if(!name) return null;
+  if(!ench) return name;
+  const gender = (g.gf && g.gf[tier]) || g.g;
+  let w = ENCH_WORD[ench][gender === "f" ? 1 : 0];
+  if(g.p) w = w === "Incomum" ? "Incomuns" : w === "Excepcional" ? "Excepcionais" : w + "s";
+  return name + " " + w;
+}
 
 const REFINE_TYPES = [
   { key: "CLOTH",      name: "Tecido", itemId: "CLOTH" },
@@ -12075,12 +12110,12 @@ function routes(){
     const r = RES[resKey], lv = k ? `_LEVEL${k}@${k}` : "", tag = k ? "." + k : "";
     const gross = n * baseQty;
     const mat = Math.ceil(mul(gross, 1 - rateC()));
-    if(!raw) return { mat, lines: [{ label: `${r.refNome} T${t}${tag}`, id: `T${t}_${r.ref}${lv}`, qty: mat, gross }] };
+    if(!raw) return { mat, lines: [{ label: `${resGameLabel(r.ref, t, k) || r.refNome} T${t}${tag}`, id: `T${t}_${r.ref}${lv}`, qty: mat, gross }] };
     const rr = rateR(resKey);
-    const lines = [{ label: `${r.rawNome} T${t}${tag}`, id: `T${t}_${r.raw}${lv}`, qty: Math.ceil(mul(mul(mat, FIBERS_PER_REF[t]), 1 - rr)), take: takeQty(FIBERS_PER_REF[t], mat, rr), gross: gross * FIBERS_PER_REF[t], res: resKey }];
+    const lines = [{ label: `${resGameLabel(r.raw, t, k) || r.rawNome} T${t}${tag}`, id: `T${t}_${r.raw}${lv}`, qty: Math.ceil(mul(mul(mat, FIBERS_PER_REF[t]), 1 - rr)), take: takeQty(FIBERS_PER_REF[t], mat, rr), gross: gross * FIBERS_PER_REF[t], res: resKey }];
     if(t > 2){
       const lk = (k && t - 1 >= 4) ? k : 0;
-      lines.push({ label: `${r.refNome} T${t - 1}${lk ? "." + lk : ""}`, id: `T${t - 1}_${r.ref}${lk ? `_LEVEL${lk}@${lk}` : ""}`, qty: Math.ceil(mul(mat, 1 - rr)), take: takeQty(1, mat, rr), gross, res: resKey });
+      lines.push({ label: `${resGameLabel(r.ref, t - 1, lk) || r.refNome} T${t - 1}${lk ? "." + lk : ""}`, id: `T${t - 1}_${r.ref}${lk ? `_LEVEL${lk}@${lk}` : ""}`, qty: Math.ceil(mul(mat, 1 - rr)), take: takeQty(1, mat, rr), gross, res: resKey });
     }
     return { mat, lines };
   };
@@ -13109,18 +13144,18 @@ function rfGetRecipeLines(){
     let prevLabelName;
     if (catKey === "STONEBLOCK") {
       prevRefId = `T${prevT}_${res.ref}`;
-      prevLabelName = `${res.refNome} T${prevT}`;
+      prevLabelName = `${resGameLabel(res.ref, prevT, 0) || res.refNome} T${prevT}`;
     } else {
       prevRefId = (k > 0 && prevT >= 4) ? `T${prevT}_${res.ref}_LEVEL${k}@${k}` : `T${prevT}_${res.ref}`;
-      prevLabelName = `${res.refNome} T${prevT}${prevT >= 4 ? dotTag : ""}`;
+      prevLabelName = `${resGameLabel(res.ref, prevT, prevT >= 4 ? k : 0) || res.refNome} T${prevT}${prevT >= 4 ? dotTag : ""}`;
     }
 
     lines.push(
-      { label: `${res.rawNome} T${t}${dotTag}`, badge: `Retorno: ${pct1(returnRate)}`, id: rawId, qty: rawReqEfective, take: takeQty(FIBERS_PER_REF[t], n, returnRate), gross: rawReqGross },
+      { label: `${resGameLabel(res.raw, t, k) || res.rawNome} T${t}${dotTag}`, badge: `Retorno: ${pct1(returnRate)}`, id: rawId, qty: rawReqEfective, take: takeQty(FIBERS_PER_REF[t], n, returnRate), gross: rawReqGross },
       { label: prevLabelName, badge: `Retorno: ${pct1(returnRate)}`, id: prevRefId, qty: Math.ceil(n * (1 - returnRate)), take: takeQty(1, n, returnRate), gross: n }
     );
   } else {
-    lines.push({ label: `${res.rawNome} T${t}${dotTag}`, badge: `Retorno: ${pct1(returnRate)}`, id: rawId, qty: Math.ceil(n * FIBERS_PER_REF[t] * (1 - returnRate)), take: takeQty(FIBERS_PER_REF[t], n, returnRate), gross: n * FIBERS_PER_REF[t] });
+    lines.push({ label: `${resGameLabel(res.raw, t, k) || res.rawNome} T${t}${dotTag}`, badge: `Retorno: ${pct1(returnRate)}`, id: rawId, qty: Math.ceil(n * FIBERS_PER_REF[t] * (1 - returnRate)), take: takeQty(FIBERS_PER_REF[t], n, returnRate), gross: n * FIBERS_PER_REF[t] });
   }
   return { res, returnRate, hasCityBonus, lines, outputId, feePerUnit: rfUnitFee(t, k) };
 }
@@ -13197,7 +13232,7 @@ function rfUpdateSaleSection(recipe){
   rfUpdateSalePriceInputFromStrategy();
   $("rfSaleIcon").style.display = "inline-block";
   $("rfSaleIcon").src = iconUrl(recipe.outputId, 64);
-  $("rfSaleTitle").textContent = `Venda: ${recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}`;
+  $("rfSaleTitle").textContent = `Venda: ${resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}`;
 
   rfRenderSaleTable(recipe);
 }
@@ -13267,7 +13302,7 @@ function rfOnVariant(){
   rfSyncChips();
   renderRfCatCards();
   const recipe = rfGetRecipeLines();
-  $("rfSub").textContent = `Refino de ${recipe.res.refNome} T${rfTier}.${rfEnch}`;
+  $("rfSub").textContent = `Refino de ${resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome} T${rfTier}.${rfEnch}`;
   const icon = $("rfMainItemIcon");
   if(icon && recipe.outputId) {
     icon.src = iconUrl(recipe.outputId, 64);
@@ -13282,7 +13317,7 @@ async function rfBuscar(){
   const recipe = rfGetRecipeLines();
   const allIds = [...recipe.lines.map(l => l.id), recipe.outputId];
   const btn = $("rfFetch");
-  const _fetchRun = setFetchBusy("rfFetch", true, undefined, [`${recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}`, ...recipe.lines.map(l => l.label)]);
+  const _fetchRun = setFetchBusy("rfFetch", true, undefined, [`${resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}`, ...recipe.lines.map(l => l.label)]);
   try {
     const url = `https://${SERVER}.albion-online-data.com/api/v2/stats/prices/${allIds.join(",")}.json?locations=${RF_CITIES.map(encodeURIComponent).join(",")}&qualities=1`;
     const histUrl = `https://${SERVER}.albion-online-data.com/api/v2/stats/history/${recipe.outputId}.json?locations=${RF_CITIES.map(encodeURIComponent).join(",")}&time-scale=24`;
@@ -13302,10 +13337,10 @@ async function rfBuscar(){
       });
     });
     rfUpdateSalePriceInputFromStrategy();
-    const rfTodos = [{ id: recipe.outputId, nome: `${recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}` }, ...recipe.lines.map(l => ({ id: l.id, nome: l.label }))];
+    const rfTodos = [{ id: recipe.outputId, nome: `${resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}` }, ...recipe.lines.map(l => ({ id: l.id, nome: l.label }))];
     const rfFaltou = [...new Map(rfTodos.map(o => [o.id, o])).values()].filter(o => !quoteHasPrice(rfP[o.id])).map(o => o.nome);
     showMissingBox("rfMissingPanel", "rfMissingItems", rfFaltou);
-    recordSearchHistory({ item: recipe.res.refNome + " T" + rfTier + (rfEnch ? "." + rfEnch : ""), icon: recipe.outputId, tab: "Refino", city: rfSaleCity, price: (((rfP[recipe.outputId] || {})[rfSaleCity] || {}).b || {}).price || 0, qty: num("rfCount") });
+    recordSearchHistory({ item: (resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome) + " T" + rfTier + (rfEnch ? "." + rfEnch : ""), icon: recipe.outputId, tab: "Refino", city: rfSaleCity, price: (((rfP[recipe.outputId] || {})[rfSaleCity] || {}).b || {}).price || 0, qty: num("rfCount") });
 
     rfSaveState();
   } catch(e) {
@@ -15639,7 +15674,7 @@ function animalMountState() {
 // Lista unificada de materiais da selaria: refinados (com retorno) + coracao da faccao T5 (sem retorno).
 const anMountMatList = (a, mount) => {
   if(!mount) return [];
-  const list = mount.mats.map(([res, q]) => ({ id: `T${a.tier}_${res}`, nome: `${MAT_NAMES[res]} T${a.tier}`, perMount: q, heart: false }));
+  const list = mount.mats.map(([res, q]) => ({ id: `T${a.tier}_${res}`, nome: `${resGameLabel(res, a.tier, 0) || MAT_NAMES[res]} T${a.tier}`, perMount: q, heart: false }));
   const h = a.tier === 5 ? AN_HEART[a.k] : null;
   if(h) list.push({ id: h.id, nome: h.nome, perMount: h.qty, heart: true });
   return list;
