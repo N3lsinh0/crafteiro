@@ -340,8 +340,8 @@
     background: color-mix(in srgb, var(--good) 20%, #171208); border: 1px solid var(--good);
     color: var(--good); font-size: 0.62rem; padding: 1px 6px; border-radius: 999px; white-space: nowrap;
   }
-  .rf-city-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 2px; }
-  .rf-city-box { background: #171208; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer; }
+  .rf-city-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px; }
+  .rf-city-box { flex: 0 0 calc(50% - 3px); background: #171208; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer; }
   .rf-city-box.cheapest { border-color: var(--good); background: color-mix(in srgb, var(--good) 15%, #171208); }
   .rf-city-box.selected-target { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); background: color-mix(in srgb, var(--brass) 18%, #171208); }
   .market-table tbody tr.sale-row { cursor: pointer; }
@@ -417,8 +417,8 @@
   #mainSectionHome .hub-cards-grid { flex: 1; align-content: stretch; }
   #mainSectionHome .hub-card { justify-content: space-between; }
   body.pc-mode #mainSectionHome { min-height: calc(100vh - 132px); }
-  body.pc-mode .rf-city-grid {
-    grid-template-columns: repeat(4, 1fr) !important;
+  body.pc-mode .rf-city-grid .rf-city-box {
+    flex: 0 0 calc(25% - 4.5px);
   }
 
   body.mobile-mode main {
