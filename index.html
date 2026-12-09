@@ -586,6 +586,17 @@
   .station-card img { width: 26px; height: 26px; object-fit: contain; }
   .station-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .station-card.selected { border-color: var(--brass); }
+  /* Craft: nome da estação centralizado + cartões da estação menores (bak131).
+     Escopo só #stationCards: .station-card é compartilhado com as categorias
+     do Refino (#rfResCatCards), que não mudam. */
+  .field:has(#stationCards) > label { text-align: center; }
+  #stationCards .station-card { padding: 4px 2px; font-size: 0.64rem; }
+  #stationCards .station-card img { width: 22px; height: 22px; }
+  /* Craft: Categoria centralizada e caixa mais curta (bak131). */
+  #catField > label { text-align: center; }
+  #catField .food-picker { align-self: center; width: 100%; max-width: 340px; }
+  /* Craft: caixa da Quantidade produzida menor, até 999999 (bak131). */
+  #count { width: 120px; align-self: center; }
   .city-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .city-cards .station-card { flex: 0 0 calc(25% - 4.5px); font-size: 0.62rem; line-height: 1.15; justify-content: center; }
   .city-cards .station-card span { white-space: normal; }
@@ -1291,7 +1302,7 @@
           </div>
         <section class="panel">
           <div class="row">
-            <div class="field" style="text-align:center"><label for="count">Quantidade produzida</label><input id="count" type="number" min="1" value="60" style="text-align:center"></div>
+            <div class="field" style="text-align:center"><label for="count">Quantidade produzida</label><input id="count" type="number" min="1" max="999999" value="60" style="text-align:center"></div>
             <div class="field"><label>Estação</label><select id="station" hidden></select><div class="station-cards" id="stationCards"></div></div>
             <div class="field" id="catField"><label>Categoria</label><div class="food-picker" id="catPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="cat" hidden></select></div></div>
             
@@ -12648,7 +12659,7 @@ $("cmp").addEventListener("click", e => {
   sel = Number(row.dataset.k); $("routeSel").value = String(sel); renderDetail();
 });
 $("routeSel").addEventListener("input", () => { sel = Number($("routeSel").value); renderDetail(); });
-$("count").addEventListener("input", () => { renderDetail(); refresh(); });
+$("count").addEventListener("input", () => { if (num("count") > 999999) $("count").value = 999999; renderDetail(); refresh(); });
 $("stationRatesGrid").addEventListener("input", e => {
   if (e.target.dataset && e.target.dataset.res){ RATE_R_VAL[e.target.dataset.res] = parseFloat(e.target.value) || 0; update(); }
 });
