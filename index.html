@@ -608,15 +608,19 @@
   .city-cards .station-card span { white-space: normal; }
   /* Craft e Refino: rótulo da cidade de produção centralizado e só "Cidades" (bak133). */
   .field:has(#buyCityCards) > label, .field:has(#rfRefCityCards) > label { text-align: center; }
-  /* Balão de pensamento ao escolher Brecilien/Caerleon como cidade de
-     produção no Craft e no Refino (bak133): formato de nuvem, com o rastro
-     de bolinhas do balão de pensamento de quadrinhos. */
-  #cityThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #3a2a12; border: 2px solid #0d0a07; border-radius: 48% 52% 55% 45% / 58% 50% 50% 42%; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,0.45); }
-  #cityThought::before, #cityThought::after { content: ""; position: absolute; background: #fff8e1; border: 2px solid #0d0a07; border-radius: 50%; }
-  #cityThought::before { width: 18px; height: 18px; left: 50%; bottom: -28px; margin-left: -24px; }
-  #cityThought::after { width: 10px; height: 10px; left: 50%; bottom: -42px; margin-left: -32px; }
-  #cityThought.below::before { bottom: auto; top: -28px; }
-  #cityThought.below::after { bottom: auto; top: -42px; }
+  /* Balão de fala cartoon ao escolher Brecilien/Caerleon como cidade de
+     produção no Craft e no Refino (bak134, opção 1): fundo creme, borda
+     grossa escura, cantos arredondados, sombra dura e rabinho pontudo
+     apontando para o cartão clicado. Abre crescendo e fecha encolhendo. */
+  #cityThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #cityThought.show { opacity: 1; transform: scale(1); }
+  /* Rabinho pontudo embaixo, apontando para o cartão clicado: triângulo
+     com a borda escura por fora e o creme por dentro. */
+  #cityThought::before { content: ""; position: absolute; left: 50%; bottom: -14px; margin-left: -11px; border: 11px solid transparent; border-top: 14px solid #1a1206; border-bottom: 0; }
+  #cityThought::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top: 10px solid #fff8e1; border-bottom: 0; }
+  #cityThought.below::before { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid #1a1206; }
+  #cityThought.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 10px solid #fff8e1; }
+  #cityThought.below { transform-origin: 50% 0; }
   .mode-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
   .mode-box { border: 2px solid #0d0a07; border-radius: 12px; background: var(--panel-glass); box-shadow: 0 3px 0 rgba(0,0,0,0.45); padding: 6px 8px; cursor: pointer; text-align: center; }
   .mode-box.selected { border-color: var(--brass); }
@@ -928,17 +932,19 @@
      houver login nem convidado lembrado. */
   .auth-loading{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); }
   .auth-loading[hidden]{ display:none !important; }
-  .auth-loading-card{ text-align:center; }
+  /* Cartão do carregamento estilo DVD (bak134): ocupa a tela toda para a
+     bolinha quicar dentro dele; título no topo e texto embaixo. */
+  .auth-loading-card{ position:relative; display:flex; flex-direction:column; justify-content:space-between; align-items:center; width:100%; height:100%; text-align:center; box-sizing:border-box; padding:20px 0; }
   .auth-loading-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
   .auth-loading-card p{ color:var(--mute); font-size:0.85rem; margin:0 0 12px; }
   .auth-spinner{ width:28px; height:28px; margin:0 auto; border:3px solid var(--line); border-top-color:var(--brass); border-radius:50%; animation:auth-spin 0.9s linear infinite; }
   /* Avatar do Nelsinho no carregamento (bak117): bola enchendo de preto em 5s, linha dourada piscando bem leve e linha preta fina rodeando. */
-  .auth-loading-ball{ position:relative; width:72px; height:72px; margin:0 auto; }
+  .auth-loading-ball{ position:absolute; left:24px; top:96px; width:72px; height:72px; z-index:2; }
   .auth-loading-ball-inner{ position:absolute; top:2px; left:2px; width:68px; height:68px; border-radius:50%; border:2px solid var(--brass); overflow:hidden; animation:auth-line-blink 2s ease-in-out infinite; }
   .auth-loading-avatar{ width:64px; height:64px; border-radius:50%; object-fit:cover; display:block; position:absolute; top:0; left:0; }
   .auth-loading-fill{ position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.75); animation:auth-fill 5s linear infinite; }
   .auth-loading-arc{ position:absolute; inset:0; animation:auth-arc-spin 2.4s linear infinite; }
-  @keyframes auth-fill{ 0%{ height:0%; } 80%{ height:100%; } 100%{ height:100%; } }
+  @keyframes auth-fill{ 0%{ height:0%; } 50%{ height:100%; } 100%{ height:0%; } }
   @keyframes auth-line-blink{ 0%,100%{ border-color:var(--brass); } 50%{ border-color:#dcb95e; } }
   @keyframes auth-arc-spin{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
   @keyframes auth-spin{ to{ transform:rotate(360deg); } }
@@ -2755,6 +2761,52 @@ let _authChecked = false;
 const AUTH_LOADING_MIN_MS = 5000;
 let _authLoadingShownAt = 0;
 let _authLockTimer = null;
+// Bolinha do carregamento estilo DVD (bak134): a bolinha do avatar quica
+// pela tela de carregamento, bate nas paredes e no título "O Crafteiro" e
+// vai para o outro lado (igual ao DVD antigo). Vale para as duas telas de
+// carregamento (#authLoading e #fetchOverlay): a animação começa quando a
+// tela aparece e para quando ela some.
+const _dvdBalls = new Map();
+function dvdBallStart(overlay){
+  if(!overlay || typeof requestAnimationFrame !== 'function') return;
+  const card = overlay.querySelector('.auth-loading-card');
+  const ball = overlay.querySelector('.auth-loading-ball');
+  const title = overlay.querySelector('.auth-loading-card h1');
+  if(!card || !ball) return;
+  dvdBallStop(overlay);
+  const st = { x: 24, y: 96, dx: 2.2, dy: 2.0, raf: 0 };
+  _dvdBalls.set(overlay, st);
+  const step = () => {
+    const box = card.getBoundingClientRect();
+    const maxX = Math.max(0, box.width - 72), maxY = Math.max(0, box.height - 72);
+    const px = st.x, py = st.y;
+    st.x += st.dx; st.y += st.dy;
+    if(st.x <= 0){ st.x = 0; st.dx = Math.abs(st.dx); }
+    if(st.x >= maxX){ st.x = maxX; st.dx = -Math.abs(st.dx); }
+    if(st.y <= 0){ st.y = 0; st.dy = Math.abs(st.dy); }
+    if(st.y >= maxY){ st.y = maxY; st.dy = -Math.abs(st.dy); }
+    if(title){
+      const tr = title.getBoundingClientRect();
+      const tx = tr.left - box.left, ty = tr.top - box.top, tw = tr.width, th = tr.height;
+      if(st.x < tx + tw && st.x + 72 > tx && st.y < ty + th && st.y + 72 > ty){
+        const wasLeft = px + 72 <= tx, wasRight = px >= tx + tw;
+        const wasAbove = py + 72 <= ty, wasBelow = py >= ty + th;
+        if(wasLeft || wasRight) st.dx = -st.dx;
+        if(wasAbove || wasBelow) st.dy = -st.dy;
+        if(!wasLeft && !wasRight && !wasAbove && !wasBelow){ st.dx = -st.dx; st.dy = -st.dy; }
+        st.x = px; st.y = py;
+      }
+    }
+    ball.style.left = st.x + 'px';
+    ball.style.top = st.y + 'px';
+    st.raf = requestAnimationFrame(step);
+  };
+  st.raf = requestAnimationFrame(step);
+}
+function dvdBallStop(overlay){
+  const st = overlay && _dvdBalls.get(overlay);
+  if(st){ cancelAnimationFrame(st.raf); _dvdBalls.delete(overlay); }
+}
 function setAuthLocked(locked){
   if(_authLockTimer){ clearTimeout(_authLockTimer); _authLockTimer = null; }
   // Usa getElementById direto (não $): esta função roda no carregamento,
@@ -2774,13 +2826,13 @@ function setAuthLocked(locked){
   if(!locked){
     // Destrava: some com a tela de login e com o carregamento.
     if(gate) gate.hidden = true;
-    if(loading) loading.hidden = true;
+    if(loading){ loading.hidden = true; dvdBallStop(loading); }
     return;
   }
   if(_authChecked){
     // Verificação já feita (ex: clicou em "Sair"): mostra a tela de login.
     if(gate) gate.hidden = false;
-    if(loading) loading.hidden = true;
+    if(loading){ loading.hidden = true; dvdBallStop(loading); }
   } else {
     // Verificação ainda em andamento: mostra só o carregamento neutro,
     // nunca a tela de login.
@@ -2788,6 +2840,7 @@ function setAuthLocked(locked){
     if(loading){
       if(loading.hidden || !_authLoadingShownAt) _authLoadingShownAt = Date.now();
       loading.hidden = false;
+      dvdBallStart(loading);
     }
   }
 }
@@ -11873,30 +11926,40 @@ function syncCityCards(wrapId, selectId){
   const wrap = $(wrapId); if(!wrap) return;
   wrap.querySelectorAll(".station-card").forEach(el => el.classList.toggle("selected", el.dataset.k === $(selectId).value));
 }
-// Balão de pensamento ao escolher Brecilien/Caerleon como cidade de produção
-// no Craft e no Refino (bak133): só essas duas cidades mostram o aviso, que
-// some sozinho após 4s ou ao clicar fora do balão.
+// Balão de fala cartoon ao escolher Brecilien/Caerleon como cidade de
+// produção no Craft e no Refino (bak134, opção 1): só essas duas cidades
+// mostram o aviso, que some sozinho após 3s ou ao clicar fora do balão.
+// Abre crescendo e fecha encolhendo (transição de escala e opacidade).
 let _cityThoughtTimer = null;
+let _cityThoughtHideTimer = null;
 function showCityThought(city, anchorEl){
   const bubble = $("cityThought"); if(!bubble) return;
   if(city !== "Brecilien" && city !== "Caerleon"){ hideCityThought(); return; }
   bubble.textContent = `Este item só vai ser fabricado em ${city}.`;
   bubble.classList.remove("below");
+  if(_cityThoughtHideTimer){ clearTimeout(_cityThoughtHideTimer); _cityThoughtHideTimer = null; }
   bubble.style.display = "block";
   const r = anchorEl.getBoundingClientRect();
   const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
   let left = r.left + r.width / 2 - bw / 2;
   left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
-  let top = r.top - bh - 48; // espaço para o rastro de bolinhas abaixo do balão
-  if(top < 8){ top = r.bottom + 48; bubble.classList.add("below"); }
+  let top = r.top - bh - 20; // espaço para o rabinho abaixo do balão
+  if(top < 8){ top = r.bottom + 20; bubble.classList.add("below"); }
   bubble.style.left = left + "px";
   bubble.style.top = top + "px";
+  // Força o reflow para a transição de abertura rodar do estado fechado.
+  void bubble.offsetWidth;
+  bubble.classList.add("show");
   clearTimeout(_cityThoughtTimer);
-  _cityThoughtTimer = setTimeout(hideCityThought, 4000);
+  _cityThoughtTimer = setTimeout(hideCityThought, 3000);
 }
 function hideCityThought(){
-  const bubble = $("cityThought"); if(bubble) bubble.style.display = "none";
+  const bubble = $("cityThought"); if(!bubble) return;
   clearTimeout(_cityThoughtTimer);
+  if(bubble.style.display !== "block") return;
+  bubble.classList.remove("show");
+  if(_cityThoughtHideTimer) clearTimeout(_cityThoughtHideTimer);
+  _cityThoughtHideTimer = setTimeout(() => { bubble.style.display = "none"; }, 200);
 }
 document.addEventListener("click", e => {
   const bubble = $("cityThought");
@@ -16200,6 +16263,7 @@ function showFetchOverlay() {
   ov.dataset.busy = "1";
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
+  dvdBallStart(ov);
 }
 // Lista TODOS os itens sendo buscados na tela "Buscando preço..." (bak65):
 // item principal + todos os recursos, sem cortar a lista. Cada buscador
@@ -16219,6 +16283,7 @@ function hideFetchOverlayNow() {
   setFetchOverlayItems([]);
   delete ov.dataset.busy;
   ov.classList.remove('show');
+  dvdBallStop(ov);
   ov.setAttribute('aria-hidden', 'true');
 }
 function hideFetchOverlay() {
