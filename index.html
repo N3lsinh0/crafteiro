@@ -974,6 +974,16 @@
   .report-item-desc{ font-size:0.85rem; margin:4px 0; white-space:pre-wrap; word-break:break-word; }
   .report-item-meta{ font-size:0.7rem; color:var(--mute); }
   .report-resolve-btn{ margin-top:6px; }
+  /* Report como tela de verdade (não um pop pequeno): modal largo e alto,
+     com a lista rolando dentro do cartão — legível no celular e no PC.
+     Só vale para o modal Report; o modal Reportar falha continua pequeno. */
+  #reportsModal .report-card{ max-width:720px; max-height:92vh; display:flex; flex-direction:column; }
+  #reportsModal .reports-list{ flex:1 1 auto; min-height:120px; max-height:none; }
+  /* Linha do histórico de login: nome maior, e-mail e data/aba legíveis. */
+  .login-history-item{ padding:12px; }
+  .login-history-item .report-item-head{ font-size:1rem; }
+  .login-history-item .report-item-desc{ font-size:0.9rem; }
+  .login-history-item .report-item-meta{ font-size:0.8rem; }
   /* Selo de notificação no botão Report: mostra quantos reportes novos (não resolvidos) há. Só o dono vê. */
   #viewReportsBtn{ position:relative; }
   .report-badge{ position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e33; color:#fff; font-size:0.65rem; font-weight:700; line-height:16px; text-align:center; box-sizing:border-box; display:none; }
@@ -2135,13 +2145,13 @@
      publicado. Sem Firebase configurado, mostra que o banco ainda não
      foi configurado. -->
 <div id="reportsModal" class="report-modal" hidden>
-  <div class="report-card" style="max-width:420px;">
+  <div class="report-card">
     <button class="close-modal" type="button" onclick="closeReportsModal()" aria-label="Fechar">&times;</button>
     <h1>Report</h1>
     <p>Falhas reportadas no site, salvas no banco de dados.</p>
     <div style="display:flex;gap:8px;margin-bottom:10px;">
       <button id="reportsTabBtn" class="btn-guest active" type="button" onclick="showReportsList()">Report</button>
-      <button id="loginHistoryTabBtn" class="btn-guest" type="button" onclick="openLoginHistory()">Histórico de login</button>
+      <button id="loginHistoryTabBtn" class="btn-guest" type="button" onclick="openLoginHistory()" hidden>Histórico de login</button>
     </div>
     <div id="reportsList" class="reports-list"></div>
     <div id="loginHistoryList" class="reports-list" hidden></div>
@@ -2516,10 +2526,10 @@ function renderLoginHistoryList(items, emptyMsg){
   const box = $("loginHistoryList"); if(!box) return;
   if(emptyMsg){ box.innerHTML = '<p class="reports-empty">' + escHtml(emptyMsg) + '</p>'; return; }
   box.innerHTML = items.map(d => {
-    return '<div class="report-item">'
+    return '<div class="report-item login-history-item">'
       + '<div class="report-item-head"><strong>' + escHtml(d.nome || d.email || "Visitante") + '</strong></div>'
       + '<div class="report-item-desc">' + escHtml(d.email || "(sem e-mail)") + '</div>'
-      + '<div class="report-item-meta">' + escHtml(reportDateLabel(d)) + (d.aba ? ' · ' + escHtml(d.aba) : '') + '</div>'
+      + '<div class="report-item-meta">' + escHtml(reportDateLabel(d)) + (d.aba ? ' · Aba: ' + escHtml(d.aba) : '') + '</div>'
       + '</div>';
   }).join("");
 }
@@ -2611,12 +2621,14 @@ function renderReportsList(items, emptyMsg){
       + '</div>';
   }).join("");
 }
-// Botão "Report" (lista de reportes) só aparece para o dono do site
-// (OWNER_EMAIL). Para qualquer outro usuário, logado ou não, fica escondido.
-// O botão "Reportar falha" não é afetado: continua visível para todos.
+// Botão "Report" (lista de reportes) e a aba "Histórico de login" só
+// aparecem para o dono do site (OWNER_EMAIL). Para qualquer outro usuário,
+// logado ou não, ficam escondidos. O botão "Reportar falha" não é
+// afetado: continua visível para todos.
 function updateReportBtnVisibility(){
-  const b = document.getElementById("viewReportsBtn"); if(!b) return;
-  b.hidden = (_googleUserEmail !== OWNER_EMAIL);
+  const isOwner = (_googleUserEmail === OWNER_EMAIL);
+  const b = document.getElementById("viewReportsBtn"); if(b) b.hidden = !isOwner;
+  const t = document.getElementById("loginHistoryTabBtn"); if(t) t.hidden = !isOwner;
 }
 // ---- Selo de notificação de reportes novos (só para o dono) ----
 // Conta os reportes com status diferente de "resolvido" e mostra o número
