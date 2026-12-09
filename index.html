@@ -861,6 +861,16 @@
     padding:8px; border-radius:8px; cursor:pointer;
   }
   .user-menu button:hover{ background:#2a2118; color:var(--brass); }
+  /* Bônus do dia no topo (bak128): resumo enxuto — só foto do item, nome e %,
+     sem seta e sem botão. Fica na mesma linha da foto do login, à esquerda,
+     com a foto no canto direito. */
+  .top-bonus{ display:flex; align-items:center; gap:6px; margin-right:auto; min-width:0; flex:1; }
+  .top-bonus-chip{ display:inline-flex; align-items:center; gap:4px; background:#211a12; border:1px solid var(--line); border-radius:999px; padding:2px 8px 2px 3px; font-size:0.7rem; font-weight:700; color:var(--text); white-space:nowrap; max-width:160px; overflow:hidden; flex:none; }
+  .top-bonus-chip img{ width:20px; height:20px; object-fit:contain; flex:none; }
+  .top-bonus-chip span{ overflow:hidden; text-overflow:ellipsis; }
+  .top-bonus-chip b{ color:var(--brass); flex:none; }
+  /* Item "Report" dentro do pop da foto: precisa de posição relativa p/ o selo. */
+  .user-menu-report-item{ position:relative; }
   /* ---- Histórico de pesquisas ---- */
   .user-menu-title{ font-size:0.7rem; font-weight:700; color:var(--brass); padding:6px 8px 2px; }
   .user-menu-clear{ display:block; width:100%; text-align:left; background:transparent; border:0;
@@ -993,7 +1003,6 @@
   /* Contador de caracteres do campo de reporte. */
   .report-char-count{ text-align:right; font-size:0.75rem; color:var(--mute); margin-top:4px; }
   /* Selo de notificação no botão Report: mostra quantos reportes novos (não resolvidos) há. Só o dono vê. */
-  #viewReportsBtn{ position:relative; }
   .report-badge{ position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e33; color:#fff; font-size:0.65rem; font-weight:700; line-height:16px; text-align:center; box-sizing:border-box; display:none; }
   .report-badge.show{ display:block; }
 </style>
@@ -1073,6 +1082,9 @@
     </div>
   </div>
   <header class="top-header" style="display:flex; justify-content:flex-end; align-items:center; gap:8px;">
+    <!-- Resumo do bônus do dia no topo (bak128): só foto do item, nome e %,
+         sem seta. Fica na mesma linha da foto do login, à esquerda. -->
+    <div id="topBonus" class="top-bonus" aria-live="polite"></div>
     <!-- Área do usuário (topo, perto do menu): login com Google VISÍVEL, mas
          OPCIONAL e SEM BLOQUEAR NADA — o site continua livre com ou sem login.
          A área é discreta e limpa: só um ícone de usuário pequeno, alinhado
@@ -1091,22 +1103,17 @@
           <div id="userMenuName" class="user-menu-name">Sem login</div>
           <button id="userMenuLogoutBtn" type="button" onclick="optionalGoogleLogout()" hidden>Sair</button>
           <button id="userMenuLoginBtn" type="button" onclick="optionalGoogleLogin()">Entrar com Google</button>
+          <!-- bak128: Reportar falha, Histórico e Report vivem dentro deste pop;
+               os botões separados do topo foram removidos. "Report" só p/ o dono. -->
+          <button id="userMenuReportBtn" type="button" onclick="closeUserMenu();openReportModal()">Reportar falha</button>
+          <button id="userMenuHistoryBtn" type="button" onclick="closeUserMenu();openSearchHistoryPage()">Histórico</button>
+          <button id="userMenuReportItem" class="user-menu-report-item" type="button" onclick="closeUserMenu();openReportsModal()" hidden>Report<span id="reportBadge" class="report-badge" aria-hidden="true"></span></button>
         </div>
       </div>
       <span id="userName" class="user-name" hidden></span>
       <button id="googleLogoutBtn" class="user-btn user-btn-small" type="button" onclick="optionalGoogleLogout()" hidden title="Sair">Sair</button>
-      <!-- Só ícones, todos do mesmo tamanho (34px), sem texto escrito: -->
-      <button id="reportTopBtn" class="top-icon-btn" type="button" title="Reportar falha" aria-label="Reportar falha" onclick="openReportModal()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z" fill="#e0a92e" stroke="#e0a92e"/><line x1="12" y1="10" x2="12" y2="14.5" stroke="#0d0a07" stroke-width="2.4"/><circle cx="12" cy="17.2" r="1.2" fill="#0d0a07" stroke="none"/></svg>
-      </button>
-      <button id="viewReportsBtn" class="top-icon-btn" type="button" title="Report" aria-label="Report" onclick="openReportsModal()" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 4v14H8z" transform="translate(-1.5 0)"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
-        <span id="reportBadge" class="report-badge" aria-hidden="true"></span>
-      </button>
-      <!-- Página do Histórico de pesquisas: ícone de relógio, só ícone, sem texto. -->
-      <button id="searchHistoryBtn" class="top-icon-btn" type="button" title="Histórico de pesquisas" aria-label="Histórico de pesquisas" onclick="openSearchHistoryPage()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
-      </button>
+      <!-- bak128: os botões de Reportar falha, Report e Histórico saíram do topo
+           e foram para dentro do pop da foto do login. -->
     </div>
     <span id="loginStatus" class="login-status" aria-live="polite"></span>
   </header>
@@ -1251,10 +1258,28 @@
 
       <div id="homeCalcSection">
         <div class="center-header">
-          <div class="sub-wrap">
+          <div class="sub-wrap" hidden>
             <img id="mainItemIcon" src="" alt="" onerror="imgFallback(this)">
             <p class="sub" id="sub"></p>
           </div>
+
+        </div>
+
+        <section class="panel daily-compact" id="dailyPanel">
+          <div class="daily-row">
+            <div class="food-picker" id="d1cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="d1c" hidden></select></div>
+            <select id="d1p" aria-label="Bônus 1"><option value="10">+10%</option><option value="20">+20%</option></select>
+          </div>
+          <div class="daily-row">
+            <div class="food-picker" id="d2cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="d2c" hidden></select></div>
+            <select id="d2p" aria-label="Bônus 2"><option value="10">+10%</option><option value="20">+20%</option></select>
+          </div>
+        </section>
+
+        <div id="missingPanel" class="missing-inline-box" hidden>
+          <b>Itens sem preço:</b> <span id="missingItemsContainer"></span>
+        </div>
+
           <div style="display:flex; justify-content:center; margin-top:4px; margin-bottom:8px;">
             <button type="button" class="sub-tab-btn" onclick="switchHomeSubTab('infoView')" id="btnHomeInfo" style="padding:6px 14px; font-size:0.75rem; font-weight:700; border-radius:999px; display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:#171208; color:var(--mute); cursor:pointer;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-nav-svg"><path d="M14.5 3.5l6 6-3 3-6-6z"/><path d="M11.5 8.5L3.5 16.5a2 2 0 0 0 3 3l8-8"/></svg>
@@ -1280,23 +1305,6 @@
               </table>
             </div>
           </div>
-        </div>
-
-        <section class="panel daily-compact" id="dailyPanel">
-          <div class="daily-row">
-            <div class="food-picker" id="d1cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="d1c" hidden></select></div>
-            <select id="d1p" aria-label="Bônus 1"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-          <div class="daily-row">
-            <div class="food-picker" id="d2cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="d2c" hidden></select></div>
-            <select id="d2p" aria-label="Bônus 2"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-        </section>
-
-        <div id="missingPanel" class="missing-inline-box" hidden>
-          <b>Itens sem preço:</b> <span id="missingItemsContainer"></span>
-        </div>
-
         <section class="panel">
           <div class="row">
             <div class="field" style="text-align:center"><label for="count">Quantidade produzida</label><input id="count" type="number" min="1" value="60" style="text-align:center"></div>
@@ -2676,9 +2684,11 @@ function closeReportDetail(){ const mo = $("reportDetailModal"); if(mo) mo.hidde
 // aparecem para o dono do site (OWNER_EMAIL). Para qualquer outro usuário,
 // logado ou não, ficam escondidos. O botão "Reportar falha" não é
 // afetado: continua visível para todos.
+// bak128: o "Report" agora é um item dentro do pop da foto do login
+// (userMenuReportItem), não mais um botão separado no topo.
 function updateReportBtnVisibility(){
   const isOwner = (_googleUserEmail === OWNER_EMAIL);
-  const b = document.getElementById("viewReportsBtn"); if(b) b.hidden = !isOwner;
+  const b = document.getElementById("userMenuReportItem"); if(b) b.hidden = !isOwner;
   const t = document.getElementById("loginHistoryTabBtn"); if(t) t.hidden = !isOwner;
 }
 // ---- Selo de notificação de reportes novos (só para o dono) ----
@@ -11708,6 +11718,18 @@ function writeDaily(){
   });
   // bak77: atualiza a caixa fechada do seletor (imagem + nome) junto com o valor.
   DAILY_CAT_IDS.forEach(id => { try { pickerLabel(id, dailyIconHtml($(id).value)); } catch(e){} });
+  renderTopBonus(); // bak128: resumo do bônus no topo acompanha o valor.
+}
+// bak128: resumo do bônus do dia no topo — só foto do item, nome e %,
+// sem seta e sem botão (não é clicável). Atualizado junto com writeDaily().
+function renderTopBonus(){
+  const box = $("topBonus"); if(!box) return;
+  const chips = (daily || []).filter(([k]) => k).map(([k, pc]) => {
+    const nome = (DAILY_CAT_NAME && DAILY_CAT_NAME[k]) || k;
+    const ic = (DAILY_ICON && DAILY_ICON[k]) ? `<img src="${iconUrl(DAILY_ICON[k], 48)}" alt="" onerror="this.style.display='none'">` : "";
+    return `<span class="top-bonus-chip">${ic}<span>${nome}</span><b>+${Number(pc) || 10}%</b></span>`;
+  }).join("");
+  box.innerHTML = chips;
 }
 function loadDaily(){
   let s = null;
