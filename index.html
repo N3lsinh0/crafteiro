@@ -2137,7 +2137,6 @@
 
 <div id="reportModal" class="report-modal" hidden>
   <div class="report-card">
-    <button class="close-modal close-modal--cartoon" type="button" onclick="closeReportModal()" aria-label="Fechar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" stroke="#0d0a07" stroke-width="3" stroke-linecap="round"/></svg></button>
     <h1>Reportar falha</h1>
     <div class="field">
       <label for="reportDesc">O que aconteceu? Me conte</label>
@@ -2145,6 +2144,7 @@
       <div class="report-char-count"><span id="reportCharCount">0/1000</span></div>
     </div>
     <button id="reportSend" class="btn btn--primary btn-send-report" type="button" onclick="sendReportToDb()">Enviar</button>
+    <button class="btn-guest" type="button" onclick="closeReportModal()">Fechar</button>
     <p class="report-status" id="reportStatus" aria-live="polite"></p>
   </div>
 </div>
@@ -2566,7 +2566,7 @@ function renderLoginHistoryList(items, emptyMsg){
     return '<div class="report-item login-history-item">'
       + '<div class="report-item-head"><strong>' + escHtml(d.nome || d.email || "Visitante") + '</strong></div>'
       + '<div class="report-item-desc">' + escHtml(d.email || "(sem e-mail)") + '</div>'
-      + '<div class="report-item-meta">' + escHtml(reportDateLabel(d)) + (d.aba ? ' · Aba: ' + escHtml(d.aba) : '') + '</div>'
+      + '<div class="report-item-meta">' + escHtml(reportDateLabel(d)) + '</div>'
       + '</div>';
   }).join("");
 }
