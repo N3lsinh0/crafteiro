@@ -359,11 +359,12 @@
   .sale-city-box .rf-city-date { font-size: 0.72rem; min-height: 1rem; }
   .sale-city-box .rf-city-sub { font-size: 0.72rem; color: var(--mute); text-align: right; white-space: normal; line-height: 1.3; }
   .rf-city-qty { font-size: 0.65rem; color: var(--mute); text-align: right; }
-  /* Onde comprar: valor em cima maior, cidade embaixo quase metade do valor, Qtd centralizada, tempo embaixo à direita. */
-  .rf-city-box:not(.sale-city-box) .rf-city-val { order: 1; font-size: 1rem; margin-top: 0; min-width: 0; }
-  .rf-city-box:not(.sale-city-box) .rf-city-name { order: 2; font-size: 0.55rem; min-width: 0; }
-  .rf-city-box:not(.sale-city-box) .rf-city-qty { order: 3; text-align: center; }
-  .rf-city-box:not(.sale-city-box) .rf-city-date { order: 4; }
+  /* Onde comprar: cidade à esquerda e tempo à direita na linha de cima; valor e Qtd centralizados, tamanho do preço. */
+  .rf-city-box:not(.sale-city-box) { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name date" "val val" "qty qty"; }
+  .rf-city-box:not(.sale-city-box) .rf-city-name { grid-area: name; font-size: 1rem; text-align: left; min-width: 0; }
+  .rf-city-box:not(.sale-city-box) .rf-city-date { grid-area: date; font-size: 0.6rem; text-align: right; align-self: center; }
+  .rf-city-box:not(.sale-city-box) .rf-city-val { grid-area: val; font-size: 1rem; text-align: center; margin-top: 0; min-width: 0; }
+  .rf-city-box:not(.sale-city-box) .rf-city-qty { grid-area: qty; font-size: 1rem; text-align: center; }
   .sale-city-box .rf-city-qty { font-size: 0.72rem; }
   .rf-item-total { font-weight: 700; text-align: right; font-size: 0.85rem; border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 2px; }
   .rf-last-search { text-align: center; font-size: 0.7rem; color: var(--mute); margin: 4px 0 8px; }
