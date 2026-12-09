@@ -1081,10 +1081,7 @@
       <button id="reportTopBtn" class="top-icon-btn" type="button" title="Reportar falha" aria-label="Reportar falha" onclick="openReportModal()">
         <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z" fill="#e0a92e" stroke="#e0a92e"/><line x1="12" y1="10" x2="12" y2="14.5" stroke="#0d0a07" stroke-width="2.4"/><circle cx="12" cy="17.2" r="1.2" fill="#0d0a07" stroke="none"/></svg>
       </button>
-      <button type="button" class="top-icon-btn" id="toggleViewModeBtn" onclick="toggleViewMode()" title="Alternar modo PC / Mobile" aria-label="Alternar modo PC ou Mobile">
-        <span id="viewModeIcon"><svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg></span>
-      </button>
-      <button id="viewReportsBtn" class="top-icon-btn" type="button" title="Report" aria-label="Report" onclick="openReportsModal()">
+      <button id="viewReportsBtn" class="top-icon-btn" type="button" title="Report" aria-label="Report" onclick="openReportsModal()" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 4v14H8z" transform="translate(-1.5 0)"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
         <span id="reportBadge" class="report-badge" aria-hidden="true"></span>
       </button>
@@ -2281,6 +2278,7 @@ function updateUserUI(user){
     if(menuOut) menuOut.hidden = true;
     if(outBtn) outBtn.hidden = true;
   }
+  updateReportBtnVisibility();
   closeUserMenu();
 }
 // Tocar na foto: abre o pop só com o nome e "Sair".
@@ -2612,6 +2610,13 @@ function renderReportsList(items, emptyMsg){
       + (done ? '' : '<button class="btn-guest report-resolve-btn" type="button" onclick="markReportResolved(\'' + escHtml(d._id) + '\')">Marcar como resolvido</button>')
       + '</div>';
   }).join("");
+}
+// Botão "Report" (lista de reportes) só aparece para o dono do site
+// (OWNER_EMAIL). Para qualquer outro usuário, logado ou não, fica escondido.
+// O botão "Reportar falha" não é afetado: continua visível para todos.
+function updateReportBtnVisibility(){
+  const b = document.getElementById("viewReportsBtn"); if(!b) return;
+  b.hidden = (_googleUserEmail !== OWNER_EMAIL);
 }
 // ---- Selo de notificação de reportes novos (só para o dono) ----
 // Conta os reportes com status diferente de "resolvido" e mostra o número
@@ -12777,35 +12782,35 @@ window.switchCraftSubTab = function(sub) {
   else if(sub === 'foodcalc') switchMainTab('food');
 };
 
-function toggleViewMode() {
-  const isPC = document.body.classList.contains('pc-mode');
-  const newMode = isPC ? 'mobile' : 'pc';
-  setViewMode(newMode);
+// Modo de visualização automático por aparelho (sem troca manual):
+// celular abre na versão celular e PC abre na versão PC. A preferência
+// manual antiga salva no navegador ("crafteiro_view_mode") é ignorada e
+// apagada, então o aparelho sempre decide.
+function detectDeviceMode() {
+  var ua = "";
+  try { ua = navigator.userAgent || ""; } catch(e){}
+  var isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  var coarse = false;
+  try { coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches); } catch(e){}
+  return (isMobileUA || coarse) ? "mobile" : "pc";
 }
 
 function setViewMode(mode) {
-  // Ícones do botão: celular (modo mobile) e PC/monitor (modo PC), no mesmo
-  // traço dourado dos outros ícones do topo. O ícone mostra o modo atual.
-  const ICO_MOBILE = '<svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>';
-  const ICO_PC = '<svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><line x1="9" y1="20.5" x2="15" y2="20.5"/><line x1="12" y1="16.5" x2="12" y2="20.5"/></svg>';
-  if(mode === 'pc') {
-    document.body.classList.remove('mobile-mode');
-    document.body.classList.add('pc-mode');
-    if($('viewModeIcon')) $('viewModeIcon').innerHTML = ICO_PC;
-    if($('viewModeLabel')) $('viewModeLabel').textContent = 'PC';
+  if(mode === "pc") {
+    document.body.classList.remove("mobile-mode");
+    document.body.classList.add("pc-mode");
   } else {
-    document.body.classList.remove('pc-mode');
-    document.body.classList.add('mobile-mode');
-    if($('viewModeIcon')) $('viewModeIcon').innerHTML = ICO_MOBILE;
-    if($('viewModeLabel')) $('viewModeLabel').textContent = 'Mobile';
+    document.body.classList.remove("pc-mode");
+    document.body.classList.add("mobile-mode");
   }
-  try { localStorage.setItem('crafteiro_view_mode', mode); } catch(e){}
 }
 
 function initViewMode() {
-  let saved = 'mobile';
-  try { saved = localStorage.getItem('crafteiro_view_mode') || 'mobile'; } catch(e){}
-  setViewMode(saved);
+  try { localStorage.removeItem("crafteiro_view_mode"); } catch(e){}
+  setViewMode(detectDeviceMode());
+  try {
+    window.addEventListener("resize", function(){ setViewMode(detectDeviceMode()); });
+  } catch(e){}
 }
 
 function _deprecated_switchCraftSubTab(sub) {
