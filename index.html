@@ -893,8 +893,8 @@
   .auth-loading-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
   .auth-loading-card p{ color:var(--mute); font-size:0.85rem; margin:0 0 12px; }
   .auth-spinner{ width:28px; height:28px; margin:0 auto; border:3px solid var(--line); border-top-color:var(--brass); border-radius:50%; animation:auth-spin 0.9s linear infinite; }
-  /* Avatar do Nelsinho no carregamento (bak115): vira de lado e volta, com a imagem original. */
-  @keyframes auth-avatar-turn{ 0%,100%{ transform:perspective(300px) rotateY(0deg); } 50%{ transform:perspective(300px) rotateY(40deg); } }
+  /* Avatar do Nelsinho no carregamento (bak116): vira para a esquerda e para a direita, com a imagem original. */
+  @keyframes auth-avatar-turn{ 0%,100%{ transform:perspective(300px) rotateY(0deg); } 25%{ transform:perspective(300px) rotateY(40deg); } 50%{ transform:perspective(300px) rotateY(0deg); } 75%{ transform:perspective(300px) rotateY(-40deg); } }
   .auth-loading-avatar{ width:64px; height:64px; margin:0 auto; border-radius:50%; border:2px solid var(--brass); object-fit:cover; display:block; animation:auth-avatar-turn 2s ease-in-out infinite; }
   @keyframes auth-spin{ to{ transform:rotate(360deg); } }
   .login-gate-card{ background:linear-gradient(145deg,#2a2118,#1a140e); border:1px solid rgba(224,169,46,0.4); border-radius:var(--radius); padding:28px 20px; text-align:center; width:100%; max-width:340px; box-sizing:border-box; margin:auto; max-height:calc(100vh - 32px); overflow:auto; box-shadow:0 12px 40px rgba(0,0,0,0.6); }
