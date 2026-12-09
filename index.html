@@ -894,7 +894,8 @@
   .auth-loading-card p{ color:var(--mute); font-size:0.85rem; margin:0 0 12px; }
   .auth-spinner{ width:28px; height:28px; margin:0 auto; border:3px solid var(--line); border-top-color:var(--brass); border-radius:50%; animation:auth-spin 0.9s linear infinite; }
   /* Avatar do Nelsinho no carregamento do Buscar (bak113): no lugar da bolinha. */
-  .auth-loading-avatar{ width:64px; height:64px; margin:0 auto; border-radius:50%; border:2px solid var(--brass); object-fit:cover; display:block; }
+  @keyframes auth-avatar-tilt{ 0%,100%{ transform:rotate(-4deg); } 50%{ transform:rotate(4deg); } }
+  .auth-loading-avatar{ width:64px; height:64px; margin:0 auto; border-radius:50%; border:2px solid var(--brass); object-fit:cover; display:block; transform-origin:50% 100%; animation:auth-avatar-tilt 1.6s ease-in-out infinite; }
   @keyframes auth-spin{ to{ transform:rotate(360deg); } }
   .login-gate-card{ background:linear-gradient(145deg,#2a2118,#1a140e); border:1px solid rgba(224,169,46,0.4); border-radius:var(--radius); padding:28px 20px; text-align:center; width:100%; max-width:340px; box-sizing:border-box; margin:auto; max-height:calc(100vh - 32px); overflow:auto; box-shadow:0 12px 40px rgba(0,0,0,0.6); }
   .login-gate-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
@@ -972,7 +973,7 @@
   <div class="auth-loading-card">
     <h1>O Crafteiro</h1>
     <p>Carregando&hellip;</p>
-    <div class="auth-spinner"></div>
+    <img class="auth-loading-avatar" src="/avatar-loading.webp" alt="N3lsinh0">
   </div>
 </div>
 <!-- Tela de login em tela cheia: bloqueia o site até entrar com o Google OU
