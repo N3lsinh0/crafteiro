@@ -968,6 +968,10 @@
   .report-item-desc{ font-size:0.85rem; margin:4px 0; white-space:pre-wrap; word-break:break-word; }
   .report-item-meta{ font-size:0.7rem; color:var(--mute); }
   .report-resolve-btn{ margin-top:6px; }
+  /* Selo de notificação no botão Report: mostra quantos reportes novos (não resolvidos) há. Só o dono vê. */
+  #viewReportsBtn{ position:relative; }
+  .report-badge{ position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e33; color:#fff; font-size:0.65rem; font-weight:700; line-height:16px; text-align:center; box-sizing:border-box; display:none; }
+  .report-badge.show{ display:block; }
 </style>
 </head>
 <body class="auth-locked">
@@ -1076,6 +1080,7 @@
       </button>
       <button id="viewReportsBtn" class="top-icon-btn" type="button" title="Report" aria-label="Report" onclick="openReportsModal()">
         <svg viewBox="0 0 24 24" fill="none" stroke="#e0a92e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l4 4v14H8z" transform="translate(-1.5 0)"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+        <span id="reportBadge" class="report-badge" aria-hidden="true"></span>
       </button>
       <!-- Página do Histórico de pesquisas: ícone de relógio, só ícone, sem texto. -->
       <button id="searchHistoryBtn" class="top-icon-btn" type="button" title="Histórico de pesquisas" aria-label="Histórico de pesquisas" onclick="openSearchHistoryPage()">
@@ -2422,6 +2427,7 @@ function loadFirebaseAuth(){
     let _authFirst = true;
     _firebaseAuth.onAuthStateChanged(u => {
       updateUserUI(u);
+      checkReportNotifications();
       if(_authFirst){
         _authFirst = false;
         _authChecked = true;
@@ -2601,6 +2607,27 @@ function renderReportsList(items, emptyMsg){
       + '</div>';
   }).join("");
 }
+// ---- Selo de notificação de reportes novos (só para o dono) ----
+// Conta os reportes com status diferente de "resolvido" e mostra o número
+// no botão Report. Só o dono (OWNER_EMAIL) vê, porque só ele lê a coleção.
+function updateReportBadge(count){
+  const b = document.getElementById("reportBadge"); if(!b) return;
+  const n = Number(count) || 0;
+  if(n > 0){ b.textContent = n > 99 ? "99+" : String(n); b.classList.add("show"); }
+  else { b.textContent = ""; b.classList.remove("show"); }
+}
+async function checkReportNotifications(){
+  if(_googleUserEmail !== OWNER_EMAIL){ updateReportBadge(0); return; }
+  if(!firebaseConfigured()) return;
+  try{
+    const db = await loadFirebaseDb();
+    if(!db) return;
+    const snap = await db.collection("reportes").limit(50).get();
+    let n = 0;
+    snap.forEach(doc => { const d = doc.data() || {}; if(d.status !== "resolvido") n++; });
+    updateReportBadge(n);
+  }catch(e){ /* sem selo se o banco falhar */ }
+}
 async function openReportsModal(){
   $("reportsModal").hidden = false;
   showReportsList();
@@ -2616,6 +2643,7 @@ async function openReportsModal(){
     const items = [];
     snap.forEach(doc => { const d = doc.data() || {}; d._id = doc.id; items.push(d); });
     renderReportsList(items, items.length ? "" : "Nenhum reporte salvo ainda.");
+    updateReportBadge(items.filter(d => d.status !== "resolvido").length);
   }catch(e){
     // orderBy pode falhar se algum documento não tiver createdAt; tenta sem ordenar.
     try{
@@ -2625,6 +2653,7 @@ async function openReportsModal(){
       snap.forEach(doc => { const d = doc.data() || {}; d._id = doc.id; items.push(d); });
       items.sort((a, b) => String(b.dataHora || "").localeCompare(String(a.dataHora || "")));
       renderReportsList(items, items.length ? "" : "Nenhum reporte salvo ainda.");
+      updateReportBadge(items.filter(d => d.status !== "resolvido").length);
     }catch(e2){ renderReportsList(null, "Não consegui carregar os reportes."); }
   }
 }
