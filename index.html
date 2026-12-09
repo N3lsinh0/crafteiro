@@ -583,8 +583,8 @@
   .station-card img { width: 26px; height: 26px; object-fit: contain; }
   .station-card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .station-card.selected { border-color: var(--brass); }
-  .city-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .city-cards .station-card { font-size: 0.62rem; line-height: 1.15; }
+  .city-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .city-cards .station-card { flex: 0 0 calc(25% - 4.5px); font-size: 0.62rem; line-height: 1.15; justify-content: center; }
   .city-cards .station-card span { white-space: normal; }
   .mode-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
   .mode-box { border: 2px solid #0d0a07; border-radius: 12px; background: var(--panel-glass); box-shadow: 0 3px 0 rgba(0,0,0,0.45); padding: 6px 8px; cursor: pointer; text-align: center; }
