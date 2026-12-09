@@ -64,22 +64,10 @@
   input:focus,select:focus{outline:none;border-color:var(--brass)}
   input:disabled,select:disabled{opacity:.5;cursor:not-allowed}
   
-  .bonus-row { display: flex; gap: 6px; align-items: flex-end; margin-bottom: 6px; }
-  .bonus-row .field-cat { flex: 3; margin-bottom: 0; }
-  .bonus-row .field-val { flex: 1; margin-bottom: 0; min-width: 80px; }
-
-  .daily-compact{padding:8px}
-  .daily-row{display:flex;gap:6px;margin-bottom:6px}
-  .daily-row:last-child{margin-bottom:0}
-  .daily-row select{height:34px;padding:0 8px;font-size:0.8rem}
-  .daily-row select:first-child{flex:3;min-width:0}
-  .daily-row .food-picker{flex:3;min-width:0}
-  .daily-row select:last-child{flex:1;min-width:76px}
 
   .food-picker{position:relative;width:100%}
   .food-picker-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--input-h);padding:4px 10px;background:#171208;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:0.9rem;cursor:pointer;text-align:left}
   .food-picker-btn:disabled{opacity:.85;cursor:not-allowed}
-  .bonus-row select:disabled,.bonus-row .food-picker-btn:disabled{opacity:.9}
   .food-picker-btn:focus,.food-picker-btn:hover{border-color:var(--brass);outline:none}
   .food-picker-btn img{width:32px;height:32px;object-fit:contain;flex-shrink:0}
   .food-picker-btn .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1265,17 +1253,6 @@
 
         </div>
 
-        <section class="panel daily-compact" id="dailyPanel">
-          <div class="daily-row">
-            <div class="food-picker" id="d1cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="d1c" hidden></select></div>
-            <select id="d1p" aria-label="Bônus 1"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-          <div class="daily-row">
-            <div class="food-picker" id="d2cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="d2c" hidden></select></div>
-            <select id="d2p" aria-label="Bônus 2"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-        </section>
-
         <div id="missingPanel" class="missing-inline-box" hidden>
           <b>Itens sem preço:</b> <span id="missingItemsContainer"></span>
         </div>
@@ -1520,17 +1497,6 @@
           </div>
         </div>
 
-        <section class="panel daily-compact" id="dailyPanelRefine">
-          <div class="daily-row">
-            <div class="food-picker" id="r1cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="r1c" hidden></select></div>
-            <select id="r1p" aria-label="Bônus 1"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-          <div class="daily-row">
-            <div class="food-picker" id="r2cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="r2c" hidden></select></div>
-            <select id="r2p" aria-label="Bônus 2"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-        </section>
-
         <section class="panel">
           <div class="field"><label>Categoria / Material</label><select id="rfResCat" hidden></select><div class="station-cards" id="rfResCatCards"></div></div>
           <div class="rf-grid-2">
@@ -1670,17 +1636,6 @@
             </div>
           </div>
         </div>
-
-        <section class="panel daily-compact" id="dailyPanelFood">
-          <div class="daily-row">
-            <div class="food-picker" id="f1cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="f1c" hidden></select></div>
-            <select id="f1p" aria-label="Bônus 1"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-          <div class="daily-row">
-            <div class="food-picker" id="f2cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="f2c" hidden></select></div>
-            <select id="f2p" aria-label="Bônus 2"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-        </section>
 
         <section class="panel">
           <div class="rf-grid-2">
@@ -1983,17 +1938,6 @@
             </div>
           </div>
         </div>
-
-        <section class="panel daily-compact" id="dailyPanelAlch">
-          <div class="daily-row">
-            <div class="food-picker" id="a1cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="a1c" hidden></select></div>
-            <select id="a1p" aria-label="Bônus 1"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-          <div class="daily-row">
-            <div class="food-picker" id="a2cPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="a2c" hidden></select></div>
-            <select id="a2p" aria-label="Bônus 2"><option value="10">+10%</option><option value="20">+20%</option></select>
-          </div>
-        </section>
 
         <section class="panel">
           <div class="field">
@@ -11703,22 +11647,10 @@ const craftBonus = catKey => cityNow().craft.includes(catKey) ? 0.15 : 0;
 const rateC = () => rrr(0.18 + craftBonus(DAILYMAP[$("cat").value]) + dailyAdd(DAILYMAP[$("cat").value]) + (isFocoActiveCraft ? 0.59 : 0));
 const rateR = resKey => rrr(0.18 + ((cityNow().refine === resKey || RATE_BONUS[resKey]) ? 0.40 : 0) + dailyAdd(REFMAP[resKey]) + (isFocoActiveRefine ? 0.59 : 0));
 
-const DAILY_PANELS = [["d1c","d1p","d2c","d2p"],["r1c","r1p","r2c","r2p"],["f1c","f1p","f2c","f2p"],["a1c","a1p","a2c","a2p"]];
-function readDaily(panelIdx = 0){
-  const ids = DAILY_PANELS[panelIdx];
-  daily = [[ids[0], ids[1]], [ids[2], ids[3]]].map(([c, p]) => [$(c).value, Number($(p).value) || 10]);
-}
+// bak129: sem os seletores antigos nas abas — o bônus agora só aparece nos
+// chips do topo; o cálculo lê o array `daily` (localStorage/daily-bonus.json).
 function writeDaily(){
-  DAILY_PANELS.forEach(ids => {
-    [[ids[0], ids[1]], [ids[2], ids[3]]].forEach(([c, p], n) => {
-      const [k, pc] = daily[n] || ["", 10];
-      $(c).value = k;
-      $(p).value = String(pc);
-    });
-  });
-  // bak77: atualiza a caixa fechada do seletor (imagem + nome) junto com o valor.
-  DAILY_CAT_IDS.forEach(id => { try { pickerLabel(id, dailyIconHtml($(id).value)); } catch(e){} });
-  renderTopBonus(); // bak128: resumo do bônus no topo acompanha o valor.
+  renderTopBonus();
 }
 // bak128: resumo do bônus do dia no topo — só foto do item, nome e %,
 // sem seta e sem botão (não é clicável). Atualizado junto com writeDaily().
@@ -11739,45 +11671,16 @@ function loadDaily(){
   writeDaily();
   if(s && s.day === bonusDay() && s.auto) setDailyBonusLocked(true); // bak79: bônus automático de hoje já travado de ontem/abertura anterior.
 }
-function onDaily(e){
-  if(dailyBonusLocked){ writeDaily(); return; } // bak79: travado — não deixa o usuário mudar o bônus automático.
-  const idx = DAILY_PANELS.findIndex(ids => ids.includes(e.target.id));
-  readDaily(idx < 0 ? 0 : idx);
-  writeDaily();
-  try { localStorage.setItem("albionDaily", JSON.stringify({ day: bonusDay(), list: daily })); } catch(e){}
-  renderDetail();
-  rfRenderDetail();
-  foodRenderDetail();
-  if(typeof alchRender === "function") alchRender();
-}
-// bak77: Bônus do dia com imagens, agrupado por grupo de criação (igual ao
-// catálogo da Criação de animais): caixa fechada com imagem + nome, lista
-// separada por grupos, cada item com sua imagem oficial.
-const DAILY_GROUPS = [
-  ["Armas", ["sword","axe","mace","hammer","glove","bow","crossbow","dagger","spear","quarterstaff","nature","shapeshifter","fire","holy","arcane","frost","cursed","offhand"]],
-  ["Armaduras", ["clothArmor","clothHelmet","clothShoes","leatherArmor","leatherHelmet","leatherShoes","plateArmor","plateHelmet","plateShoes"]],
-  ["Ferramentas e acessórios", ["tools","gatheringGear","bags","capes","furniture"]],
-  ["Refino e produção", ["refCloth","refLeather","refMetal","refPlanks","refStone","cooking","potion"]]
-];
+// bak129: DAILY_ICON/DAILY_CAT_NAME alimentam os chips do bônus no topo
+// (renderTopBonus); os seletores antigos das abas foram removidos.
 const DAILY_ICON = { sword:"T4_MAIN_SWORD", axe:"T4_MAIN_AXE", mace:"T4_MAIN_MACE", hammer:"T4_MAIN_HAMMER", glove:"T4_2H_KNUCKLES_SET1", bow:"T4_2H_BOW", crossbow:"T4_2H_CROSSBOW", dagger:"T4_MAIN_DAGGER", spear:"T4_MAIN_SPEAR", quarterstaff:"T4_2H_QUARTERSTAFF", nature:"T4_MAIN_NATURESTAFF", shapeshifter:"T4_2H_SHAPESHIFTER_SET1", fire:"T4_MAIN_FIRESTAFF", holy:"T4_MAIN_HOLYSTAFF", arcane:"T4_MAIN_ARCANESTAFF", frost:"T4_MAIN_FROSTSTAFF", cursed:"T4_MAIN_CURSEDSTAFF", offhand:"T4_OFF_TORCH", clothArmor:"T4_ARMOR_CLOTH_SET1", clothHelmet:"T4_HEAD_CLOTH_SET1", clothShoes:"T4_SHOES_CLOTH_SET1", leatherArmor:"T4_ARMOR_LEATHER_SET1", leatherHelmet:"T4_HEAD_LEATHER_SET1", leatherShoes:"T4_SHOES_LEATHER_SET1", plateArmor:"T4_ARMOR_PLATE_SET1", plateHelmet:"T4_HEAD_PLATE_SET1", plateShoes:"T4_SHOES_PLATE_SET1", tools:"T4_2H_TOOL_PICK", gatheringGear:"T4_HEAD_GATHERER_ORE", bags:"T4_BAG", capes:"T4_CAPE", furniture:"T4_FURNITUREITEM_BED", refCloth:"T4_CLOTH", refLeather:"T4_LEATHER", refMetal:"T4_METALBAR", refPlanks:"T4_PLANKS", refStone:"T4_STONEBLOCK", cooking:"T3_MEAL_OMELETTE", potion:"T4_POTION_HEAL" };
 const DAILY_CAT_NAME = Object.fromEntries(DAILY_CATS);
-const dailyIconHtml = k => k && DAILY_ICON[k] ? `<img src="${iconUrl(DAILY_ICON[k], 48)}" alt="" style="width:32px;height:32px;object-fit:contain;" onerror="imgFallback(this,1)">` : "";
-const DAILY_CAT_IDS = ["d1c", "d2c", "r1c", "r2c", "f1c", "f2c", "a1c", "a2c"];
-DAILY_CAT_IDS.forEach(id => {
-  $(id).innerHTML = `<option value="">⭐ Bônus do dia: nenhum</option>` + DAILY_GROUPS.map(([g, keys]) => `<optgroup label="${g}">` + keys.map(k => `<option value="${k}">${DAILY_CAT_NAME[k]}</option>`).join("") + `</optgroup>`).join("");
-  pickerRefresh(id, v => dailyIconHtml(v) || '<span class="food-picker-noimg"></span>');
-  pickerInit(id);
-  pickerLabel(id, dailyIconHtml($(id).value));
-});
 
-// bak79: trava/destrava os 8 seletores de bônus do dia (categoria + %).
-// Travado = botão da caixa fechada e o seletor de % ficam desabilitados,
-// então o usuário não consegue abrir a lista nem trocar a %.
-const DAILY_PCT_IDS = ["d1p", "d2p", "r1p", "r2p", "f1p", "f2p", "a1p", "a2p"];
+// bak79/bak129: trava o bônus automático — sem seletores nas abas, o
+// travamento é só a flag; o bônus automático (daily-bonus.json) sempre
+// vence e não há edição manual.
 function setDailyBonusLocked(on){
   dailyBonusLocked = !!on;
-  DAILY_CAT_IDS.forEach(id => { const w = $(id + "Picker"); const b = w && w.querySelector(".food-picker-btn"); if(b) b.disabled = !!on; });
-  DAILY_PCT_IDS.forEach(id => { const s = $(id); if(s) s.disabled = !!on; });
 }
 
 // bak78: Bônus do dia automático (categoria + %): o site busca o bônus de
@@ -12722,7 +12625,6 @@ $("stationRatesGrid").addEventListener("input", e => {
 });
 ["pItem","rateC"].forEach(id => $(id).addEventListener("input", update));
 $("saleMode").addEventListener("input", () => applySalePrice(CITY_PRICES_CACHE[craftSaleCity]));
-DAILY_PANELS.flat().forEach(id => $(id).addEventListener("input", onDaily));
 
 $("premium").addEventListener("click", () => {
   const active = $("premium").getAttribute("aria-pressed") !== "true";
