@@ -595,6 +595,12 @@
   /* Craft: Categoria centralizada e caixa mais curta (bak131). */
   #catField > label { text-align: center; }
   #catField .food-picker { align-self: center; width: 100%; max-width: 340px; }
+  /* Craft: caixa do Item mais fina e nome do item centralizado (bak132).
+     Mesmo padrão da caixa de categoria; escopo só #itemPicker para não
+     tocar no seletor de ferramenta (#toolItemPicker) dentro de #itemField. */
+  #itemField > label { text-align: center; }
+  #itemPicker { align-self: center; width: 100%; max-width: 340px; }
+  #itemPicker .food-picker-btn .lbl { text-align: center; }
   /* Craft: caixa da Quantidade produzida menor, até 999999 (bak131). */
   #count { width: 120px; align-self: center; }
   .city-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -1303,7 +1309,7 @@
         <section class="panel">
           <div class="row">
             <div class="field" style="text-align:center"><label for="count">Quantidade produzida</label><input id="count" type="number" min="1" max="999999" value="60" style="text-align:center"></div>
-            <div class="field"><label>Estação</label><select id="station" hidden></select><div class="station-cards" id="stationCards"></div></div>
+            <div class="field"><label>Estações</label><select id="station" hidden></select><div class="station-cards" id="stationCards"></div></div>
             <div class="field" id="catField"><label>Categoria</label><div class="food-picker" id="catPicker"><button type="button" class="food-picker-btn"><span class="pk-icon" style="display:inline-flex;align-items:center;flex-shrink:0"></span><span class="lbl"></span><span style="font-size:0.65rem;color:var(--mute)">▼</span></button><div class="food-picker-list" hidden></div><select id="cat" hidden></select></div></div>
             
             <div class="field" id="itemField">
