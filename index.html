@@ -361,7 +361,7 @@
   .rf-city-qty { font-size: 0.65rem; color: var(--mute); text-align: right; }
   /* Onde comprar: cidade à esquerda e tempo à direita na linha de cima; valor e Qtd centralizados, tamanho do preço. */
   .rf-city-box:not(.sale-city-box) { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name date" "val val" "qty qty"; }
-  .rf-city-box:not(.sale-city-box) .rf-city-name { grid-area: name; font-size: 1rem; text-align: left; min-width: 0; }
+  .rf-city-box:not(.sale-city-box) .rf-city-name { grid-area: name; font-size: 1rem; text-align: left; min-width: 0; white-space: normal; line-height: 1.15; }
   .rf-city-box:not(.sale-city-box) .rf-city-date { grid-area: date; font-size: 0.6rem; text-align: right; align-self: center; }
   .rf-city-box:not(.sale-city-box) .rf-city-val { grid-area: val; font-size: 1rem; text-align: center; margin-top: 0; min-width: 0; }
   .rf-city-box:not(.sale-city-box) .rf-city-qty { grid-area: qty; font-size: 1rem; text-align: center; }
