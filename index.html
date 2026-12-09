@@ -984,6 +984,14 @@
   .login-history-item .report-item-head{ font-size:1rem; }
   .login-history-item .report-item-desc{ font-size:0.9rem; }
   .login-history-item .report-item-meta{ font-size:0.8rem; }
+  /* Detalhe de um reporte: tela grande igual à do Report, com o texto
+     completo rolando dentro — sem cortar. */
+  #reportDetailModal .report-card{ max-width:720px; max-height:92vh; display:flex; flex-direction:column; }
+  .report-detail-text{ flex:1 1 auto; min-height:120px; overflow:auto; white-space:pre-wrap; word-break:break-word; font-size:0.95rem; line-height:1.5; background:#171208; border:1px solid var(--line); border-radius:8px; padding:12px; text-align:left; margin-bottom:10px; }
+  /* Item da lista de reportes é tocável: abre o texto completo. */
+  .report-item-clickable{ cursor:pointer; }
+  /* Contador de caracteres do campo de reporte. */
+  .report-char-count{ text-align:right; font-size:0.75rem; color:var(--mute); margin-top:4px; }
   /* Selo de notificação no botão Report: mostra quantos reportes novos (não resolvidos) há. Só o dono vê. */
   #viewReportsBtn{ position:relative; }
   .report-badge{ position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e33; color:#fff; font-size:0.65rem; font-weight:700; line-height:16px; text-align:center; box-sizing:border-box; display:none; }
@@ -2133,7 +2141,8 @@
     <h1>Reportar falha</h1>
     <div class="field">
       <label for="reportDesc">O que aconteceu? Me conte</label>
-      <textarea id="reportDesc" rows="10" oninput="saveReportDraft()" placeholder="Ex.: o pre&ccedil;o da barra T6 n&atilde;o apareceu..."></textarea>
+      <textarea id="reportDesc" rows="10" maxlength="1000" oninput="onReportDescInput()" placeholder="Ex.: o pre&ccedil;o da barra T6 n&atilde;o apareceu..."></textarea>
+      <div class="report-char-count"><span id="reportCharCount">0/1000</span></div>
     </div>
     <button id="reportSend" class="btn btn--primary btn-send-report" type="button" onclick="sendReportToDb()">Enviar</button>
     <p class="report-status" id="reportStatus" aria-live="polite"></p>
@@ -2146,7 +2155,6 @@
      foi configurado. -->
 <div id="reportsModal" class="report-modal" hidden>
   <div class="report-card">
-    <button class="close-modal" type="button" onclick="closeReportsModal()" aria-label="Fechar">&times;</button>
     <h1>Report</h1>
     <p>Falhas reportadas no site, salvas no banco de dados.</p>
     <div style="display:flex;gap:8px;margin-bottom:10px;">
@@ -2156,6 +2164,17 @@
     <div id="reportsList" class="reports-list"></div>
     <div id="loginHistoryList" class="reports-list" hidden></div>
     <button class="btn-guest" type="button" onclick="closeReportsModal()">Fechar</button>
+  </div>
+</div>
+
+<!-- Detalhe de um reporte: tela grande com o texto completo, sem cortar.
+     Abre ao tocar num reporte da lista. Fecha só pelo botão Fechar embaixo. -->
+<div id="reportDetailModal" class="report-modal" hidden>
+  <div class="report-card">
+    <h1 id="reportDetailTitle">Reporte</h1>
+    <p id="reportDetailMeta"></p>
+    <div id="reportDetailText" class="report-detail-text"></div>
+    <button class="btn-guest" type="button" onclick="closeReportDetail()">Fechar</button>
   </div>
 </div>
 
@@ -2217,11 +2236,28 @@ function loadReportDraft(){
 function clearReportDraft(){
   try{ localStorage.removeItem(REPORT_DRAFT_KEY); }catch(e){}
 }
+// Limite do campo de reporte: 1000 caracteres, valendo para digitar e colar.
+// O contador "n/1000" fica visível abaixo do campo e atualiza ao digitar.
+const REPORT_MAX_LEN = 1000;
+function updateReportCharCount(){
+  const d = $("reportDesc"), c = $("reportCharCount");
+  if(!c) return;
+  const n = d ? d.value.length : 0;
+  c.textContent = n + "/" + REPORT_MAX_LEN;
+}
+function onReportDescInput(){
+  const d = $("reportDesc");
+  if(d && d.value.length > REPORT_MAX_LEN) d.value = d.value.slice(0, REPORT_MAX_LEN);
+  saveReportDraft();
+  updateReportCharCount();
+}
 function openReportModal(){
   const st = $("reportStatus"); if(st) st.textContent = "";
   // Restaura o rascunho digitado antes, se a pessoa fechou sem enviar.
   const d = $("reportDesc");
   if(d && !d.value) d.value = loadReportDraft();
+  if(d && d.value.length > REPORT_MAX_LEN) d.value = d.value.slice(0, REPORT_MAX_LEN);
+  updateReportCharCount();
   $("reportModal").hidden = false;
 }
 function closeReportModal(){ $("reportModal").hidden = true; }
@@ -2249,6 +2285,7 @@ async function sendReportToDb(){
     if(st) st.textContent = "Reporte enviado! Obrigado por avisar.";
     clearReportDraft();
     if($("reportDesc")) $("reportDesc").value = "";
+    updateReportCharCount();
     setTimeout(closeReportModal, 1200);
   } else if(r.reason === "not-configured"){
     if(st) st.textContent = "Não consegui enviar: o banco de dados ainda não está configurado. Tente de novo mais tarde.";
@@ -2607,20 +2644,35 @@ function reportDateLabel(d){
   if(!raw) return "";
   try{ return new Date(raw).toLocaleString("pt-BR"); }catch(e){ return String(raw); }
 }
+// Cache da lista atual de reportes, para abrir o texto completo ao tocar
+// num item sem precisar buscar o banco de novo.
+let _reportsCache = [];
 function renderReportsList(items, emptyMsg){
   const box = $("reportsList"); if(!box) return;
+  _reportsCache = items || [];
   if(emptyMsg){ box.innerHTML = '<p class="reports-empty">' + escHtml(emptyMsg) + '</p>'; return; }
   box.innerHTML = items.map(d => {
     const done = d.status === "resolvido";
-    return '<div class="report-item' + (done ? ' report-item-done' : '') + '">'
+    return '<div class="report-item report-item-clickable' + (done ? ' report-item-done' : '') + '" onclick="openReportDetail(\'' + escHtml(d._id) + '\')" title="Toque para ver o texto completo">'
       + '<div class="report-item-head"><strong>' + escHtml(d.aba || d.tab || "Craft") + '</strong>'
       + '<span class="report-item-status">' + (done ? "Resolvido" : "Novo") + '</span></div>'
       + '<div class="report-item-desc">' + escHtml(d.descricao || "(sem descrição)") + '</div>'
       + '<div class="report-item-meta">' + escHtml(d.email || "(sem e-mail)") + ' · ' + escHtml(reportDateLabel(d)) + '</div>'
-      + (done ? '' : '<button class="btn-guest report-resolve-btn" type="button" onclick="markReportResolved(\'' + escHtml(d._id) + '\')">Marcar como resolvido</button>')
+      + (done ? '' : '<button class="btn-guest report-resolve-btn" type="button" onclick="event.stopPropagation();markReportResolved(\'' + escHtml(d._id) + '\')">Marcar como resolvido</button>')
       + '</div>';
   }).join("");
 }
+// Detalhe de um reporte: tela grande com o texto completo, sem cortar.
+// Fecha só pelo botão Fechar embaixo (não tem X no canto).
+function openReportDetail(id){
+  const d = (_reportsCache || []).find(x => String(x._id) === String(id));
+  if(!d) return;
+  const t = $("reportDetailTitle"); if(t) t.textContent = "Reporte · " + (d.aba || d.tab || "Craft");
+  const m = $("reportDetailMeta"); if(m) m.textContent = (d.email || "(sem e-mail)") + " · " + reportDateLabel(d) + (d.status === "resolvido" ? " · Resolvido" : " · Novo");
+  const tx = $("reportDetailText"); if(tx) tx.textContent = d.descricao || "(sem descrição)";
+  const mo = $("reportDetailModal"); if(mo) mo.hidden = false;
+}
+function closeReportDetail(){ const mo = $("reportDetailModal"); if(mo) mo.hidden = true; }
 // Botão "Report" (lista de reportes) e a aba "Histórico de login" só
 // aparecem para o dono do site (OWNER_EMAIL). Para qualquer outro usuário,
 // logado ou não, ficam escondidos. O botão "Reportar falha" não é
