@@ -588,9 +588,9 @@
   .stock-inline { display: flex; gap: 4px; align-items: center; flex: none; }
   .stock-inline > span { font-size: 0.65rem; color: var(--mute); white-space: nowrap; }
   .stock-inline input { width: 58px; padding: 4px 6px; text-align: center; }
-  /* Estoque abaixo do nome do recurso (não atrapalha o nome). */
-  .item-card-row:has(.stock-inline) { flex-wrap: wrap; }
-  .item-card-row:has(.stock-inline) > span:first-child { flex-basis: 100%; }
+  /* Estoque ao lado do nome do recurso: nome à esquerda, Estoque à direita, na mesma linha. */
+  .item-card-row:has(.stock-inline) { flex-wrap: nowrap; }
+  .item-card-row:has(.stock-inline) > span:first-child { flex-basis: auto; }
   .item-card-row:has(.stock-inline) .stock-inline { margin-left: auto; }
   /* Estações em cartões, todos na mesma linha: ícone + nome curto. */
   .station-cards { display: flex; gap: 6px; }
@@ -12215,8 +12215,8 @@ function renderDetail(){
         <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="color:var(--mute)">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span>
-        <span style="display:flex;align-items:center;gap:6px;"><span style="color:var(--text)">Total: <b id="td${i}">0</b></span>${bonusChip}</span>
+        <span style="display:flex;align-items:center;gap:6px;color:var(--mute)">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}${bonusChip}</span>
+        <span style="color:var(--text);flex-shrink:0">Total: <b id="td${i}">0</b></span>
       </div>
       ${cityGrid}
       <div class="inputs-grid">
@@ -13155,8 +13155,8 @@ function rfRenderDetail(){
         <span><img class="item-icon" src="${iconUrl(l.id, 64)}" alt="" onerror="imgFallback(this)"><span>${l.label}</span></span>
         <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); rfRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); rfRenderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
       </div>
-      <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);">
-        <span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="display:flex;align-items:center;gap:6px;"><span style="color:var(--text);font-size:0.75rem">Total: <b id="rfTd${i}">${money(buy * unitPrice)}</b></span><span class="pct-badge">${l.badge}</span></span>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.7rem; color:var(--mute);">
+        <span style="display:flex;align-items:center;gap:6px;font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}<span class="pct-badge">${l.badge}</span></span><span style="color:var(--text);font-size:0.75rem;flex-shrink:0">Total: <b id="rfTd${i}">${money(buy * unitPrice)}</b></span>
       </div>
       <div style="font-size:0.7rem; color:var(--mute);">${curCity}:</div>
       <div class="rf-city-grid">
@@ -13850,7 +13850,7 @@ function foodRenderDetail() {
     const curPrices = prices[curCity] || {};
     const modeBoxes = l.make ? "" : modeBoxesHtml(l.key, (curPrices.b || {}).price || 0, (curPrices.o || {}).price || 0, "foodRenderDetail()");
     const stockBox = l.make ? "" : `<span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.key) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.key) ? "" : "disabled"} onchange="setStock('${l.key}', this.value); foodRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.key)}" onclick="toggleStock('${l.key}'); foodRenderDetail()">${stockActive(l.key) ? "✓" : "✗"}</button></span>`;
-    const compraRow = l.make ? "" : `<div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute);"><span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem">Total: <span id="foodTd${i}">${money(buyQty * unitPrice)}</span></span></div>`;
+    const compraRow = l.make ? "" : `<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.7rem; color:var(--mute);"><span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem;flex-shrink:0">Total: <span id="foodTd${i}">${money(buyQty * unitPrice)}</span></span></div>`;
     const head = `<div class="item-card-row">
         <span>${icon}<span>${l.nome}${manual}</span></span>
         ${stockBox}
@@ -14674,7 +14674,7 @@ function alchRender() {
     const modeBoxes = modeBoxesHtml(l.id, (curQ.b || {}).price || 0, (curQ.o || {}).price || 0, "", "alchSetMode");
     return `<div class="row-data">
       <div class="item-card-row"><span><img src="${iconUrl(l.id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;" onerror="imgFallback(this)"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l.nome}${l.extract ? " (encanto)" : ""}</span></span><span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); alchRender()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); alchRender()">${stockActive(l.id) ? "✓" : "✗"}</button></span></div>
-      <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute)"><span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem">Total: <b>${money(total)}</b></span></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.7rem; color:var(--mute)"><span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem;flex-shrink:0">Total: <b>${money(total)}</b></span></div>
       <div style="font-size:0.7rem; color:var(--mute);">${curCity}:</div>
       <div class="rf-city-grid">
         ${cities.map(c => {
