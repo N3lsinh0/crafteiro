@@ -821,9 +821,9 @@
   /* Lista de TODOS os itens sendo buscados (bak65): sem cortar — item
      principal + todos os recursos, um por linha, com rolagem só se a
      lista for maior que a tela do celular. */
-  #fetchOverlayItems{ list-style:none; margin:12px auto 0; padding:0; width:100%; max-width:320px; max-height:52vh; overflow:auto; text-align:left; font-size:0.85rem; line-height:1.55; color:var(--text); }
-  #fetchOverlayItems li{ padding:1px 0 1px 16px; position:relative; }
-  #fetchOverlayItems li::before{ content:"\2022"; position:absolute; left:4px; color:var(--brass); }
+  #fetchOverlayItems{ list-style:none; margin:12px auto 0; padding:0; width:100%; max-width:320px; max-height:52vh; overflow:auto; text-align:center; font-size:0.85rem; line-height:1.55; color:var(--text); }
+  #fetchOverlayItems li{ padding:1px 0; }
+  #fetchOverlayItems li::before{ content:"\2022"; margin-right:5px; color:var(--brass); }
 
   /* ---- Área do usuário (topo, perto do menu) + Reportar falha ---- */
   /* O botão "Reportar falha" não é mais flutuante no canto inferior: ele
