@@ -618,10 +618,13 @@
   .item-card-row:has(.stock-inline) > span:first-child { flex-basis: auto; }
   .item-card-row:has(.stock-inline) .stock-inline { margin-left: auto; }
   /* Craft (bak163): nome do recurso com 12px, sem quebrar a linha — imagem, nome e chip "Cidade bônus" sempre na mesma linha; o nome só abrevia (...) em último caso. */
-  /* Craft (bak169): nome grudado na imagem (0px) e chip "Cidade bônus" a 2px do nome (margem 2px, gap 0). */
-  .craft-res-name > span:first-child { gap: 0; flex-wrap: nowrap; }
+  /* Craft (bak170): nome à esquerda, grudado na imagem — o container é filho
+     único da linha e casava com `.item-card-row>span:last-child{text-align:right}`,
+     empurrando o texto p/ a direita; o nome não cresce mais (flex 0 1 auto) e
+     tem text-align:left explícito; -2px compensa a borda transparente da imagem. */
+  .craft-res-name > span:first-child { gap: 0; flex-wrap: nowrap; justify-content: flex-start; text-align: left; }
   .craft-res-name > span:first-child > .craft-bonus-chip { margin-left: 2px; }
-  .craft-res-name > span:first-child > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; font-size: 12px; }
+  .craft-res-name > span:first-child > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; font-size: 12px; text-align: left; margin-left: -2px; }
   /* Craft (bak160): nome da cidade inteiro nos cartões, sem "..." — quebra p/ 2ª linha se preciso. Só no Craft. */
   #detail .rf-city-box:not(.sale-city-box) .rf-city-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.25; min-width: 0; font-size: 0.7rem; }
   #craftSaleTableBody .sale-city-box .rf-city-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
