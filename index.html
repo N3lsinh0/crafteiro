@@ -132,9 +132,10 @@
   .toggle-btn-clean[aria-pressed="true"] .toggle-text { color: var(--text); }
   
   /* Botão "Buscar Preço" flutuante (bak64): fixo no rodapé da tela, por cima
-     do conteúdo — volta ao comportamento de antes. */
+     do conteúdo — volta ao comportamento de antes. z-index 95 (bak151):
+     acima da barra inferior de navegação (90), para nada cobrir o botão. */
   .floatbtn-container {
-    position: fixed; left: 0; right: 0; bottom: 12px; z-index: 50; display: flex; justify-content: center; pointer-events: none;
+    position: fixed; left: 0; right: 0; bottom: 12px; z-index: 95; display: flex; justify-content: center; pointer-events: none;
   }
   /* Botãozinho de recarregar o site (bak146, temporário; bak147: movido
      para o topo; bak149: de volta para baixo, perto do "Buscar Preço",
@@ -13107,23 +13108,22 @@ function switchMainTab(tab) {
   } else if(tab === 'craft') {
     if($('btnTabCraft')) $('btnTabCraft').classList.add('active');
     if(sectionCraft) sectionCraft.style.display = 'block';
-    if($('homeCalcSection') && $('homeCalcSection').style.display !== 'none') {
-      $('floatBtnContainer').style.display = 'flex';
-    }
+    /* Botão "Buscar Preço" do Craft sempre visível no rodapé (bak151):
+       antes ele só aparecia se homeCalcSection não estivesse escondida —
+       trava frágil que deixava o botão sumido com a aba visível. */
+    $('floatBtnContainer').style.display = 'flex';
     onVariant();
   } else if(tab === 'refine') {
     if($('btnTabRefine')) $('btnTabRefine').classList.add('active');
     if(sectionRefine) sectionRefine.style.display = 'block';
-    if($('refCalcSection') && $('refCalcSection').style.display !== 'none') {
-      $('rfFloatBtnContainer').style.display = 'flex';
-    }
+    /* Mesma correção do Craft (bak151): sem a trava de refCalcSection. */
+    $('rfFloatBtnContainer').style.display = 'flex';
     rfOnVariant();
   } else if(tab === 'food') {
     if($('btnTabFood')) $('btnTabFood').classList.add('active');
     if(sectionFood) sectionFood.style.display = 'block';
-    if($('foodCalcSection') && $('foodCalcSection').style.display !== 'none') {
-      if($('foodFloatBtnContainer')) $('foodFloatBtnContainer').style.display = 'flex';
-    }
+    /* Mesma correção do Craft (bak151): sem a trava de foodCalcSection. */
+    if($('foodFloatBtnContainer')) $('foodFloatBtnContainer').style.display = 'flex';
     foodRenderDetail();
   } else if(tab === 'butcher') {
     if($('btnTabButcher')) $('btnTabButcher').classList.add('active');
