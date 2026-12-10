@@ -12295,15 +12295,16 @@ document.addEventListener("click", e => {
 // Balão da cidade bônus no Craft (bak163): ao ativar o chip "Cidade bônus"
 // aparece por 4s dizendo onde o item vai ser feito. Mesmo estilo e
 // posicionamento do balão de Brecilien/Caerleon (#cityThought).
+// bak172: o balão aceita um texto próprio (msg); sem ele, usa o texto do chip.
 let _bonusThoughtTimer = null;
 let _bonusThoughtHideTimer = null;
 function bonusCityName(resKey){
   const c = Object.values(CITIES_BONUS).find(x => x.refine === resKey);
   return c ? c.nome : "";
 }
-function showBonusThought(resKey, anchorEl){
+function showBonusThought(resKey, anchorEl, msg){
   const bubble = $("bonusThought"); if(!bubble) return;
-  bubble.textContent = `Esse item vai ser feito na cidade bônus do item: ${bonusCityName(resKey)}.`;
+  bubble.textContent = msg || `Esse item vai ser feito na cidade bônus do item: ${bonusCityName(resKey)}.`;
   bubble.classList.remove("below");
   if(_bonusThoughtHideTimer){ clearTimeout(_bonusThoughtHideTimer); _bonusThoughtHideTimer = null; }
   bubble.style.display = "block";
@@ -12735,7 +12736,23 @@ function applyCityPrices(){
   });
 }
 window.craftToggleBonus = (res, el) => { RATE_BONUS[res] = !RATE_BONUS[res]; if(RATE_BONUS[res] && el) showBonusThought(res, el); renderDetail(); };
-window.craftSelectCity = (id, city) => { craftBuyCity[id] = city; applyCityPrices(); renderDetail(); };
+// bak172: clicar no cartão da cidade bônus do recurso ativa o chip
+// "Cidade bônus" daquele recurso e mostra o balão "O refino vai ser feito
+// em [cidade].". O balão é mostrado via setTimeout(0) para não ser fechado
+// na hora pelo listener de clique fora (o clique no cartão não é no chip).
+// Clicar numa cidade que não é bônus só seleciona a cidade, sem balão.
+window.craftSelectCity = (id, city, res) => {
+  craftBuyCity[id] = city; applyCityPrices();
+  const isBonusCity = res && bonusCityName(res) === city;
+  if(isBonusCity) RATE_BONUS[res] = true;
+  renderDetail();
+  if(isBonusCity){
+    setTimeout(() => {
+      const chip = document.querySelector(`.craft-bonus-chip[data-res="${res}"]`);
+      if(chip) showBonusThought(res, chip, `O refino vai ser feito em ${city}.`);
+    }, 0);
+  }
+};
 
 function renderDetail(){
   const rt = routes()[sel];
@@ -12748,11 +12765,11 @@ function renderDetail(){
     const curCity = craftPickCity(l.id);
     const stock = stockEff(l.id);
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
-    const bonusChip = l.res ? `<button type="button" class="chip craft-bonus-chip${RATE_BONUS[l.res] ? " on" : ""}" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}', this)">Cidade bônus</button>` : "";
+    const bonusChip = l.res ? `<button type="button" class="chip craft-bonus-chip${RATE_BONUS[l.res] ? " on" : ""}" data-res="${l.res}" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}', this)">Cidade bônus</button>` : "";
     const cityGrid = cities.length > 1 ? `<div class="rf-city-grid">
         ${cities.map(c => {
           const d = ((cp[c] || {})[modeNow]) || { price: 0, date: null };
-          return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" onclick="craftSelectCity('${l.id}','${c}')">
+          return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" onclick="craftSelectCity('${l.id}','${c}','${l.res || ""}')">
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
