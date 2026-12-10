@@ -136,6 +136,16 @@
   .floatbtn-container {
     position: fixed; left: 0; right: 0; bottom: 12px; z-index: 50; display: flex; justify-content: center; pointer-events: none;
   }
+  /* Botãozinho de recarregar o site (bak146, temporário): bem pequeno e
+     discreto, logo em cima do "Buscar Preço" flutuante. Só aparece para o
+     dono (OWNER_EMAIL), via updateReportBtnVisibility(). */
+  .reload-site-btn {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 72px; z-index: 50;
+    width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
+    background: rgba(23, 18, 8, 0.9); color: var(--brass); font-size: 15px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .reload-site-btn[hidden]{ display: none !important; }
   .btn{appearance:none;border:0;border-radius:999px;padding:12px 28px;font:inherit;font-weight:800;cursor:pointer;text-align:center;pointer-events:auto}
   .btn--primary{
     background:linear-gradient(135deg, #e0a92e, #bd8a1d); color:#0d0a07;
@@ -932,7 +942,7 @@
      O cartão fica centralizado no celular e no computador: largura 100%
      com limite, padding com box-sizing e altura máxima com rolagem. */
   body.auth-locked{ overflow:hidden; }
-  body.auth-locked main, body.auth-locked .floatbtn-container{ display:none !important; }
+  body.auth-locked main, body.auth-locked .floatbtn-container, body.auth-locked .reload-site-btn{ display:none !important; }
   .login-gate{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); }
   .login-gate[hidden]{ display:none !important; }
   /* Tela de carregamento neutra: aparece ao abrir o site enquanto o Firebase
@@ -2164,6 +2174,10 @@
   <button id="alchFetch" class="btn btn--primary" type="button" style="background:linear-gradient(135deg,#22d3ee,#0e7490);box-shadow:0 8px 20px rgba(34,211,238,0.4);">🔍 Buscar Preço</button>
 </div>
 
+<!-- Botãozinho de recarregar o site (bak146, temporário): só para o dono,
+     logo em cima do "Buscar Preço" flutuante. -->
+<button id="reloadSiteBtn" class="reload-site-btn" type="button" title="Recarregar o site" onclick="location.reload()" hidden>⟳</button>
+
 
 <!-- Reportar falha: o botão agora fica no topo, ao lado da área do usuário
      (perto do menu) — não é mais flutuante no canto inferior. Modal abaixo. -->
@@ -2717,6 +2731,8 @@ function updateReportBtnVisibility(){
   const b = document.getElementById("userMenuReportItem"); if(b) b.hidden = !isOwner;
   const h = document.getElementById("userMenuLoginHistoryItem"); if(h) h.hidden = !isOwner;
   const t = document.getElementById("loginHistoryTabBtn"); if(t) t.hidden = !isOwner;
+  // bak146: botãozinho de recarregar o site, só para o dono.
+  const r = document.getElementById("reloadSiteBtn"); if(r) r.hidden = !isOwner;
 }
 // ---- Selo de notificação de reportes novos (só para o dono) ----
 // Conta os reportes com status diferente de "resolvido" e mostra o número
