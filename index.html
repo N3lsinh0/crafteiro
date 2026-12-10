@@ -13046,7 +13046,11 @@ function renderDetail(){
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
     // bak175: na rota pronta não há refino — o chip "Cidade bônus" some da
     // linha daquele recurso e o lugar fica vazio, sem nada escrito.
-    const bonusChip = (l.res && rt.refine) ? `<button type="button" class="chip craft-bonus-chip${RATE_BONUS[l.res] ? " on" : ""}" data-res="${l.res}" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}', this)">Cidade bônus</button>` : "";
+    // bak181: produção em Brecilien/Caerleon — o refino é obrigado a ser
+    // feito lá também, então não há cidade bônus de refino para escolher e
+    // o chip some de todas as linhas (lugar vazio, sem nada escrito).
+    const prodCity = $("buyCity").value;
+    const bonusChip = (l.res && rt.refine && prodCity !== "Brecilien" && prodCity !== "Caerleon") ? `<button type="button" class="chip craft-bonus-chip${RATE_BONUS[l.res] ? " on" : ""}" data-res="${l.res}" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}', this)">Cidade bônus</button>` : "";
     // bak178: produção em Brecilien/Caerleon — a grade mostra só aquela
     // cidade, com layout próprio (borda e fundo diferentes).
     const singleCls = cities.length === 1 ? (cities[0] === "Brecilien" ? " single-brecilien" : cities[0] === "Caerleon" ? " single-caerleon" : "") : "";
