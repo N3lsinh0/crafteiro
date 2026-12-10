@@ -16386,9 +16386,16 @@ function pickerLabel(selId, iconHtml) {
   wrap.querySelector(".lbl").textContent = o ? o.text : "";
   if(iconHtml !== undefined) wrap.querySelector(".pk-icon").innerHTML = iconHtml;
 }
+// bak143: só no Craft — categoria e item não ficam abertos ao mesmo tempo.
+function craftCloseOtherPicker(exceptList) {
+  ["catPicker", "itemPicker", "toolItemPicker"].forEach(id => {
+    const w = document.getElementById(id);
+    if(w) { const l = w.querySelector(".food-picker-list"); if(l && l !== exceptList) l.hidden = true; }
+  });
+}
 function pickerInit(selId) {
   const wrap = $(selId + "Picker"), list = wrap.querySelector(".food-picker-list");
-  wrap.querySelector(".food-picker-btn").addEventListener("click", e => { e.stopPropagation(); list.hidden = !list.hidden; });
+  wrap.querySelector(".food-picker-btn").addEventListener("click", e => { e.stopPropagation(); if(selId === "cat" || selId === "item" || selId === "toolItem") craftCloseOtherPicker(list); list.hidden = !list.hidden; });
   list.addEventListener("click", e => {
     const r = e.target.closest(".food-picker-item");
     if(!r) return;
