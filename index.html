@@ -377,6 +377,14 @@
   .rf-city-box:not(.sale-city-box) .rf-city-val { grid-column: 1 / -1; grid-row: 2; font-size: 1rem; text-align: center; margin-top: 0; min-width: 0; }
   .rf-city-box:not(.sale-city-box) .rf-city-qty { grid-column: 1 / -1; grid-row: 3; font-size: 0.7rem; text-align: center; }
   .sale-city-box .rf-city-qty { font-size: 0.72rem; }
+  /* Venda e resultado (Craft, bak165): "há X" em cima à direita, preço no
+     meio, só "Qtd: N" embaixo — sem Compra e sem Média 7d. Mesmo desenho
+     dos cartões "Onde comprar". */
+  .sale-city-box.sale-v2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .sale-city-box.sale-v2 .rf-city-name { grid-column: 1; grid-row: 1; text-align: left; min-width: 0; }
+  .sale-city-box.sale-v2 .rf-city-date { grid-column: 2; grid-row: 1; }
+  .sale-city-box.sale-v2 .rf-city-val { grid-column: 1 / -1; grid-row: 2; text-align: center; margin-top: 0; min-width: 0; }
+  .sale-city-box.sale-v2 .rf-city-qty { grid-column: 1 / -1; grid-row: 3; text-align: center; }
   .rf-item-total { font-weight: 700; text-align: right; font-size: 0.85rem; border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 2px; }
   .rf-last-search { text-align: center; font-size: 0.7rem; color: var(--mute); margin: 4px 0 8px; }
 
@@ -594,6 +602,9 @@
   }
   /* Taxas do Craft: 3 caixinhas por linha, menores e alinhadas (bak142). */
   #stationRatesGrid .field { margin-bottom: 0; min-width: 0; }
+  /* bak165: caixinha extra de "Taxa refino" congelada (1 só material p/ refinar). */
+  #stationRatesGrid .field.rate-frozen { opacity: .45; }
+  #stationRatesGrid .field.rate-frozen input { cursor: not-allowed; }
   #stationRatesGrid .field label { font-size: 0.62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #stationRatesGrid .field input { font-size: 0.8rem; padding: 0 7px; }
   /* Título "Custo das barracas" (Craft): centralizado e letra menor (bak142). */
@@ -12546,6 +12557,15 @@ function renderRateR(refs){
       <input id="rateR${idx}" data-res="${res}" type="number" min="0" value="${RATE_R_VAL[res] ?? RATE_R_VAL["_"] ?? 400}">`;
     grid.appendChild(div);
   });
+  // bak165: com 1 só material p/ refinar, a caixinha extra de "Taxa refino"
+  // fica congelada (desabilitada, sem data-res e sem id rateR{n}) — o valor
+  // dela não entra na soma; só contam as caixinhas ativas.
+  if(refs && refs.length === 1){
+    const fz = document.createElement("div");
+    fz.className = "field rate-frozen";
+    fz.innerHTML = `<label>Taxa refino</label><input id="rateRFrozen" type="number" min="0" value="" placeholder="—" disabled>`;
+    grid.appendChild(fz);
+  }
 }
 
 
@@ -12863,17 +12883,22 @@ function update(){
   const totalFocusCraft = n * unitFocusCraft;
   $("focusCardValCraft").textContent = money(totalFocusCraft);
 
+  // bak165: o cartão do Refino usa a rota que refina, não a rota selecionada
+  // (igual ao cartão do Craft, que não depende da rota). Na rota "pronto"
+  // (sem refino) o cartão ficava "não usado" e só aparecia depois de mudar
+  // o tier, que volta p/ a rota "cru".
+  const rtRef = rs.find(r => r.refine && r.refs && r.refs.length) || null;
   let totalFocusRefine = 0;
   let unitFocusRefine = 0;
-  if(rt && rt.refine && rt.refs) {
-    rt.refs.forEach(ref => {
-      const uRef = calcFocusCostPerUnitRefine(tier, rt.k, ref.res, true);
+  if(rtRef) {
+    rtRef.refs.forEach(ref => {
+      const uRef = calcFocusCostPerUnitRefine(tier, rtRef.k, ref.res, true);
       unitFocusRefine += uRef;
       totalFocusRefine += ref.units * uRef;
     });
   }
   const rfValEl = $("focusCardValRefine");
-  if(rt && rt.refine && rt.refs){
+  if(rtRef){
     rfValEl.textContent = money(totalFocusRefine);
     rfValEl.classList.remove("not-used");
   } else {
@@ -12901,7 +12926,7 @@ function renderCraftSaleTable(){
   }
   tb.innerHTML = saleTableRows(saleCities,
     c => { const d = CITY_PRICES_CACHE[c] || {}; return { b: { price: d.sell_price_min || 0, date: d.sell_price_min_date }, o: { price: d.buy_price_max || 0, date: d.buy_price_max_date } }; },
-    c => CITY_SALES_SPEED[c] || 0, craftSaleCity, c => `craftSelectSaleCity('${c}')`, num("count"));
+    c => CITY_SALES_SPEED[c] || 0, craftSaleCity, c => `craftSelectSaleCity('${c}')`, num("count"), true);
 }
 
 // Clique numa linha da tabela de venda: a cidade passa a ser a da venda (preço, taxa, lucro e vendas/dia).
@@ -15474,12 +15499,24 @@ function fixSaleCity(cur, prodCity, includeBM){
   return allowed.includes(cur) ? cur : allowed[0];
 }
 
-function saleTableRows(cities, getData, getVel, selected, click, qty){
+// bak165: v2=true (só o Craft) — "há X" em cima à direita, preço no meio,
+// só "Qtd: N" embaixo; sem Compra e sem Média 7d. As outras abas usam o
+// desenho antigo (v2 omitido).
+function saleTableRows(cities, getData, getVel, selected, click, qty, v2){
   return cities.map(c => {
     const d = getData(c) || {};
     const b = d.b || { price: 0, date: null }, o = d.o || { price: 0, date: null };
     const sel = c === selected;
     const qtyTxt = (qty !== undefined && qty !== null && qty > 0) ? ` · Qtd: ${fmtVel(qty)}` : "";
+    if(v2){
+      const qtyOnly = (qty !== undefined && qty !== null && qty > 0) ? `Qtd: ${fmtVel(qty)}` : "";
+      return `<div class="rf-city-box sale-city-box sale-v2${sel ? " selected-target" : ""}" onclick="${click(c)}">
+      <div class="rf-city-name">${sel ? "✓ " : ""}${c}</div>
+      <div class="rf-city-date">${b.price > 0 ? rfFormatTimeAgo(b.date) : ""}</div>
+      <div class="rf-city-val">${b.price > 0 ? money(b.price) : "sem preço"}</div>
+      <div class="rf-city-qty">${qtyOnly}</div>
+    </div>`;
+    }
     return `<div class="rf-city-box sale-city-box${sel ? " selected-target" : ""}" onclick="${click(c)}">
       <div class="rf-city-name">${sel ? "✓ " : ""}${c}</div>
       <div class="rf-city-val">${b.price > 0 ? money(b.price) : "sem preço"}</div>
