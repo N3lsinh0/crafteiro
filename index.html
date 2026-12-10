@@ -606,10 +606,9 @@
   .item-card-row:has(.stock-inline) { flex-wrap: nowrap; }
   .item-card-row:has(.stock-inline) > span:first-child { flex-basis: auto; }
   .item-card-row:has(.stock-inline) .stock-inline { margin-left: auto; }
-  /* Craft (bak154): nome do recurso sozinho na linha de cima, inteiro, sem cortar. */
-  .craft-res-name > span:first-child > span { display: block; white-space: normal; overflow: visible; text-overflow: clip; }
-  /* Craft (bak156/bak157): nome colado na imagem — gap 2px -> 0, só no Craft. */
-  .craft-res-name > span:first-child { gap: 3px; }
+  /* Craft (bak163): nome do recurso com 12px, sem quebrar a linha — imagem, nome e chip "Cidade bônus" sempre na mesma linha; o nome só abrevia (...) em último caso. */
+  .craft-res-name > span:first-child { gap: 3px; flex-wrap: nowrap; }
+  .craft-res-name > span:first-child > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; font-size: 12px; }
   /* Craft (bak160): nome da cidade inteiro nos cartões, sem "..." — quebra p/ 2ª linha se preciso. Só no Craft. */
   #detail .rf-city-box:not(.sale-city-box) .rf-city-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.25; min-width: 0; font-size: 0.7rem; }
   #craftSaleTableBody .sale-city-box .rf-city-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
@@ -676,6 +675,19 @@
   #focusThought.below::before { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid #1a1206; }
   #focusThought.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 10px solid #fff8e1; }
   #focusThought.below { transform-origin: 50% 0; }
+  /* Chip "Cidade bônus" clicável depois do nome do recurso no Craft (bak163):
+     só diz "Cidade bônus". Desligado: fundo escuro, borda e texto dourados.
+     Ativado: fica amarelo — só a cor muda, não muda de lugar nem de texto. */
+  .chip.craft-bonus-chip { flex: none; padding: 2px 8px; font-size: 0.68rem; white-space: nowrap; background: #171208; border: 1px solid #e0a92e; color: #e0a92e; }
+  .chip.craft-bonus-chip.on { background: #e0a92e; border-color: #e0a92e; color: #1a1206; }
+  /* Balão da cidade bônus (bak163): mesmo estilo do #cityThought/#focusThought. */
+  #bonusThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #bonusThought.show { opacity: 1; transform: scale(1); }
+  #bonusThought::before { content: ""; position: absolute; left: 50%; bottom: -14px; margin-left: -11px; border: 11px solid transparent; border-top: 14px solid #1a1206; border-bottom: 0; }
+  #bonusThought::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top: 10px solid #fff8e1; border-bottom: 0; }
+  #bonusThought.below::before { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid #1a1206; }
+  #bonusThought.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 10px solid #fff8e1; }
+  #bonusThought.below { transform-origin: 50% 0; }
   .mode-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
   .mode-box { border: 2px solid #0d0a07; border-radius: 12px; background: var(--panel-glass); box-shadow: 0 3px 0 rgba(0,0,0,0.45); padding: 6px 8px; cursor: pointer; text-align: center; }
   .mode-box.selected { border-color: var(--brass); }
@@ -12266,6 +12278,47 @@ document.addEventListener("click", e => {
   const bubble = $("focusThought");
   if(bubble && bubble.style.display === "block" && !bubble.contains(e.target) && !e.target.closest(".focus-cards")) hideFocusThought();
 });
+// Balão da cidade bônus no Craft (bak163): ao ativar o chip "Cidade bônus"
+// aparece por 4s dizendo onde o item vai ser feito. Mesmo estilo e
+// posicionamento do balão de Brecilien/Caerleon (#cityThought).
+let _bonusThoughtTimer = null;
+let _bonusThoughtHideTimer = null;
+function bonusCityName(resKey){
+  const c = Object.values(CITIES_BONUS).find(x => x.refine === resKey);
+  return c ? c.nome : "";
+}
+function showBonusThought(resKey, anchorEl){
+  const bubble = $("bonusThought"); if(!bubble) return;
+  bubble.textContent = `Esse item vai ser feito na cidade bônus do item: ${bonusCityName(resKey)}.`;
+  bubble.classList.remove("below");
+  if(_bonusThoughtHideTimer){ clearTimeout(_bonusThoughtHideTimer); _bonusThoughtHideTimer = null; }
+  bubble.style.display = "block";
+  const r = anchorEl.getBoundingClientRect();
+  const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+  let left = r.left + r.width / 2 - bw / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
+  let top = r.top - bh - 20; // espaço para o rabinho abaixo do balão
+  if(top < 8){ top = r.bottom + 20; bubble.classList.add("below"); }
+  bubble.style.left = left + "px";
+  bubble.style.top = top + "px";
+  // Força o reflow para a transição de abertura rodar do estado fechado.
+  void bubble.offsetWidth;
+  bubble.classList.add("show");
+  clearTimeout(_bonusThoughtTimer);
+  _bonusThoughtTimer = setTimeout(hideBonusThought, 4000);
+}
+function hideBonusThought(){
+  const bubble = $("bonusThought"); if(!bubble) return;
+  clearTimeout(_bonusThoughtTimer);
+  if(bubble.style.display !== "block") return;
+  bubble.classList.remove("show");
+  if(_bonusThoughtHideTimer) clearTimeout(_bonusThoughtHideTimer);
+  _bonusThoughtHideTimer = setTimeout(() => { bubble.style.display = "none"; }, 200);
+}
+document.addEventListener("click", e => {
+  const bubble = $("bonusThought");
+  if(bubble && bubble.style.display === "block" && !bubble.contains(e.target) && !e.target.closest(".craft-bonus-chip")) hideBonusThought();
+});
 // Cartões de categoria do Refino: 5 materiais numa linha, como as estações
 // do Craft. O ícone é o recurso refinado no tier atual (T{tier}_STONEBLOCK...).
 function renderRfCatCards(){
@@ -12658,7 +12711,7 @@ function applyCityPrices(){
     T_UPD[id] = dates.length ? dates[0] : null;
   });
 }
-window.craftToggleBonus = res => { RATE_BONUS[res] = !RATE_BONUS[res]; renderDetail(); };
+window.craftToggleBonus = (res, el) => { RATE_BONUS[res] = !RATE_BONUS[res]; if(RATE_BONUS[res] && el) showBonusThought(res, el); renderDetail(); };
 window.craftSelectCity = (id, city) => { craftBuyCity[id] = city; applyCityPrices(); renderDetail(); };
 
 function renderDetail(){
@@ -12672,7 +12725,7 @@ function renderDetail(){
     const curCity = craftPickCity(l.id);
     const stock = stockEff(l.id);
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
-    const bonusChip = l.res ? `<button type="button" class="chip" style="--tone:#e0a92e;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}')">${RATE_BONUS[l.res] ? "✓" : "✗"} Cidade bônus</button>` : "";
+    const bonusChip = l.res ? `<button type="button" class="chip craft-bonus-chip${RATE_BONUS[l.res] ? " on" : ""}" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}', this)">Cidade bônus</button>` : "";
     const cityGrid = cities.length > 1 ? `<div class="rf-city-grid">
         ${cities.map(c => {
           const d = ((cp[c] || {})[modeNow]) || { price: 0, date: null };
@@ -12689,10 +12742,10 @@ function renderDetail(){
         <span>
           <img class="item-icon" src="${iconUrl(l.id, 64)}" alt="" onerror="imgFallback(this)">
           <span>${l.label}</span>
+          ${bonusChip}
         </span>
       </div>
       <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px;">
-        ${bonusChip ? `<span style="display:flex;align-items:center;gap:6px;color:var(--mute)">${bonusChip}</span>` : ""}
         <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
         <span style="margin-left:auto;color:var(--text);flex-shrink:0">Total: <b id="td${i}">0</b></span>
       </div>
@@ -16751,6 +16804,7 @@ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
      só aparece ao clicar em "Buscar Preço" (showFetchOverlay). -->
 <div id="cityThought" role="status" aria-live="polite"></div>
 <div id="focusThought" role="status" aria-live="polite"></div>
+<div id="bonusThought" role="status" aria-live="polite"></div>
 <div id="fetchOverlay" aria-hidden="true"><div class="auth-loading-card">
   <h1>O Crafteiro</h1>
   <p>Buscando preço&hellip;</p>
