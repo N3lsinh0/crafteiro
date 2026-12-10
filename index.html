@@ -610,6 +610,9 @@
   .craft-res-name > span:first-child > span { display: block; white-space: normal; overflow: visible; text-overflow: clip; }
   /* Craft (bak156/bak157): nome colado na imagem — gap 2px -> 0, só no Craft. */
   .craft-res-name > span:first-child { gap: 3px; }
+  /* Craft (bak160): nome da cidade inteiro nos cartões, sem "..." — quebra p/ 2ª linha se preciso. Só no Craft. */
+  #detail .rf-city-box:not(.sale-city-box) .rf-city-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.25; min-width: 0; font-size: 0.7rem; }
+  #craftSaleTableBody .sale-city-box .rf-city-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
   /* Estações em cartões, todos na mesma linha: ícone + nome curto. */
   .station-cards { display: flex; gap: 6px; }
   .station-card { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; background: var(--panel-glass); border: 2px solid #0d0a07; border-radius: 12px; box-shadow: 0 3px 0 rgba(0,0,0,0.45); cursor: pointer; font-size: 0.68rem; font-weight: 700; color: var(--text); text-align: center; }
