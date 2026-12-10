@@ -2784,7 +2784,7 @@ let _authLockTimer = null;
 // A bolinha aparece de repente: cada vez que o carregamento começa ela
 // surge numa posição aleatória da tela (e com uma direção aleatória) e já
 // sai quicando — sem fade-in e sem começar sempre do mesmo canto.
-// Vale só para a abertura do site (#authLoading, bak137): o Buscar Preço
+// Vale só para a abertura do site (#authLoading, bak138): o Buscar Preço
 // (#fetchOverlay) voltou à bolinha parada original e não usa o DVD.
 // A animação começa quando a tela aparece e para quando ela some.
 const _dvdBalls = new Map();
@@ -2796,11 +2796,14 @@ function dvdBallStart(overlay){
   dvdBallStop(overlay);
   const box0 = card.getBoundingClientRect();
   const maxX0 = Math.max(0, box0.width - 72), maxY0 = Math.max(0, box0.height - 72);
-  // Velocidade ~45% maior que no bak134 (dx 2.2→3.2, dy 2.0→2.9),
+  // Velocidade ~40% maior que no bak137 (dx 3.2→4.5, dy 2.9→4.1),
   // posição e direção aleatórias a cada carregamento.
   const sx = Math.random() < 0.5 ? -1 : 1;
   const sy = Math.random() < 0.5 ? -1 : 1;
-  const st = { x: Math.random() * maxX0, y: Math.random() * maxY0, dx: 3.2 * sx, dy: 2.9 * sy, raf: 0 };
+  // hits: quantas vezes a bolinha já bateu nas letras neste encontro;
+  // passThrough: atravessando por trás das letras sem bater; inTitle:
+  // estava sobre o título no frame anterior (para zerar o contador ao sair).
+  const st = { x: Math.random() * maxX0, y: Math.random() * maxY0, dx: 4.5 * sx, dy: 4.1 * sy, hits: 0, passThrough: false, inTitle: false, raf: 0 };
   _dvdBalls.set(overlay, st);
   // Já aparece na posição sorteada (de repente, sem fade-in).
   ball.style.left = st.x + 'px';
@@ -2814,37 +2817,50 @@ function dvdBallStart(overlay){
     if(st.x >= maxX){ st.x = maxX; st.dx = -Math.abs(st.dx); }
     if(st.y <= 0){ st.y = 0; st.dy = Math.abs(st.dy); }
     if(st.y >= maxY){ st.y = maxY; st.dy = -Math.abs(st.dy); }
-    // Rebote nas letras do título "O Crafteiro" (bak136): quando a bolinha
-    // encosta no título, ela rebate e vai para outro lado. O rebote é
-    // limpo — a bolinha é empurrada para fora da área do título e a
-    // direção é invertida conforme o lado de onde ela veio, então ela
-    // nunca para, treme ou fica presa entre as letras; só muda de
-    // direção e continua passando.
+    // Rebote nas letras do título "O Crafteiro" (bak136/bak138): a bolinha
+    // pode bater nas letras até 2 vezes seguidas; depois ela atravessa por
+    // trás delas sem bater. Quando sai da área do título, o contador zera
+    // e ela pode bater de novo. O rebote é limpo — a bolinha é empurrada
+    // para fora da área do título e a direção é invertida conforme o lado
+    // de onde ela veio, então ela nunca para, treme ou fica presa.
     const title = card.querySelector('h1');
     if(title){
       const tr = title.getBoundingClientRect();
       const tx = tr.left - box.left, ty = tr.top - box.top, tw = tr.width, th = tr.height;
-      if(st.x < tx + tw && st.x + 72 > tx && st.y < ty + th && st.y + 72 > ty){
-        const wasLeft = px + 72 <= tx;
-        const wasRight = px >= tx + tw;
-        const wasAbove = py + 72 <= ty;
-        const wasBelow = py >= ty + th;
-        if(wasLeft){ st.dx = -Math.abs(st.dx); st.x = tx - 72; }
-        else if(wasRight){ st.dx = Math.abs(st.dx); st.x = tx + tw; }
-        else if(wasAbove){ st.dy = -Math.abs(st.dy); st.y = ty - 72; }
-        else if(wasBelow){ st.dy = Math.abs(st.dy); st.y = ty + th; }
-        else {
-          // Já estava sobreposta (ex.: nasceu em cima do título): sai pelo
-          // lado de menor penetração, para não ficar presa.
-          const penL = (st.x + 72) - tx, penR = (tx + tw) - st.x;
-          const penT = (st.y + 72) - ty, penB = (ty + th) - st.y;
-          const minPen = Math.min(penL, penR, penT, penB);
-          if(minPen === penL){ st.dx = -Math.abs(st.dx); st.x = tx - 72; }
-          else if(minPen === penR){ st.dx = Math.abs(st.dx); st.x = tx + tw; }
-          else if(minPen === penT){ st.dy = -Math.abs(st.dy); st.y = ty - 72; }
-          else { st.dy = Math.abs(st.dy); st.y = ty + th; }
+      const overlap = st.x < tx + tw && st.x + 72 > tx && st.y < ty + th && st.y + 72 > ty;
+      if(overlap){
+        if(st.hits < 2){
+          const wasLeft = px + 72 <= tx;
+          const wasRight = px >= tx + tw;
+          const wasAbove = py + 72 <= ty;
+          const wasBelow = py >= ty + th;
+          if(wasLeft){ st.dx = -Math.abs(st.dx); st.x = tx - 72; }
+          else if(wasRight){ st.dx = Math.abs(st.dx); st.x = tx + tw; }
+          else if(wasAbove){ st.dy = -Math.abs(st.dy); st.y = ty - 72; }
+          else if(wasBelow){ st.dy = Math.abs(st.dy); st.y = ty + th; }
+          else {
+            // Já estava sobreposta (ex.: nasceu em cima do título): sai pelo
+            // lado de menor penetração, para não ficar presa.
+            const penL = (st.x + 72) - tx, penR = (tx + tw) - st.x;
+            const penT = (st.y + 72) - ty, penB = (ty + th) - st.y;
+            const minPen = Math.min(penL, penR, penT, penB);
+            if(minPen === penL){ st.dx = -Math.abs(st.dx); st.x = tx - 72; }
+            else if(minPen === penR){ st.dx = Math.abs(st.dx); st.x = tx + tw; }
+            else if(minPen === penT){ st.dy = -Math.abs(st.dy); st.y = ty - 72; }
+            else { st.dy = Math.abs(st.dy); st.y = ty + th; }
+          }
+          st.hits++;
+        } else {
+          // Já bateu 2 vezes: atravessa por trás das letras sem bater.
+          st.passThrough = true;
         }
+      } else if(st.inTitle && st.passThrough){
+        // Saiu da área do título depois de atravessar: zera o contador
+        // para poder bater de novo no próximo encontro.
+        st.hits = 0;
+        st.passThrough = false;
       }
+      st.inTitle = overlap;
     }
     ball.style.left = st.x + 'px';
     ball.style.top = st.y + 'px';
