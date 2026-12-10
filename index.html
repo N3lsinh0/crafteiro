@@ -207,6 +207,9 @@
   .tag{font-size:0.6rem;font-weight:700;color:var(--good);border:1px solid var(--good);border-radius:999px;padding:1px 6px;margin-left:4px}
   .warn{font-size:0.65rem;color:var(--bad);display:block;margin-top:2px;font-weight:600}
   .msg{color:var(--bad);margin:0 0 8px;font-size:0.8rem;text-align:center;font-weight:600}
+  /* bak182: nota da última pesquisa dentro do .msg — dourada, não vermelha,
+     para não confundir com erro; é o preço ANTIGO, com data/hora. */
+  .msg .last-search-note{color:var(--brass)}
   .hint{color:var(--mute);font-size:0.7rem;margin:6px 0 0;line-height:1.3}
   
   footer{color:var(--mute);font-size:0.7rem;text-align:center;margin:16px 0 50px}
@@ -2607,6 +2610,153 @@ function replaySearchHistory(i){
   const btnIds = { craft: "fetch", refine: "rfFetch", food: "foodFetch", butcher: "bFetch", alchemist: "alchFetch", animals: "anFetch", farmer: "fzFetch", herbalist: "hbFetch" };
   const btn = $(btnIds[tab] || "fetch");
   if(btn && !btn.disabled) setTimeout(() => btn.click(), 300);
+}
+
+// ---- bak182: abrir com a última pesquisa (item, categoria, quantidade) ----
+// A cidade é a padrão do item (bônus, bak178/bak179) — não vem do histórico.
+// O preço mostrado na nota é o ANTIGO da última pesquisa, marcado com
+// data/hora; ao tocar em Buscar Preço ele é atualizado (o buscar limpa a nota).
+function lastSearchNoteHtml(h){
+  let when = "";
+  try{ when = new Date(h.when).toLocaleString("pt-BR"); }catch(e){ when = String(h.when || ""); }
+  const price = (h.price && h.price > 0) ? fmtHistPrice(h.price) : "sem preço";
+  const city = h.city ? " em " + h.city : "";
+  return '<span class="last-search-note">Última pesquisa: ' + escHtml(price) + escHtml(city) + ' · ' + escHtml(when) + ' (preço antigo — toque em Buscar Preço para atualizar).</span>';
+}
+function showLastSearchNote(msgId, h){
+  const el = $(msgId); if(!el || !h) return;
+  el.innerHTML = lastSearchNoteHtml(h);
+}
+function setSel(id, value){
+  const el = $(id); if(!el) return false;
+  el.value = value;
+  el.dispatchEvent(new Event("input"));
+  return true;
+}
+// Craft: icon "T{tier}_{baseId}(@ench)?" — acha estação/categoria/índice no CATALOG.
+function restoreCraftFromHistory(h){
+  const m = String(h.icon || "").match(/^T(\d+)_(.+?)(?:@(\d+))?$/);
+  if(!m) return false;
+  const t = Number(m[1]), e = Number(m[3] || 0);
+  let baseId = m[2], avalon = false;
+  if(baseId === "CAPEITEM_AVALON"){ baseId = "CAPE"; avalon = true; }
+  else if(baseId.endsWith("_AVALON")){ baseId = baseId.slice(0, -7); avalon = true; }
+  let found = null;
+  Object.entries(CATALOG).forEach(([st, s]) => {
+    Object.entries((s && s.cats) || {}).forEach(([ck, c]) => {
+      ((c && c.items) || []).forEach((it, idx) => { if(it.id === baseId && !found) found = { st, ck, idx }; });
+    });
+  });
+  if(!found) return false;
+  setSel("station", found.st);
+  setSel("cat", found.ck);
+  setSel("item", String(found.idx));
+  tier = t; ench = e; onVariant();
+  if(avalon){ try{ if(avalonOf(cur())){ toolAvalon = true; syncToolAvalonToggle(); onVariant(); } }catch(err){} }
+  if(h.qty > 0) setSel("count", String(Math.round(h.qty)));
+  showLastSearchNote("msg", h);
+  return true;
+}
+// Refino: icon "T{tier}_{REF}" ou "T{tier}_{REF}_LEVEL{k}@{k}".
+function restoreRefineFromHistory(h){
+  const m = String(h.icon || "").match(/^T(\d+)_([A-Z]+)(?:_LEVEL(\d+)@(\d+))?$/);
+  if(!m || !RF_TYPES[m[2]]) return false;
+  setSel("rfResCat", m[2]);
+  rfTier = Number(m[1]); rfEnch = Number(m[4] || 0);
+  rfSaveState(); rfOnVariant();
+  if(h.qty > 0) setSel("rfCount", String(Math.round(h.qty)));
+  showLastSearchNote("rfMsg", h);
+  return true;
+}
+// Food: icon é o id do prato ("T1_MEAL_SOUP") + "@molho" opcional.
+function restoreFoodFromHistory(h){
+  const id = String(h.icon || "").replace(/@\d+$/, "");
+  const em = String(h.icon || "").match(/@(\d+)$/);
+  let found = null;
+  Object.entries(FOOD_CATALOG).forEach(([ck, c]) => {
+    ((c && c.items) || []).forEach((it, idx) => { if(it.id === id && !found) found = { ck, idx }; });
+  });
+  if(!found) return false;
+  setSel("foodCat", found.ck);
+  setSel("foodItem", String(found.idx));
+  if(em){ foodEnch = Number(em[1]); try{ foodSyncChips(); }catch(err){} foodOnVariant(); }
+  showLastSearchNote("foodMsg", h);
+  return true;
+}
+// Açougue: icon é o id da carne ("T3_MEAT").
+function restoreButcherFromHistory(h){
+  const key = Object.keys(BUTCHER_ANIMALS).find(k => BUTCHER_ANIMALS[k].meat === h.icon);
+  if(!key) return false;
+  setSel("bAnimal", key);
+  showLastSearchNote("bMsg", h);
+  return true;
+}
+// Alquimista: icon "T{tier}_{potionId}(@ench)?".
+function restoreAlchFromHistory(h){
+  const m = String(h.icon || "").match(/^T(\d+)_(.+?)(?:@(\d+))?$/);
+  if(!m) return false;
+  const p = ALCH_POTIONS.find(x => x.id === m[2]);
+  if(!p) return false;
+  setSel("alchPotion", p.k);
+  alchTier = Number(m[1]); alchEnch = Number(m[3] || 0);
+  alchRender();
+  showLastSearchNote("alchMsg", h);
+  return true;
+}
+// Fazenda: icon é o id da colheita ("T1_CARROT").
+function restorePlantFromHistory(h, px){
+  const it = ((PLANTS[px] && PLANTS[px].items) || []).find(i => i.crop === h.icon);
+  if(!it) return false;
+  setSel(px + "Item", it.k);
+  showLastSearchNote(px + "Msg", h);
+  return true;
+}
+// Animais: icon é o id crescido ("..._GROWN") ou bebê ("..._BABY").
+function restoreAnimalsFromHistory(h){
+  const raw = String(h.icon || "");
+  const base = raw.replace(/_GROWN$/, "").replace(/_BABY$/, "");
+  const a = (ANIMALS || []).find(x => x.id === base);
+  if(!a) return false;
+  setSel("anItem", a.k);
+  if(h.qty > 0) setSel("anCount", String(Math.max(1, Math.floor(h.qty))));
+  showLastSearchNote("anMsg", h);
+  return true;
+}
+// Na abertura, começa com a última pesquisa (item, categoria, quantidade).
+// A cidade é a padrão do item (bônus). Sem histórico, abre com um preset
+// padrão: Craft, Espada Larga T4.0, quantidade vazia, sem preços.
+function restoreLastSearch(){
+  let h = null;
+  try{ h = loadSearchHistory()[0] || null; }catch(e){ h = null; }
+  const tabMap = { Craft: "craft", Refino: "refine", Food: "food", "Açougue": "butcher", Alquimista: "alchemist", Animais: "animals", Fazendeiro: "farmer", Herbolista: "herbalist" };
+  if(!h || !h.item || !h.icon){
+    try{ switchMainTab("craft"); }catch(e){}
+    try{
+      setSel("station", "guerreiro");
+      setSel("cat", "espadas");
+      setSel("item", "0");
+      tier = 4; ench = 0; onVariant();
+      $("count").value = "";
+    }catch(e){}
+    return;
+  }
+  const tab = tabMap[h.tab] || "craft";
+  try{ switchMainTab(tab); }catch(e){}
+  let ok = false;
+  try{
+    if(tab === "craft") ok = restoreCraftFromHistory(h);
+    else if(tab === "refine") ok = restoreRefineFromHistory(h);
+    else if(tab === "food") ok = restoreFoodFromHistory(h);
+    else if(tab === "butcher") ok = restoreButcherFromHistory(h);
+    else if(tab === "alchemist") ok = restoreAlchFromHistory(h);
+    else if(tab === "farmer") ok = restorePlantFromHistory(h, "fz");
+    else if(tab === "herbalist") ok = restorePlantFromHistory(h, "hb");
+    else if(tab === "animals") ok = restoreAnimalsFromHistory(h);
+  }catch(e){ ok = false; }
+  if(!ok){
+    const msgIds = { craft: "msg", refine: "rfMsg", food: "foodMsg", butcher: "bMsg", alchemist: "alchMsg", animals: "anMsg", farmer: "fzMsg", herbalist: "hbMsg" };
+    showLastSearchNote(msgIds[tab] || "msg", h);
+  }
 }
 function loadFirebaseAuth(){
   if(_firebaseLoading) return _firebaseLoading;
@@ -16969,7 +17119,7 @@ function farmInit() {
     if (['home', 'craft', 'refine', 'food', 'butcher', 'animals', 'farmer', 'herbalist', 'alchemist'].indexOf(saved) !== -1) tab = saved;
   } catch (e) {}
   switchMainTab(tab);
-}]].forEach(([name, fn]) => {
+}], ['lastSearch', restoreLastSearch]].forEach(([name, fn]) => {
   try { fn(); } catch (e) { console.error('Init falhou (' + name + '):', e); }
 });
 
