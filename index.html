@@ -354,6 +354,11 @@
   .rf-city-box { flex: 0 0 calc(50% - 3px); background: #171208; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer; display: flex; flex-direction: column; }
   .rf-city-box.cheapest { border-color: var(--good); background: color-mix(in srgb, var(--good) 15%, #171208); }
   .rf-city-box.selected-target { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); background: color-mix(in srgb, var(--brass) 18%, #171208); }
+  /* bak178: produção em Brecilien/Caerleon — a grade de compra mostra só
+     aquela cidade, com layout diferente (borda e fundo próprios, cartão
+     largo). Vem depois de .cheapest/.selected-target para prevalecer. */
+  .rf-city-box.single-brecilien { flex-basis: 100%; border: 2px solid #7dff8a; background: #1a2b1a; box-shadow: none; }
+  .rf-city-box.single-caerleon { flex-basis: 100%; border: 2px solid #ff7a6a; background: #2b1a1a; box-shadow: none; }
   .market-table tbody tr.sale-row { cursor: pointer; }
   .market-table tbody tr.sale-row:hover td { background: rgba(224, 169, 46, 0.08); }
   .market-table tbody tr.sale-selected td { background: color-mix(in srgb, var(--brass) 18%, #171208); }
@@ -445,6 +450,9 @@
   body.pc-mode .rf-city-grid .rf-city-box {
     flex: 0 0 calc(25% - 4.5px);
   }
+  /* bak178: no PC o cartão único de Brecilien/Caerleon também ocupa a linha toda. */
+  body.pc-mode .rf-city-grid .rf-city-box.single-brecilien,
+  body.pc-mode .rf-city-grid .rf-city-box.single-caerleon { flex-basis: 100%; }
 
   body.mobile-mode main {
     max-width: 500px !important;
@@ -711,8 +719,20 @@
   #rateThought.below::before { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid #1a1206; }
   #rateThought.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 10px solid #fff8e1; }
   #rateThought.below { transform-origin: 50% 0; }
+  /* Balão da cidade de produção (bak178): ao escolher uma cidade que não é
+     a bônus do item, avisa qual é a bônus e pergunta se continua na
+     escolhida. Mesmo estilo dos outros balões; por padrão fica ABAIXO do
+     cartão (o balão de Brecilien/Caerleon fica acima), com o rabinho
+     acompanhando o cartão clicado, como no #bonusThought (bak173). */
+  #prodCityThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 0; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #prodCityThought.show { opacity: 1; transform: scale(1); }
+  #prodCityThought::before { content: ""; position: absolute; left: var(--tail-x, 50%); top: -14px; margin-left: -11px; border: 11px solid transparent; border-bottom: 14px solid #1a1206; border-top: 0; }
+  #prodCityThought::after { content: ""; position: absolute; left: var(--tail-x, 50%); top: -8px; margin-left: -7px; border: 7px solid transparent; border-bottom: 10px solid #fff8e1; border-top: 0; }
+  #prodCityThought.above::before { top: auto; bottom: -14px; border-bottom: 0; border-top: 14px solid #1a1206; }
+  #prodCityThought.above::after { top: auto; bottom: -8px; border-bottom: 0; border-top: 10px solid #fff8e1; }
+  #prodCityThought.above { transform-origin: 50% 100%; }
   /* bak174: saída de TODOS os balões (#cityThought, #focusThought,
-     #bonusThought, #rateThought) — apaga devagar numa linha diagonal inclinada para a
+     #bonusThought, #rateThought, #prodCityThought) — apaga devagar numa linha diagonal inclinada para a
      direita (nem vertical, nem horizontal), sem borracha aparecendo. A
      borda do apagamento varre o balão da esquerda para a direita, com a
      parte de cima da linha adiantada para a direita em relação à de baixo.
@@ -722,7 +742,7 @@
     50% { clip-path: polygon(70% 0%, 100% 0%, 100% 100%, 40% 100%); }
     100% { clip-path: polygon(130% 0%, 130% 0%, 100% 100%, 100% 100%); }
   }
-  #cityThought.erasing, #focusThought.erasing, #bonusThought.erasing, #rateThought.erasing { animation: thought-erase-out 1s linear forwards; }
+  #cityThought.erasing, #focusThought.erasing, #bonusThought.erasing, #rateThought.erasing, #prodCityThought.erasing { animation: thought-erase-out 1s linear forwards; }
   .mode-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
   .mode-box { border: 2px solid #0d0a07; border-radius: 12px; background: var(--panel-glass); box-shadow: 0 3px 0 rgba(0,0,0,0.45); padding: 6px 8px; cursor: pointer; text-align: center; }
   .mode-box.selected { border-color: var(--brass); }
@@ -12229,6 +12249,9 @@ function renderCityCards(wrapId, selectId, cities){
     $(selectId).value = el.dataset.k;
     $(selectId).dispatchEvent(new Event("input"));
     showCityThought(el.dataset.k, el);
+    // bak178: no Craft, ao escolher uma cidade de produção que não é a
+    // bônus do item, avisa qual é a bônus (a escolha é respeitada).
+    if(selectId === "buyCity") prodCityThoughtOnPick(el.dataset.k, el);
   }));
 }
 function syncCityCards(wrapId, selectId){
@@ -12281,6 +12304,66 @@ document.addEventListener("click", e => {
   const bubble = $("cityThought");
   if(bubble && bubble.style.display === "block" && !bubble.contains(e.target) && !e.target.closest(".city-cards")) hideCityThought();
 });
+// Balão da cidade de produção (bak178): ao escolher uma cidade que não é a
+// bônus do item, avisa qual é a bônus e pergunta se continua na escolhida.
+// Mesmo estilo e saída dos outros balões (apaga devagar na diagonal,
+// .erasing — bak174), 4s, fecha ao tocar fora e ao rolar a página (é
+// position:fixed, como o #bonusThought — bak175). Por padrão fica ABAIXO do
+// cartão clicado, para não cobrir o balão de Brecilien/Caerleon que fica
+// acima; se não couber embaixo, vai para cima (classe .above).
+let _prodCityThoughtTimer = null;
+let _prodCityThoughtHideTimer = null;
+function prodCityThoughtOnPick(city, anchorEl){
+  const bc = itemBonusCity();
+  if(!bc || city === bc){ hideProdCityThought(); return; }
+  showProdCityThought(city, anchorEl);
+}
+function showProdCityThought(city, anchorEl){
+  const bubble = $("prodCityThought"); if(!bubble) return;
+  const bc = itemBonusCity();
+  bubble.textContent = `A cidade bônus deste item é ${bc}. Quer continuar em ${city} mesmo assim?`;
+  bubble.classList.remove("above");
+  if(_prodCityThoughtHideTimer){ clearTimeout(_prodCityThoughtHideTimer); _prodCityThoughtHideTimer = null; }
+  bubble.classList.remove("erasing"); // bak174: reabrir limpa o apagamento
+  bubble.style.display = "block";
+  const r = anchorEl.getBoundingClientRect();
+  const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+  let left = r.left + r.width / 2 - bw / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
+  const tailX = Math.max(18, Math.min(r.left + r.width / 2 - left, bw - 18));
+  bubble.style.setProperty("--tail-x", tailX + "px");
+  let top = r.bottom + 20; // abaixo do cartão, com o rabinho em cima
+  if(top + bh > window.innerHeight - 8){ top = r.top - bh - 20; bubble.classList.add("above"); }
+  if(top < 8){ top = r.bottom + 20; bubble.classList.remove("above"); }
+  bubble.style.left = left + "px";
+  bubble.style.top = top + "px";
+  // Força o reflow para a transição de abertura rodar do estado fechado.
+  void bubble.offsetWidth;
+  bubble.classList.add("show");
+  clearTimeout(_prodCityThoughtTimer);
+  _prodCityThoughtTimer = setTimeout(hideProdCityThought, 4000);
+}
+function hideProdCityThought(){
+  const bubble = $("prodCityThought"); if(!bubble) return;
+  clearTimeout(_prodCityThoughtTimer);
+  if(bubble.style.display !== "block" || bubble.classList.contains("erasing")) return;
+  // bak174: sai apagando devagar na diagonal inclinada para a direita.
+  bubble.classList.add("erasing");
+  if(_prodCityThoughtHideTimer) clearTimeout(_prodCityThoughtHideTimer);
+  _prodCityThoughtHideTimer = setTimeout(() => {
+    bubble.style.display = "none";
+    bubble.classList.remove("erasing");
+    bubble.classList.remove("show");
+  }, 1000);
+}
+document.addEventListener("click", e => {
+  const bubble = $("prodCityThought");
+  if(bubble && bubble.style.display === "block" && !bubble.contains(e.target) && !e.target.closest(".city-cards")) hideProdCityThought();
+});
+window.addEventListener("scroll", () => {
+  const bubble = $("prodCityThought");
+  if(bubble && bubble.style.display === "block") hideProdCityThought();
+}, { capture: true, passive: true });
 // Balão de fala cartoon nos cartões de foco do Craft (bak161): cada cartão
 // tem seu próprio balão, que aparece por 4s ao ativar o cartão. Mesmo estilo
 // e posicionamento do balão de Brecilien/Caerleon (#cityThought).
@@ -12335,6 +12418,24 @@ let _bonusThoughtHideTimer = null;
 function bonusCityName(resKey){
   const c = Object.values(CITIES_BONUS).find(x => x.refine === resKey);
   return c ? c.nome : "";
+}
+// bak178: cidade bônus do item = a bônus do material principal da receita
+// (primeiro material: tábuas → Fort Sterling, tecido → Lymhurst,
+// pedra → Bridgewatch, couro → Martlock, barra → Thetford). Se o material
+// não tiver cidade bônus de refino, cai na cidade bônus de craft da
+// categoria do item. "" quando não dá para determinar.
+let _lastBonusCityItemKey = "";
+function itemBonusCity(){
+  const it = cur();
+  if(!it) return "";
+  const rec = craftRecipe(it, tier);
+  if(rec && rec.length){
+    const bc = bonusCityName(rec[0][0]);
+    if(bc) return bc;
+  }
+  const catKey = DAILYMAP[$("cat").value];
+  const cc = catKey ? Object.values(CITIES_BONUS).find(x => x.craft.includes(catKey)) : null;
+  return cc ? cc.nome : "";
 }
 function showBonusThought(resKey, anchorEl, msg){
   const bubble = $("bonusThought"); if(!bubble) return;
@@ -12448,9 +12549,9 @@ window.addEventListener("scroll", () => {
 // O carregamento da PÁGINA (#authLoading) já estava certo — o balão não
 // aparece nele — e não foi mexido.
 function hideAllThoughts(){
-  [_cityThoughtTimer, _cityThoughtHideTimer, _focusThoughtTimer, _focusThoughtHideTimer, _bonusThoughtTimer, _bonusThoughtHideTimer, _rateThoughtTimer, _rateThoughtHideTimer].forEach(t => { if(t) clearTimeout(t); });
-  _cityThoughtTimer = _cityThoughtHideTimer = _focusThoughtTimer = _focusThoughtHideTimer = _bonusThoughtTimer = _bonusThoughtHideTimer = _rateThoughtTimer = _rateThoughtHideTimer = null;
-  ["cityThought", "focusThought", "bonusThought", "rateThought"].forEach(id => {
+  [_cityThoughtTimer, _cityThoughtHideTimer, _focusThoughtTimer, _focusThoughtHideTimer, _bonusThoughtTimer, _bonusThoughtHideTimer, _rateThoughtTimer, _rateThoughtHideTimer, _prodCityThoughtTimer, _prodCityThoughtHideTimer].forEach(t => { if(t) clearTimeout(t); });
+  _cityThoughtTimer = _cityThoughtHideTimer = _focusThoughtTimer = _focusThoughtHideTimer = _bonusThoughtTimer = _bonusThoughtHideTimer = _rateThoughtTimer = _rateThoughtHideTimer = _prodCityThoughtTimer = _prodCityThoughtHideTimer = null;
+  ["cityThought", "focusThought", "bonusThought", "rateThought", "prodCityThought"].forEach(id => {
     const b = document.getElementById(id);
     if(b){ b.style.display = "none"; b.classList.remove("erasing"); b.classList.remove("show"); }
   });
@@ -12867,7 +12968,13 @@ function renderRouteSelect(){
 // Craft: compra de recursos em TODAS as 7 cidades, independente da cidade de craft.
 // Antes: em Caerleon/Brecilien só a própria cidade (grade nem aparecia) e nas demais
 // só Caerleon + 5 reais (sem Brecilien). O preço automático continua sendo o mais barato.
+// bak178: produção em Brecilien/Caerleon — os recursos só são comprados lá,
+// então a grade de compra mostra SÓ aquela cidade (com layout próprio).
+// Nas outras cidades de produção, as 7 cidades como antes.
 function craftBuyCities(){
+  const pc = $("buyCity").value;
+  if(pc === "Brecilien") return ["Brecilien"];
+  if(pc === "Caerleon") return ["Caerleon"];
   return ["Caerleon", ...ROYAL_CITIES, "Brecilien"];
 }
 function craftPickCity(id){
@@ -12934,10 +13041,13 @@ function renderDetail(){
     // bak175: na rota pronta não há refino — o chip "Cidade bônus" some da
     // linha daquele recurso e o lugar fica vazio, sem nada escrito.
     const bonusChip = (l.res && rt.refine) ? `<button type="button" class="chip craft-bonus-chip${RATE_BONUS[l.res] ? " on" : ""}" data-res="${l.res}" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}', this)">Cidade bônus</button>` : "";
-    const cityGrid = cities.length > 1 ? `<div class="rf-city-grid">
+    // bak178: produção em Brecilien/Caerleon — a grade mostra só aquela
+    // cidade, com layout próprio (borda e fundo diferentes).
+    const singleCls = cities.length === 1 ? (cities[0] === "Brecilien" ? " single-brecilien" : cities[0] === "Caerleon" ? " single-caerleon" : "") : "";
+    const cityGrid = cities.length >= 1 ? `<div class="rf-city-grid">
         ${cities.map(c => {
           const d = ((cp[c] || {})[modeNow]) || { price: 0, date: null };
-          return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" onclick="craftSelectCity('${l.id}','${c}','${l.res || ""}')">
+          return `<div class="rf-city-box${singleCls} ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" onclick="craftSelectCity('${l.id}','${c}','${l.res || ""}')">
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
@@ -13145,6 +13255,24 @@ function onVariant(){
   if(it && it.T.length && !it.T.includes(tier)) tier = it.T.find(t => t >= tier) || it.T[it.T.length - 1];
   const maxE = maxEnch(tier);
   if(ench > maxE) ench = maxE;
+
+  // bak178: ao trocar de item (estação/categoria/item), a cidade de
+  // produção já vem na cidade bônus do item. Só a troca de item mexe na
+  // cidade — tier/encanto e a troca manual de cidade não resetam a escolha
+  // do usuário (o balão #prodCityThought avisa quando ele sai da bônus).
+  const _itemKey = [ $("station")?.value, $("cat")?.value, $("item")?.value ].join("|");
+  if(_itemKey !== _lastBonusCityItemKey){
+    _lastBonusCityItemKey = _itemKey;
+    const bc = itemBonusCity();
+    if(bc && $("buyCity") && $("buyCity").value !== bc){
+      $("buyCity").value = bc;
+      syncCityCards("buyCityCards", "buyCity");
+      if(bc === "Brecilien") craftSaleCity = "Brecilien";
+      else if(bc === "Caerleon") craftSaleCity = "Black Market";
+      else craftSaleCity = bc;
+      hideProdCityThought();
+    }
+  }
 
   syncChips(); refresh(); renderToolPicker(); syncToolAvalonToggle();
   P = {}; CITY_P = {}; craftBuyCity = {}; CITY_PRICES_CACHE = {}; CITY_SALES_SPEED = {}; sel = 0; perDay = null;
@@ -17035,6 +17163,7 @@ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
 <div id="focusThought" role="status" aria-live="polite"></div>
 <div id="bonusThought" role="status" aria-live="polite"></div>
 <div id="rateThought" role="status" aria-live="polite"></div>
+<div id="prodCityThought" role="status" aria-live="polite"></div>
 <div id="fetchOverlay" aria-hidden="true"><div class="auth-loading-card">
   <h1>O Crafteiro</h1>
   <p>Buscando preço&hellip;</p>
