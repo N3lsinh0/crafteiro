@@ -1481,10 +1481,10 @@
                 <span class="focus-card-state">toque para ativar</span>
               </button>
             </div>
-            <div style="display: flex; justify-content: center; margin-top: 10px;">
-              <button type="button" class="toggle-btn-clean" id="premium" style="--tone:#e0a92e;" aria-pressed="false">
-                <span class="toggle-icon">✗</span>
-                <span class="toggle-text">Conta Premium</span>
+            <div style="margin-top: 10px;">
+              <button type="button" class="focus-card" id="premium" aria-pressed="false" style="width:100%">
+                <span class="focus-card-label">Conta Premium</span>
+                <span class="focus-card-state">toque para ativar</span>
               </button>
             </div>
           </div>
@@ -13142,7 +13142,7 @@ $("saleMode").addEventListener("input", () => applySalePrice(CITY_PRICES_CACHE[c
 $("premium").addEventListener("click", () => {
   const active = $("premium").getAttribute("aria-pressed") !== "true";
   $("premium").setAttribute("aria-pressed", String(active));
-  $("premium").querySelector(".toggle-icon").textContent = active ? "✓" : "✗";
+  $("premium").querySelector(".focus-card-state").textContent = active ? "ativo" : "toque para ativar";
   update();
 });
 $("toolAvalonToggle").addEventListener("click", () => {
