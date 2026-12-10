@@ -954,6 +954,14 @@
   .auth-loading-fill{ position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.75); animation:auth-fill 5s linear infinite; }
   .auth-loading-arc{ position:absolute; inset:0; animation:auth-arc-spin 2.4s linear infinite; }
   @keyframes auth-fill{ 0%{ height:0%; } 50%{ height:100%; } 100%{ height:0%; } }
+  /* Chuva de bolinhas com a cara do avatar (bak138): muitas bolinhas
+     pequenas caem da parte de cima da tela, rodando enquanto caem, e
+     acumulam embaixo enchendo o campo aos poucos. Sem enchimento preto —
+     o enchimento fica só na bolinha do DVD. Fica atrás do título/texto. */
+  .auth-rain{ position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none; }
+  .auth-rain-ball{ position:absolute; left:0; top:0; border-radius:50%; background:url(/avatar-loading.webp) center/cover no-repeat; border:1px solid var(--brass); box-sizing:border-box; will-change:transform; }
+  /* Quando a chuva está ativa, a bolinha do DVD some. */
+  #authLoading.loading-rain .auth-loading-ball{ display:none; }
   /* Buscar Preço (#fetchOverlay, bak137): enchimento só subindo, como
      era originalmente (0% → 80% → 100%), sem descer. */
   #fetchOverlay .auth-loading-fill{ animation:auth-fill-rise 5s linear infinite; }
@@ -1056,6 +1064,7 @@
      nem convidado lembrado. -->
 <div id="authLoading" class="auth-loading" aria-hidden="true">
   <div class="auth-loading-card">
+    <div class="auth-rain" aria-hidden="true"></div>
     <h1>O Crafteiro</h1>
     <p>Carregando&hellip;</p>
     <div class="auth-loading-ball">
@@ -2771,7 +2780,7 @@ let _authChecked = false;
 // sumia antes da bolha encher. Vale tanto para destravar o site quanto para
 // mostrar a tela de login: a tela de carregamento não libera a tela antes
 // da bolha encher.
-const AUTH_LOADING_MIN_MS = 5000;
+const AUTH_LOADING_MIN_MS = 6000;
 let _authLoadingShownAt = 0;
 let _authLockTimer = null;
 // Bolinha do carregamento estilo DVD (bak136): a bolinha do avatar quica
@@ -2800,10 +2809,7 @@ function dvdBallStart(overlay){
   // posição e direção aleatórias a cada carregamento.
   const sx = Math.random() < 0.5 ? -1 : 1;
   const sy = Math.random() < 0.5 ? -1 : 1;
-  // hits: quantas vezes a bolinha já bateu nas letras neste encontro;
-  // passThrough: atravessando por trás das letras sem bater; inTitle:
-  // estava sobre o título no frame anterior (para zerar o contador ao sair).
-  const st = { x: Math.random() * maxX0, y: Math.random() * maxY0, dx: 4.5 * sx, dy: 4.1 * sy, hits: 0, passThrough: false, inTitle: false, raf: 0 };
+  const st = { x: Math.random() * maxX0, y: Math.random() * maxY0, dx: 4.5 * sx, dy: 4.1 * sy, raf: 0 };
   _dvdBalls.set(overlay, st);
   // Já aparece na posição sorteada (de repente, sem fade-in).
   ball.style.left = st.x + 'px';
@@ -2817,50 +2823,46 @@ function dvdBallStart(overlay){
     if(st.x >= maxX){ st.x = maxX; st.dx = -Math.abs(st.dx); }
     if(st.y <= 0){ st.y = 0; st.dy = Math.abs(st.dy); }
     if(st.y >= maxY){ st.y = maxY; st.dy = -Math.abs(st.dy); }
-    // Rebote nas letras do título "O Crafteiro" (bak136/bak138): a bolinha
-    // pode bater nas letras até 2 vezes seguidas; depois ela atravessa por
-    // trás delas sem bater. Quando sai da área do título, o contador zera
-    // e ela pode bater de novo. O rebote é limpo — a bolinha é empurrada
-    // para fora da área do título e a direção é invertida conforme o lado
-    // de onde ela veio, então ela nunca para, treme ou fica presa.
+    // As letras do título "O Crafteiro" são um obstáculo sólido (bak138):
+    // a bolinha NUNCA passa por cima/por trás das letras — quando encosta
+    // nelas, ela rebate e vai para outro lado. O rebote é limpo — a bolinha
+    // é empurrada para fora da área do título — e o ângulo de saída é
+    // sorteado dentro de um cone de ±70° em volta da normal da face
+    // atingida: assim ela bate uma ou duas vezes e depois segue, sem cair
+    // num ciclo repetido e sem ficar presa quicando no mesmo lugar. A
+    // velocidade total não muda no rebote.
     const title = card.querySelector('h1');
     if(title){
       const tr = title.getBoundingClientRect();
       const tx = tr.left - box.left, ty = tr.top - box.top, tw = tr.width, th = tr.height;
-      const overlap = st.x < tx + tw && st.x + 72 > tx && st.y < ty + th && st.y + 72 > ty;
-      if(overlap){
-        if(st.hits < 2){
-          const wasLeft = px + 72 <= tx;
-          const wasRight = px >= tx + tw;
-          const wasAbove = py + 72 <= ty;
-          const wasBelow = py >= ty + th;
-          if(wasLeft){ st.dx = -Math.abs(st.dx); st.x = tx - 72; }
-          else if(wasRight){ st.dx = Math.abs(st.dx); st.x = tx + tw; }
-          else if(wasAbove){ st.dy = -Math.abs(st.dy); st.y = ty - 72; }
-          else if(wasBelow){ st.dy = Math.abs(st.dy); st.y = ty + th; }
-          else {
-            // Já estava sobreposta (ex.: nasceu em cima do título): sai pelo
-            // lado de menor penetração, para não ficar presa.
-            const penL = (st.x + 72) - tx, penR = (tx + tw) - st.x;
-            const penT = (st.y + 72) - ty, penB = (ty + th) - st.y;
-            const minPen = Math.min(penL, penR, penT, penB);
-            if(minPen === penL){ st.dx = -Math.abs(st.dx); st.x = tx - 72; }
-            else if(minPen === penR){ st.dx = Math.abs(st.dx); st.x = tx + tw; }
-            else if(minPen === penT){ st.dy = -Math.abs(st.dy); st.y = ty - 72; }
-            else { st.dy = Math.abs(st.dy); st.y = ty + th; }
-          }
-          st.hits++;
-        } else {
-          // Já bateu 2 vezes: atravessa por trás das letras sem bater.
-          st.passThrough = true;
+      if(st.x < tx + tw && st.x + 72 > tx && st.y < ty + th && st.y + 72 > ty){
+        const wasLeft = px + 72 <= tx;
+        const wasRight = px >= tx + tw;
+        const wasAbove = py + 72 <= ty;
+        const wasBelow = py >= ty + th;
+        // Normal da face atingida, em graus (y para baixo na tela):
+        // esquerda=180, direita=0, cima=270, baixo=90.
+        let nx;
+        if(wasLeft){ st.x = tx - 72; nx = 180; }
+        else if(wasRight){ st.x = tx + tw; nx = 0; }
+        else if(wasAbove){ st.y = ty - 72; nx = 270; }
+        else if(wasBelow){ st.y = ty + th; nx = 90; }
+        else {
+          // Já estava sobreposta (ex.: nasceu em cima do título): sai pelo
+          // lado de menor penetração, para não ficar presa.
+          const penL = (st.x + 72) - tx, penR = (tx + tw) - st.x;
+          const penT = (st.y + 72) - ty, penB = (ty + th) - st.y;
+          const minPen = Math.min(penL, penR, penT, penB);
+          if(minPen === penL){ st.x = tx - 72; nx = 180; }
+          else if(minPen === penR){ st.x = tx + tw; nx = 0; }
+          else if(minPen === penT){ st.y = ty - 72; nx = 270; }
+          else { st.y = ty + th; nx = 90; }
         }
-      } else if(st.inTitle && st.passThrough){
-        // Saiu da área do título depois de atravessar: zera o contador
-        // para poder bater de novo no próximo encontro.
-        st.hits = 0;
-        st.passThrough = false;
+        const sp = Math.hypot(st.dx, st.dy) || 6.06;
+        const ang = (nx + (Math.random() - 0.5) * 140) * Math.PI / 180;
+        st.dx = Math.cos(ang) * sp;
+        st.dy = Math.sin(ang) * sp;
       }
-      st.inTitle = overlap;
     }
     ball.style.left = st.x + 'px';
     ball.style.top = st.y + 'px';
@@ -2872,13 +2874,115 @@ function dvdBallStop(overlay){
   const st = overlay && _dvdBalls.get(overlay);
   if(st){ cancelAnimationFrame(st.raf); _dvdBalls.delete(overlay); }
 }
+// Chuva de bolinhas com a cara do avatar (bak138): muitas bolinhas pequenas
+// caem da parte de cima da tela, rodando enquanto caem, e acumulam embaixo
+// enchendo o campo aos poucos. Quando a bolinha pousa (no fundo ou em cima
+// de outra), ela para de rodar. Sem enchimento preto — o enchimento fica só
+// na bolinha do DVD. Vale só para a abertura do site (#authLoading) e
+// alterna com o DVD a cada carregamento (localStorage).
+const _rainAnims = new Map();
+const RAIN_MAX_BALLS = 150;
+const RAIN_SPAWN_MS = 40;
+const RAIN_COL_W = 24;
+function rainStart(overlay){
+  if(!overlay || typeof requestAnimationFrame !== 'function') return;
+  const card = overlay.querySelector('.auth-loading-card');
+  const box = overlay.querySelector('.auth-rain');
+  if(!card || !box) return;
+  rainStop(overlay);
+  const rect = card.getBoundingClientRect();
+  const W = Math.max(0, rect.width), H = Math.max(0, rect.height);
+  const cols = Math.max(1, Math.ceil(W / RAIN_COL_W));
+  const st = { W, H, cols, pile: new Array(cols).fill(0), balls: [], spawned: 0, lastSpawn: 0, raf: 0 };
+  _rainAnims.set(overlay, st);
+  const step = () => {
+    const now = Date.now();
+    // Uma bolinha nova a cada ~40ms, até 150 — uma chuva que enche o campo.
+    if(st.spawned < RAIN_MAX_BALLS && now - st.lastSpawn >= RAIN_SPAWN_MS){
+      st.lastSpawn = now;
+      st.spawned++;
+      const size = 14 + Math.random() * 10; // 14–24px
+      const el = document.createElement('div');
+      el.className = 'auth-rain-ball';
+      el.style.width = size + 'px';
+      el.style.height = size + 'px';
+      box.appendChild(el);
+      const b = {
+        el, size,
+        x: Math.random() * Math.max(0, W - size),
+        y: -size - Math.random() * 40,
+        vy: 2.5 + Math.random() * 2, // 2.5–4.5 px/frame
+        ang: Math.random() * 360,
+        va: (2 + Math.random() * 5) * (Math.random() < 0.5 ? -1 : 1),
+        landed: false
+      };
+      el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.ang + 'deg)';
+      st.balls.push(b);
+    }
+    for(const b of st.balls){
+      if(b.landed) continue;
+      b.y += b.vy;
+      b.ang += b.va;
+      const col = Math.min(cols - 1, Math.max(0, Math.floor((b.x + b.size / 2) / RAIN_COL_W)));
+      const floorY = H - st.pile[col];
+      if(b.y + b.size >= floorY){
+        // Pousou no fundo ou em cima de outra: para de descer e de rodar.
+        b.y = floorY - b.size;
+        b.landed = true;
+        st.pile[col] += b.size * 0.8;
+      }
+      b.el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.ang + 'deg)';
+    }
+    st.raf = requestAnimationFrame(step);
+  };
+  st.raf = requestAnimationFrame(step);
+}
+function rainStop(overlay){
+  const st = overlay && _rainAnims.get(overlay);
+  if(st){ cancelAnimationFrame(st.raf); _rainAnims.delete(overlay); }
+  const box = overlay && overlay.querySelector('.auth-rain');
+  if(box) box.innerHTML = '';
+}
+// Alterna a animação da abertura entre DVD e chuva a cada carregamento.
+// Guarda a última usada em localStorage; sem nada guardado, começa com a chuva.
+let _authLoadingStyle = null; // "dvd" | "rain" | null
+function pickLoadingStyle(){
+  let last = null;
+  try { last = localStorage.getItem('crafteiro_loading_style_v1'); } catch(e){}
+  const next = last === 'rain' ? 'dvd' : 'rain';
+  try { localStorage.setItem('crafteiro_loading_style_v1', next); } catch(e){}
+  return next;
+}
+function authLoadingAnimStart(loading){
+  if(!loading) return;
+  // Se já está rodando uma animação nesta exibição, não troca nem reinicia.
+  if(_authLoadingStyle && !loading.hidden) return;
+  const style = pickLoadingStyle();
+  _authLoadingStyle = style;
+  if(style === 'rain'){
+    loading.classList.add('loading-rain');
+    dvdBallStop(loading);
+    rainStart(loading);
+  } else {
+    loading.classList.remove('loading-rain');
+    rainStop(loading);
+    dvdBallStart(loading);
+  }
+}
+function authLoadingAnimStop(loading){
+  if(!loading) return;
+  dvdBallStop(loading);
+  rainStop(loading);
+  loading.classList.remove('loading-rain');
+  _authLoadingStyle = null;
+}
 function setAuthLocked(locked){
   if(_authLockTimer){ clearTimeout(_authLockTimer); _authLockTimer = null; }
   // Usa getElementById direto (não $): esta função roda no carregamento,
   // antes da definição de $ mais abaixo, e $ ainda estaria em TDZ.
   const gate = document.getElementById("loginGate");
   const loading = document.getElementById("authLoading");
-  // Se a tela de carregamento está visível e ainda não deu 5s, espera o
+  // Se a tela de carregamento está visível e ainda não deu 6s, espera o
   // restante antes de trocar de tela (destravar ou mostrar o login).
   if(loading && !loading.hidden && _authLoadingShownAt){
     const elapsed = Date.now() - _authLoadingShownAt;
@@ -2891,13 +2995,13 @@ function setAuthLocked(locked){
   if(!locked){
     // Destrava: some com a tela de login e com o carregamento.
     if(gate) gate.hidden = true;
-    if(loading){ loading.hidden = true; dvdBallStop(loading); }
+    if(loading){ loading.hidden = true; authLoadingAnimStop(loading); }
     return;
   }
   if(_authChecked){
     // Verificação já feita (ex: clicou em "Sair"): mostra a tela de login.
     if(gate) gate.hidden = false;
-    if(loading){ loading.hidden = true; dvdBallStop(loading); }
+    if(loading){ loading.hidden = true; authLoadingAnimStop(loading); }
   } else {
     // Verificação ainda em andamento: mostra só o carregamento neutro,
     // nunca a tela de login.
@@ -2905,7 +3009,7 @@ function setAuthLocked(locked){
     if(loading){
       if(loading.hidden || !_authLoadingShownAt) _authLoadingShownAt = Date.now();
       loading.hidden = false;
-      dvdBallStart(loading);
+      authLoadingAnimStart(loading);
     }
   }
 }
