@@ -12627,7 +12627,7 @@ function routes(){
     const r = RES[resKey], lv = k ? `_LEVEL${k}@${k}` : "", tag = k ? "." + k : "";
     const gross = n * baseQty;
     const mat = Math.ceil(mul(gross, 1 - rateC()));
-    if(!raw) return { mat, lines: [{ label: `${resGameLabel(r.ref, t, k) || r.refNome} T${t}${tag}`, id: `T${t}_${r.ref}${lv}`, qty: mat, gross }] };
+    if(!raw) return { mat, lines: [{ label: `${resGameLabel(r.ref, t, k) || r.refNome} T${t}${tag}`, id: `T${t}_${r.ref}${lv}`, qty: mat, gross, res: resKey }] };
     const rr = rateR(resKey);
     const lines = [{ label: `${resGameLabel(r.raw, t, k) || r.rawNome} T${t}${tag}`, id: `T${t}_${r.raw}${lv}`, qty: Math.ceil(mul(mul(mat, FIBERS_PER_REF[t]), 1 - rr)), take: takeQty(FIBERS_PER_REF[t], mat, rr), gross: gross * FIBERS_PER_REF[t], res: resKey }];
     if(t > 2){
