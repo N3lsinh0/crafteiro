@@ -136,11 +136,12 @@
   .floatbtn-container {
     position: fixed; left: 0; right: 0; bottom: 12px; z-index: 50; display: flex; justify-content: center; pointer-events: none;
   }
-  /* Botãozinho de recarregar o site (bak146, temporário): bem pequeno e
-     discreto, logo em cima do "Buscar Preço" flutuante. Só aparece para o
-     dono (OWNER_EMAIL), via updateReportBtnVisibility(). */
+  /* Botãozinho de recarregar o site (bak146, temporário; bak147: movido
+     para o topo, ao lado da foto do login — não fica mais em cima do
+     "Buscar Preço"). Bem pequeno e discreto, no topo da tela. Só aparece
+     para o dono (OWNER_EMAIL), via updateReportBtnVisibility(). */
   .reload-site-btn {
-    position: fixed; left: 50%; transform: translateX(-50%); bottom: 72px; z-index: 50;
+    flex: none;
     width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line);
     background: rgba(23, 18, 8, 0.9); color: var(--brass); font-size: 15px; line-height: 1;
     display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
@@ -1161,6 +1162,9 @@
     <!-- Resumo do bônus do dia no topo (bak128): só foto do item, nome e %,
          sem seta. Fica na mesma linha da foto do login, à esquerda. -->
     <div id="topBonus" class="top-bonus" aria-live="polite"></div>
+    <!-- Botãozinho de recarregar o site (bak147, temporário): no topo, ao
+         lado da foto do login. Só para o dono, via updateReportBtnVisibility(). -->
+    <button id="reloadSiteBtn" class="reload-site-btn" type="button" title="Recarregar o site" onclick="location.reload()" hidden>⟳</button>
     <!-- Área do usuário (topo, perto do menu): login com Google VISÍVEL, mas
          OPCIONAL e SEM BLOQUEAR NADA — o site continua livre com ou sem login.
          A área é discreta e limpa: só um ícone de usuário pequeno, alinhado
@@ -2173,11 +2177,6 @@
 <div class="floatbtn-container" id="alchFloatBtnContainer" style="display: none;">
   <button id="alchFetch" class="btn btn--primary" type="button" style="background:linear-gradient(135deg,#22d3ee,#0e7490);box-shadow:0 8px 20px rgba(34,211,238,0.4);">🔍 Buscar Preço</button>
 </div>
-
-<!-- Botãozinho de recarregar o site (bak146, temporário): só para o dono,
-     logo em cima do "Buscar Preço" flutuante. -->
-<button id="reloadSiteBtn" class="reload-site-btn" type="button" title="Recarregar o site" onclick="location.reload()" hidden>⟳</button>
-
 
 <!-- Reportar falha: o botão agora fica no topo, ao lado da área do usuário
      (perto do menu) — não é mais flutuante no canto inferior. Modal abaixo. -->
