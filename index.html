@@ -702,8 +702,17 @@
   #bonusThought.below::before { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid #1a1206; }
   #bonusThought.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 10px solid #fff8e1; }
   #bonusThought.below { transform-origin: 50% 0; }
+  /* Balão das barracas de refino congeladas (bak175): mesmo estilo do
+     #cityThought/#focusThought/#bonusThought. */
+  #rateThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #rateThought.show { opacity: 1; transform: scale(1); }
+  #rateThought::before { content: ""; position: absolute; left: var(--tail-x, 50%); bottom: -14px; margin-left: -11px; border: 11px solid transparent; border-top: 14px solid #1a1206; border-bottom: 0; }
+  #rateThought::after { content: ""; position: absolute; left: var(--tail-x, 50%); bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top: 10px solid #fff8e1; border-bottom: 0; }
+  #rateThought.below::before { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid #1a1206; }
+  #rateThought.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 10px solid #fff8e1; }
+  #rateThought.below { transform-origin: 50% 0; }
   /* bak174: saída de TODOS os balões (#cityThought, #focusThought,
-     #bonusThought) — apaga devagar numa linha diagonal inclinada para a
+     #bonusThought, #rateThought) — apaga devagar numa linha diagonal inclinada para a
      direita (nem vertical, nem horizontal), sem borracha aparecendo. A
      borda do apagamento varre o balão da esquerda para a direita, com a
      parte de cima da linha adiantada para a direita em relação à de baixo.
@@ -713,7 +722,7 @@
     50% { clip-path: polygon(70% 0%, 100% 0%, 100% 100%, 40% 100%); }
     100% { clip-path: polygon(130% 0%, 130% 0%, 100% 100%, 100% 100%); }
   }
-  #cityThought.erasing, #focusThought.erasing, #bonusThought.erasing { animation: thought-erase-out 1s linear forwards; }
+  #cityThought.erasing, #focusThought.erasing, #bonusThought.erasing, #rateThought.erasing { animation: thought-erase-out 1s linear forwards; }
   .mode-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
   .mode-box { border: 2px solid #0d0a07; border-radius: 12px; background: var(--panel-glass); box-shadow: 0 3px 0 rgba(0,0,0,0.45); padding: 6px 8px; cursor: pointer; text-align: center; }
   .mode-box.selected { border-color: var(--brass); }
@@ -12368,8 +12377,68 @@ function hideBonusThought(){
 }
 document.addEventListener("click", e => {
   const bubble = $("bonusThought");
-  if(bubble && bubble.style.display === "block" && !bubble.contains(e.target) && !e.target.closest(".craft-bonus-chip")) hideBonusThought();
+  // bak175: tocar no próprio balão também fecha (antes só fora dele), e
+  // rolar a página fecha, para o balão não ficar preso no topo enquanto o
+  // conteúdo rola (ele é position:fixed). O chip continua fora: tocar nele
+  // só liga/desliga, sem fechar o balão na hora.
+  if(bubble && bubble.style.display === "block" && !e.target.closest(".craft-bonus-chip")) hideBonusThought();
 });
+window.addEventListener("scroll", () => {
+  const bubble = $("bonusThought");
+  if(bubble && bubble.style.display === "block") hideBonusThought();
+}, { capture: true, passive: true });
+// Balão das barracas de refino congeladas (bak175): ao clicar numa barraca
+// de refino congelada (rota pronta), aparece por 4s explicando que não há
+// nada para refinar. Mesmo estilo, posicionamento e saída dos outros balões
+// (apaga devagar na diagonal, .erasing — bak174). O rabinho acompanha a
+// barraca clicada, como no #bonusThought (bak173).
+let _rateThoughtTimer = null;
+let _rateThoughtHideTimer = null;
+function showRateThought(anchorEl){
+  const bubble = $("rateThought"); if(!bubble) return;
+  bubble.textContent = "Não tem nada para refinar, o material já está pronto.";
+  bubble.classList.remove("below");
+  if(_rateThoughtHideTimer){ clearTimeout(_rateThoughtHideTimer); _rateThoughtHideTimer = null; }
+  bubble.classList.remove("erasing"); // bak174: reabrir limpa o apagamento
+  bubble.style.display = "block";
+  const r = anchorEl.getBoundingClientRect();
+  const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+  let left = r.left + r.width / 2 - bw / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
+  const tailX = Math.max(18, Math.min(r.left + r.width / 2 - left, bw - 18));
+  bubble.style.setProperty("--tail-x", tailX + "px");
+  let top = r.top - bh - 20; // espaço para o rabinho abaixo do balão
+  if(top < 8){ top = r.bottom + 20; bubble.classList.add("below"); }
+  bubble.style.left = left + "px";
+  bubble.style.top = top + "px";
+  // Força o reflow para a transição de abertura rodar do estado fechado.
+  void bubble.offsetWidth;
+  bubble.classList.add("show");
+  clearTimeout(_rateThoughtTimer);
+  _rateThoughtTimer = setTimeout(hideRateThought, 4000);
+}
+function hideRateThought(){
+  const bubble = $("rateThought"); if(!bubble) return;
+  clearTimeout(_rateThoughtTimer);
+  if(bubble.style.display !== "block" || bubble.classList.contains("erasing")) return;
+  // bak174: sai apagando devagar na diagonal inclinada para a direita.
+  bubble.classList.add("erasing");
+  if(_rateThoughtHideTimer) clearTimeout(_rateThoughtHideTimer);
+  _rateThoughtHideTimer = setTimeout(() => {
+    bubble.style.display = "none";
+    bubble.classList.remove("erasing");
+    bubble.classList.remove("show");
+  }, 1000);
+}
+document.addEventListener("click", e => {
+  const bubble = $("rateThought");
+  // bak175: tocar no próprio balão também fecha; rolar a página fecha.
+  if(bubble && bubble.style.display === "block" && !e.target.closest(".rate-frozen")) hideRateThought();
+});
+window.addEventListener("scroll", () => {
+  const bubble = $("rateThought");
+  if(bubble && bubble.style.display === "block") hideRateThought();
+}, { capture: true, passive: true });
 // Cartões de categoria do Refino: 5 materiais numa linha, como as estações
 // do Craft. O ícone é o recurso refinado no tier atual (T{tier}_STONEBLOCK...).
 function renderRfCatCards(){
@@ -12548,7 +12617,17 @@ const valueMult = (t, k) => 16 * Math.pow(2, t - 4 + k);
 const refUnitFee = (t, k, resIdx) => {
   if (t < 2) return 0;
   const rateInput = document.getElementById("rateR" + resIdx);
-  const rate = rateInput ? parseFloat(rateInput.value) || 0 : num("rateR0");
+  // bak175: na rota pronta não há input rateR{n} (barracas congeladas) — o
+  // fallback num("rateR0") quebrava (elemento não existe) e o update() todo
+  // abortava antes de recriar as caixinhas. Sem input, usa o valor guardado
+  // (ou 400, o mesmo da caixinha "_" da rota pronta antes), só para avaliar
+  // a rota crua no comparador; na rota pronta o custo de refino é 0.
+  let rate;
+  if (rateInput) rate = parseFloat(rateInput.value) || 0;
+  else {
+    const r0 = document.getElementById("rateR0");
+    rate = r0 ? parseFloat(r0.value) || 0 : (RATE_R_VAL["_"] ?? 400);
+  }
   return valueMult(t, k) * NUTRITION * rate / 100;
 };
 const craftUnitFee = (it, t, k) => (craftRecipe(it, t).reduce((s, [, q]) => s + q, 0) * valueMult(t, k) + (it.av || 0) * Math.pow(2, t - 4)) * NUTRITION * num("rateC") / 100;
@@ -12583,13 +12662,36 @@ function calcFocusCostPerUnitRefine(t, k, resKey, force){
 const RATE_R_VAL = {};
 const RATE_BONUS = {};
 let rateRSig = "";
-function renderRateR(refs){
-  const list = refs && refs.length ? refs.map(r => r.res) : ["_"];
-  const sig = list.join(",");
+function renderRateR(refs, pronto){
+  // bak175: na rota pronta não há nada para refinar — as DUAS barracas de
+  // refino ficam congeladas (desabilitadas, sem data-res e sem id rateR{n}),
+  // uma por material da receita, e o clique em qualquer uma mostra o balão
+  // explicando. Com 1 só material, a 2ª caixinha fica congelada genérica,
+  // para manter sempre 3 caixinhas no "Custo das barracas" (bak165).
+  const mats = pronto ? craftRecipe(cur(), tier).map(([rk]) => rk) : null;
+  const list = pronto ? mats : (refs && refs.length ? refs.map(r => r.res) : ["_"]);
+  const sig = (pronto ? "pronto:" : "") + list.join(",");
   if(sig === rateRSig) return;
   rateRSig = sig;
   const grid = $("stationRatesGrid");
   while(grid.children.length > 1) grid.removeChild(grid.lastChild);
+  if(pronto){
+    list.forEach(res => {
+      const div = document.createElement("div");
+      div.className = "field rate-frozen";
+      div.innerHTML = `<label>Taxa refino${RES[res] ? " " + RES[res].refNome : ""}</label><input type="number" min="0" value="" placeholder="—" disabled>`;
+      div.addEventListener("click", () => showRateThought(div));
+      grid.appendChild(div);
+    });
+    if(list.length === 1){
+      const fz = document.createElement("div");
+      fz.className = "field rate-frozen";
+      fz.innerHTML = `<label>Taxa refino</label><input type="number" min="0" value="" placeholder="—" disabled>`;
+      fz.addEventListener("click", () => showRateThought(fz));
+      grid.appendChild(fz);
+    }
+    return;
+  }
   list.forEach((res, idx) => {
     const div = document.createElement("div");
     div.className = "field";
@@ -12779,7 +12881,10 @@ window.craftToggleBonus = (res, el) => { RATE_BONUS[res] = !RATE_BONUS[res]; if(
 // Clicar numa cidade que não é bônus só seleciona a cidade, sem balão.
 window.craftSelectCity = (id, city, res) => {
   craftBuyCity[id] = city; applyCityPrices();
-  const isBonusCity = res && bonusCityName(res) === city;
+  // bak175: na rota pronta não há refino — clicar na cidade bônus só
+  // seleciona a cidade, sem ativar o chip (que nem aparece) nem o balão.
+  const rt = routes()[sel];
+  const isBonusCity = res && rt && rt.refine && bonusCityName(res) === city;
   if(isBonusCity) RATE_BONUS[res] = true;
   renderDetail();
   if(isBonusCity){
@@ -12801,7 +12906,9 @@ function renderDetail(){
     const curCity = craftPickCity(l.id);
     const stock = stockEff(l.id);
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
-    const bonusChip = l.res ? `<button type="button" class="chip craft-bonus-chip${RATE_BONUS[l.res] ? " on" : ""}" data-res="${l.res}" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}', this)">Cidade bônus</button>` : "";
+    // bak175: na rota pronta não há refino — o chip "Cidade bônus" some da
+    // linha daquele recurso e o lugar fica vazio, sem nada escrito.
+    const bonusChip = (l.res && rt.refine) ? `<button type="button" class="chip craft-bonus-chip${RATE_BONUS[l.res] ? " on" : ""}" data-res="${l.res}" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}', this)">Cidade bônus</button>` : "";
     const cityGrid = cities.length > 1 ? `<div class="rf-city-grid">
         ${cities.map(c => {
           const d = ((cp[c] || {})[modeNow]) || { price: 0, date: null };
@@ -12876,7 +12983,7 @@ function update(){
   if(rt){
     rt.lines.forEach((l, i) => { const t = stockLeft(l.id, l.qty) * unit(l.id); cost += t; const c = $("td" + i); if(c) c.textContent = money(t); });
     const refs = (rt.refs || []);
-    renderRateR(rt.refine && refs.length ? refs : null);
+    renderRateR(rt.refine && refs.length ? refs : null, !!(rt && !rt.refine));
 
     let refCost = 0;
     if (rt.refine && refs.length > 0) {
@@ -16898,6 +17005,7 @@ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
 <div id="cityThought" role="status" aria-live="polite"></div>
 <div id="focusThought" role="status" aria-live="polite"></div>
 <div id="bonusThought" role="status" aria-live="polite"></div>
+<div id="rateThought" role="status" aria-live="polite"></div>
 <div id="fetchOverlay" aria-hidden="true"><div class="auth-loading-card">
   <h1>O Crafteiro</h1>
   <p>Buscando preço&hellip;</p>
