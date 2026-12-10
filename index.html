@@ -570,8 +570,12 @@
     overflow-wrap: break-word;
     word-break: break-word;
   }
-  /* Taxas do Craft: caixas alinhadas 2 por linha (Taxa craft + taxas de refino). */
+  /* Taxas do Craft: 3 caixinhas por linha, menores e alinhadas (bak142). */
   #stationRatesGrid .field { margin-bottom: 0; min-width: 0; }
+  #stationRatesGrid .field label { font-size: 0.62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stationRatesGrid .field input { font-size: 0.8rem; padding: 0 7px; }
+  /* Título "Custo das barracas" (Craft): centralizado e letra menor (bak142). */
+  h2.costs-title { justify-content: center; text-align: center; font-size: 0.85rem; }
   /* Estoque ao lado do nome do recurso: etiqueta + campo compacto + liga/desliga. */
   .stock-inline { display: flex; gap: 4px; align-items: center; flex: none; }
   .stock-inline > span { font-size: 0.65rem; color: var(--mute); white-space: nowrap; }
@@ -965,8 +969,11 @@
      o enchimento fica só na bolinha do DVD. Fica atrás do título/texto. */
   .auth-rain{ position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none; }
   .auth-rain-ball{ position:absolute; left:0; top:0; border-radius:50%; background:url(/avatar-loading.webp) center/cover no-repeat; border:1px solid var(--brass); box-sizing:border-box; will-change:transform; }
-  /* Quando a chuva está ativa, a bolinha do DVD some. */
-  #authLoading.loading-rain .auth-loading-ball{ display:none; }
+  /* A bolinha do DVD só aparece quando o DVD está ativo (bak142, bug):
+     por padrão ela fica escondida, então na chuva ela nunca aparece,
+     nem antes do JS rodar. */
+  #authLoading .auth-loading-ball{ display:none; }
+  #authLoading.loading-dvd .auth-loading-ball{ display:block; }
   /* Buscar Preço (#fetchOverlay, bak137): enchimento só subindo, como
      era originalmente (0% → 80% → 100%), sem descer. */
   #fetchOverlay .auth-loading-fill{ animation:auth-fill-rise 5s linear infinite; }
@@ -1067,7 +1074,7 @@
      se há usuário logado ou convidado lembrado. Sem botões de login: a tela
      de login só aparece depois dessa verificação, e só se não houver login
      nem convidado lembrado. -->
-<div id="authLoading" class="auth-loading" aria-hidden="true">
+<div id="authLoading" class="auth-loading" aria-hidden="true" hidden>
   <div class="auth-loading-card">
     <div class="auth-rain" aria-hidden="true"></div>
     <h1>O Crafteiro</h1>
@@ -1419,11 +1426,11 @@
         <p class="msg" id="msg" role="alert"></p>
 
         <section class="panel">
-          <h2>Custos da rota</h2>
+          <h2 class="costs-title">Custo das barracas</h2>
           <select id="routeSel" hidden></select>
-          <div id="stationRatesGrid" style="margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-            <div class="field"><label for="rateC">Taxa craft (por 100 nut.)</label><input id="rateC" type="number" min="0" value="400"></div>
-            <div id="rateRPlaceholder" class="field"><label for="rateR0">Taxa refino (por 100 nut.)</label><input id="rateR0" type="number" min="0" value="400"></div>
+          <div id="stationRatesGrid" style="margin-top:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+            <div class="field"><label for="rateC">Taxa craft</label><input id="rateC" type="number" min="0" value="400"></div>
+            <div id="rateRPlaceholder" class="field"><label for="rateR0">Taxa refino</label><input id="rateR0" type="number" min="0" value="400"></div>
           </div>
 
           <p class="hint" id="rrrInfo" style="margin:8px 0"></p>
@@ -1569,7 +1576,7 @@
           <div class="field"><label>Categoria / Material</label><select id="rfResCat" hidden></select><div class="station-cards" id="rfResCatCards"></div></div>
           <div class="rf-grid-2">
             <div class="field"><label for="rfCount">Qtd a produzir </label><input id="rfCount" type="number" min="1" value="100" onfocus="this.select()"></div>
-            <div class="field"><label for="rfRate">Taxa da estação (por 100 nut.)</label><input id="rfRate" type="number" min="0" value="400" onfocus="this.select()"></div>
+            <div class="field"><label for="rfRate">Taxa da estação</label><input id="rfRate" type="number" min="0" value="400" onfocus="this.select()"></div>
           </div>
           <div class="field"><label>Cidades</label><select id="rfRefCity" hidden></select><div class="city-cards" id="rfRefCityCards"></div></div>
 
@@ -1735,9 +1742,9 @@
           </div>
 
           <div class="rf-grid-2">
-            <div class="field"><label id="foodRateLabel" for="foodRate">Taxa da Barraca (por 100 nut.)</label><input id="foodRate" type="number" min="0" value="820" onfocus="this.select()"></div>
-            <div class="field"><label for="foodRateMoinho">Taxa do Moinho (por 100 nut.)</label><input id="foodRateMoinho" type="number" min="0" value="999" onfocus="this.select()"></div>
-            <div class="field"><label for="foodRateAcougue">Taxa do Açougue (por 100 nut.)</label><input id="foodRateAcougue" type="number" min="0" value="950" onfocus="this.select()"></div>
+            <div class="field"><label id="foodRateLabel" for="foodRate">Taxa da Barraca</label><input id="foodRate" type="number" min="0" value="820" onfocus="this.select()"></div>
+            <div class="field"><label for="foodRateMoinho">Taxa do Moinho</label><input id="foodRateMoinho" type="number" min="0" value="999" onfocus="this.select()"></div>
+            <div class="field"><label for="foodRateAcougue">Taxa do Açougue</label><input id="foodRateAcougue" type="number" min="0" value="950" onfocus="this.select()"></div>
           </div>
 
           <div class="field center-header" style="margin-top:6px">
@@ -1873,7 +1880,7 @@
           <div style="margin-bottom:8px; font-size:0.75rem; color:var(--mute); background:rgba(15,23,42,0.6); padding:6px 10px; border-radius:6px; border:1px solid var(--line);" id="bBatchInfo"></div>
           <div class="rf-grid-2">
             <div class="field"><label for="bCity">Cidade do Açougue</label><select id="bCity"></select></div>
-            <div class="field"><label for="bRate">Taxa do Açougue (por 100 nut.)</label><input id="bRate" type="number" min="0" value="950" onfocus="this.select()"></div>
+            <div class="field"><label for="bRate">Taxa do Açougue</label><input id="bRate" type="number" min="0" value="950" onfocus="this.select()"></div>
           </div>
           <div style="display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
             <button type="button" class="toggle-btn-clean" id="bBonusCity" style="--tone:#e0a92e;" aria-pressed="false">
@@ -2033,7 +2040,7 @@
             <div class="field"><label for="alchCraftCity">Cidade de produção</label><select id="alchCraftCity"></select></div>
           </div>
           <div class="rf-grid-2">
-            <div class="field"><label for="alchRate">Taxa do Laboratório (por 100 nut.)</label><input id="alchRate" type="number" min="0" value="820" onfocus="this.select()"></div>
+            <div class="field"><label for="alchRate">Taxa do Laboratório</label><input id="alchRate" type="number" min="0" value="820" onfocus="this.select()"></div>
           </div>
           <div style="display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
             <button type="button" class="toggle-btn-clean" id="alchFocoToggle" style="--tone:#10b981;" aria-pressed="false">
@@ -2966,10 +2973,12 @@ function authLoadingAnimStart(loading){
   _authLoadingStyle = style;
   if(style === 'rain'){
     loading.classList.add('loading-rain');
+    loading.classList.remove('loading-dvd');
     dvdBallStop(loading);
     rainStart(loading);
   } else {
     loading.classList.remove('loading-rain');
+    loading.classList.add('loading-dvd');
     rainStop(loading);
     dvdBallStart(loading);
   }
@@ -2979,6 +2988,7 @@ function authLoadingAnimStop(loading){
   dvdBallStop(loading);
   rainStop(loading);
   loading.classList.remove('loading-rain');
+  loading.classList.remove('loading-dvd');
   _authLoadingStyle = null;
 }
 function setAuthLocked(locked){
@@ -12368,7 +12378,7 @@ function renderRateR(refs){
   list.forEach((res, idx) => {
     const div = document.createElement("div");
     div.className = "field";
-    div.innerHTML = `<label for="rateR${idx}">Taxa refino${res === "_" ? "" : " " + (RES[res] ? RES[res].refNome : res)} (por 100 nut.)</label>
+    div.innerHTML = `<label for="rateR${idx}">Taxa refino${res === "_" ? "" : " " + (RES[res] ? RES[res].refNome : res)}</label>
       <input id="rateR${idx}" data-res="${res}" type="number" min="0" value="${RATE_R_VAL[res] ?? RATE_R_VAL["_"] ?? 400}">`;
     grid.appendChild(div);
   });
