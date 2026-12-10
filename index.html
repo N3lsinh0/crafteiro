@@ -1027,6 +1027,9 @@
   #reportModal .report-card{ max-height:92vh; }
   .report-card textarea:focus{ outline:none; border-color:var(--brass); }
   .report-card .btn-guest{ margin-bottom:8px; }
+  /* bak144: separação entre "Enviar" e "Fechar" no Reportar falha —
+     o Fechar estava quase colado no Enviar; só vale para este modal. */
+  #reportModal .report-card .btn-guest{ margin-top:14px; }
   /* X de fechar cartunado do modal Reportar falha: bolinha dourada com
      borda escura grossa, sombra e um X desenhado de traço grosso. */
   .close-modal--cartoon{ position:absolute; top:10px; right:10px; width:34px; height:34px; border-radius:50%; border:2px solid #0d0a07; background:linear-gradient(145deg,#f5c542,#bd8a1d); color:#0d0a07; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 0 #6b4d0f, 0 4px 10px rgba(0,0,0,.45); padding:0; }
