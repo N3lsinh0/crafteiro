@@ -334,6 +334,15 @@
   .focus-simple-box{gap:8px}
   .focus-simple-box span { font-size: 0.78rem; color: var(--mute); font-weight: 600; flex:1 1 auto;min-width:0; }
   .focus-simple-box b { color: var(--brass); font-size: 0.85rem; flex-shrink:0;white-space:nowrap; }
+  /* Grade das 2 caixinhas "Gasto de Foco" no "Venda e resultado" do Craft
+     (bak153): minmax(0,1fr) para as colunas encolherem abaixo do conteúdo —
+     com 1fr puro a coluna não encolhe abaixo do valor sem quebra
+     ("0 (Desativado / Rota Pronta)") e a grade estourava a tela no celular,
+     criando rolagem horizontal. O valor pode quebrar em 2 linhas. */
+  .focus-results-grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; margin-top:8px; max-width:100%; }
+  .focus-results-grid .focus-simple-box{ min-width:0; }
+  .focus-results-grid .focus-simple-box b{ flex-shrink:1; white-space:normal; text-align:right; overflow-wrap:break-word; }
+  .focus-results-grid .focus-simple-box span{ overflow-wrap:break-word; }
 
   .rf-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
   .rf-grid-2 .field { margin-bottom: 0; }
@@ -1539,7 +1548,7 @@
 
           <!-- Gasto de Foco (bak148): movido da parte de cima para cá, junto com
                os resultados (Lucro/ROI). Os botões Foco continuam lá em cima. -->
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+          <div class="focus-results-grid">
             <div class="focus-simple-box" style="margin-top:0;">
               <span>Gasto de Foco (Craft):</span>
               <b id="focusCostValCraft">0 (Desativado)</b>
