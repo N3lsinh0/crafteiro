@@ -820,10 +820,15 @@
   #fetchOverlay.show{ display:flex; }
   /* Lista de TODOS os itens sendo buscados (bak65): sem cortar — item
      principal + todos os recursos, um por linha, com rolagem só se a
-     lista for maior que a tela do celular. */
-  #fetchOverlayItems{ list-style:none; margin:12px auto 0; padding:0; width:100%; max-width:320px; max-height:52vh; overflow:auto; text-align:center; font-size:0.85rem; line-height:1.55; color:var(--text); }
-  #fetchOverlayItems li{ padding:1px 0; }
-  #fetchOverlayItems li::before{ content:"\2022"; margin-right:5px; color:var(--brass); }
+     lista for maior que a tela do celular.
+     Alinhamento com os pontos (bak140): a lista como um todo continua
+     centralizada (o cartão é flex com align-items:center e a lista tem
+     largura automática até 320px), mas dentro dela os itens são alinhados
+     à esquerda: o ponto ocupa um espaço fixo de 14px e o texto de cada
+     item começa sempre na mesma posição. */
+  #fetchOverlayItems{ list-style:none; margin:12px 0 0; padding:0; width:auto; max-width:320px; max-height:52vh; overflow:auto; text-align:left; font-size:0.85rem; line-height:1.55; color:var(--text); }
+  #fetchOverlayItems li{ display:flex; align-items:baseline; padding:1px 0; text-align:left; }
+  #fetchOverlayItems li::before{ content:"\2022"; flex:0 0 14px; text-align:center; margin-right:0; color:var(--brass); }
 
   /* ---- Área do usuário (topo, perto do menu) + Reportar falha ---- */
   /* O botão "Reportar falha" não é mais flutuante no canto inferior: ele
