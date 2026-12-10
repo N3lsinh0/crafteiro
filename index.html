@@ -654,6 +654,28 @@
   #cityThought.below::before { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid #1a1206; }
   #cityThought.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 10px solid #fff8e1; }
   #cityThought.below { transform-origin: 50% 0; }
+  /* Cartões de foco do Craft (bak161): dois cartões separados e clicáveis no
+     topo, um do Craft e um do Refino, com o valor do foco já contabilizado
+     mesmo desligados. Grade minmax(0,1fr) como a das caixinhas antigas
+     (bak153) para não estourar a tela no celular. */
+  .focus-cards { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; max-width: 100%; }
+  .focus-card { background: #211a12; border: 2px solid #4a3a26; border-radius: 10px; padding: 8px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; opacity: 0.7; }
+  .focus-card-label { font-size: 0.7rem; color: var(--mute); font-weight: 600; }
+  .focus-card-val { color: var(--brass); font-size: 1rem; font-weight: 700; overflow-wrap: break-word; }
+  .focus-card-val.not-used { font-size: 0.85rem; color: var(--mute); font-weight: 600; }
+  .focus-card-state { font-size: 0.68rem; color: var(--mute); }
+  .focus-card[aria-pressed="true"] { opacity: 1; border-color: var(--brass); box-shadow: 0 0 8px rgba(224,169,46,0.4); }
+  .focus-card[aria-pressed="true"] .focus-card-label { color: #c9a86a; }
+  .focus-card[aria-pressed="true"] .focus-card-state { color: var(--good); }
+  /* Balão de fala dos cartões de foco (bak161): mesmo estilo do balão de
+     Brecilien/Caerleon (#cityThought), um balão por cartão, 4s ao ativar. */
+  #focusThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #focusThought.show { opacity: 1; transform: scale(1); }
+  #focusThought::before { content: ""; position: absolute; left: 50%; bottom: -14px; margin-left: -11px; border: 11px solid transparent; border-top: 14px solid #1a1206; border-bottom: 0; }
+  #focusThought::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top: 10px solid #fff8e1; border-bottom: 0; }
+  #focusThought.below::before { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid #1a1206; }
+  #focusThought.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 10px solid #fff8e1; }
+  #focusThought.below { transform-origin: 50% 0; }
   .mode-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
   .mode-box { border: 2px solid #0d0a07; border-radius: 12px; background: var(--panel-glass); box-shadow: 0 3px 0 rgba(0,0,0,0.45); padding: 6px 8px; cursor: pointer; text-align: center; }
   .mode-box.selected { border-color: var(--brass); }
@@ -1432,15 +1454,22 @@
               <div class="chips-container" id="enchs" role="group" aria-label="Encantamento"></div>
             </div>
             
-            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap;">
-              <button type="button" class="toggle-btn-clean" id="focoToggleCraft" style="--tone:#10b981;" aria-pressed="false">
-                <span class="toggle-icon">✗</span>
-                <span class="toggle-text">Foco (Craft)</span>
+            <!-- Cartões de foco do Craft (bak161): dois cartões separados e
+                 clicáveis, com o valor do foco já contabilizado mesmo
+                 desligados. A Conta Premium fica embaixo deles. -->
+            <div class="focus-cards" style="margin-top: 10px;">
+              <button type="button" class="focus-card" id="focusCardCraft" aria-pressed="false">
+                <span class="focus-card-label">Gasto de Foco (Craft)</span>
+                <b class="focus-card-val" id="focusCardValCraft">0</b>
+                <span class="focus-card-state">toque para ativar</span>
               </button>
-              <button type="button" class="toggle-btn-clean" id="focoToggleRefine" style="--tone:#3b82f6;" aria-pressed="false">
-                <span class="toggle-icon">✗</span>
-                <span class="toggle-text">Foco (Refino)</span>
+              <button type="button" class="focus-card" id="focusCardRefine" aria-pressed="false">
+                <span class="focus-card-label">Gasto de Foco (Refino)</span>
+                <b class="focus-card-val not-used" id="focusCardValRefine">não usado</b>
+                <span class="focus-card-state">toque para ativar</span>
               </button>
+            </div>
+            <div style="display: flex; justify-content: center; margin-top: 10px;">
               <button type="button" class="toggle-btn-clean" id="premium" style="--tone:#e0a92e;" aria-pressed="false">
                 <span class="toggle-icon">✗</span>
                 <span class="toggle-text">Conta Premium</span>
@@ -1553,18 +1582,6 @@
             <div class="box"><span class="box__label">Vendas / dia</span><b class="box__value" id="salesPerDayVal" style="color:var(--good); font-size: 1rem;">0</b><small class="box__meta">Média/dia (7d)</small></div>
           </div>
 
-          <!-- Gasto de Foco (bak148): movido da parte de cima para cá, junto com
-               os resultados (Lucro/ROI). Os botões Foco continuam lá em cima. -->
-          <div class="focus-results-grid">
-            <div class="focus-simple-box" style="margin-top:0;">
-              <span>Gasto de Foco (Craft):</span>
-              <b id="focusCostValCraft">0 (Desativado)</b>
-            </div>
-            <div class="focus-simple-box" style="margin-top:0;">
-              <span>Gasto de Foco (Refino):</span>
-              <b id="focusCostValRefine">0 (Desativado)</b>
-            </div>
-          </div>
         </section>
 
       </div>
@@ -12210,6 +12227,45 @@ document.addEventListener("click", e => {
   const bubble = $("cityThought");
   if(bubble && bubble.style.display === "block" && !bubble.contains(e.target) && !e.target.closest(".city-cards")) hideCityThought();
 });
+// Balão de fala cartoon nos cartões de foco do Craft (bak161): cada cartão
+// tem seu próprio balão, que aparece por 4s ao ativar o cartão. Mesmo estilo
+// e posicionamento do balão de Brecilien/Caerleon (#cityThought).
+let _focusThoughtTimer = null;
+let _focusThoughtHideTimer = null;
+function showFocusThought(which, anchorEl){
+  const bubble = $("focusThought"); if(!bubble) return;
+  bubble.textContent = which === "refine"
+    ? "O gasto de foco do refino depende da sua maestria — ajuste no Painel do Destino."
+    : "O gasto de foco do craft depende da sua maestria — ajuste no Painel do Destino.";
+  bubble.classList.remove("below");
+  if(_focusThoughtHideTimer){ clearTimeout(_focusThoughtHideTimer); _focusThoughtHideTimer = null; }
+  bubble.style.display = "block";
+  const r = anchorEl.getBoundingClientRect();
+  const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+  let left = r.left + r.width / 2 - bw / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
+  let top = r.top - bh - 20; // espaço para o rabinho abaixo do balão
+  if(top < 8){ top = r.bottom + 20; bubble.classList.add("below"); }
+  bubble.style.left = left + "px";
+  bubble.style.top = top + "px";
+  // Força o reflow para a transição de abertura rodar do estado fechado.
+  void bubble.offsetWidth;
+  bubble.classList.add("show");
+  clearTimeout(_focusThoughtTimer);
+  _focusThoughtTimer = setTimeout(hideFocusThought, 4000);
+}
+function hideFocusThought(){
+  const bubble = $("focusThought"); if(!bubble) return;
+  clearTimeout(_focusThoughtTimer);
+  if(bubble.style.display !== "block") return;
+  bubble.classList.remove("show");
+  if(_focusThoughtHideTimer) clearTimeout(_focusThoughtHideTimer);
+  _focusThoughtHideTimer = setTimeout(() => { bubble.style.display = "none"; }, 200);
+}
+document.addEventListener("click", e => {
+  const bubble = $("focusThought");
+  if(bubble && bubble.style.display === "block" && !bubble.contains(e.target) && !e.target.closest(".focus-cards")) hideFocusThought();
+});
 // Cartões de categoria do Refino: 5 materiais numa linha, como as estações
 // do Craft. O ícone é o recurso refinado no tier atual (T{tier}_STONEBLOCK...).
 function renderRfCatCards(){
@@ -12393,8 +12449,8 @@ const refUnitFee = (t, k, resIdx) => {
 };
 const craftUnitFee = (it, t, k) => (craftRecipe(it, t).reduce((s, [, q]) => s + q, 0) * valueMult(t, k) + (it.av || 0) * Math.pow(2, t - 4)) * NUTRITION * num("rateC") / 100;
 
-function calcFocusCostPerUnitCraft(t, k){
-  if(!isFocoActiveCraft) return 0;
+function calcFocusCostPerUnitCraft(t, k, force){
+  if(!force && !isFocoActiveCraft) return 0;
   const it = cur();
   if(!it) return Math.round(53.6 * Math.pow(1.746, t + k - 4));
   // Capas com brasão: foco 0 no dump do jogo (o foco já foi pago na Capa base).
@@ -12411,8 +12467,8 @@ function calcFocusCostPerUnitCraft(t, k){
   return Math.round(base * Math.pow(0.5, efficiencyScore / 10000));
 }
 
-function calcFocusCostPerUnitRefine(t, k, resKey){
-  if(!isFocoActiveRefine) return 0;
+function calcFocusCostPerUnitRefine(t, k, resKey, force){
+  if(!force && !isFocoActiveRefine) return 0;
   // Encantado = foco do tier acima: base[t+k] (ex.: T8.4 = base T12 = 4714).
   const base = REFINE_FOCUS_BASE[t + k] || 54;
   const specVal = parseFloat(localStorage.getItem(`refine_spec_${resKey}_T${t}`)) || 0;
@@ -12637,10 +12693,8 @@ function renderDetail(){
       </div>
       <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px;">
         ${bonusChip ? `<span style="display:flex;align-items:center;gap:6px;color:var(--mute)">${bonusChip}</span>` : ""}
-        <span style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
-        <span style="color:var(--text);flex-shrink:0">Total: <b id="td${i}">0</b></span>
-        </span>
+        <span style="margin-left:auto;color:var(--text);flex-shrink:0">Total: <b id="td${i}">0</b></span>
       </div>
       ${cityGrid}
       <div class="inputs-grid">
@@ -12749,20 +12803,30 @@ function update(){
     $("rrrInfo").textContent = `Retorno craft: ${pct1(rateC())} | ${refs.join(" | ")}.`;
   } else $("rrrInfo").textContent = "";
   
-  const unitFocusCraft = calcFocusCostPerUnitCraft(tier, ench);
+  // Gasto de foco (bak161): sempre já contabilizado — o valor aparece nos
+  // cartões do topo mesmo desligado (calc com force=true). O Refino só
+  // mostra o número quando há refino na rota; sem refino, "não usado".
+  const unitFocusCraft = calcFocusCostPerUnitCraft(tier, ench, true);
   const totalFocusCraft = n * unitFocusCraft;
-  $("focusCostValCraft").textContent = isFocoActiveCraft ? `${money(totalFocusCraft)} (${unitFocusCraft}/u)` : "0 (Desativado)";
+  $("focusCardValCraft").textContent = money(totalFocusCraft);
 
   let totalFocusRefine = 0;
   let unitFocusRefine = 0;
   if(rt && rt.refine && rt.refs) {
     rt.refs.forEach(ref => {
-      const uRef = calcFocusCostPerUnitRefine(tier, rt.k, ref.res);
+      const uRef = calcFocusCostPerUnitRefine(tier, rt.k, ref.res, true);
       unitFocusRefine += uRef;
       totalFocusRefine += ref.units * uRef;
     });
   }
-  $("focusCostValRefine").textContent = isFocoActiveRefine && rt && rt.refine ? `${money(totalFocusRefine)} (~${Math.round(unitFocusRefine)}/u)` : "0 (Desativado / Rota Pronta)";
+  const rfValEl = $("focusCardValRefine");
+  if(rt && rt.refine && rt.refs){
+    rfValEl.textContent = money(totalFocusRefine);
+    rfValEl.classList.remove("not-used");
+  } else {
+    rfValEl.textContent = "não usado";
+    rfValEl.classList.add("not-used");
+  }
 
   const spd = CITY_SALES_SPEED[craftSaleCity];
   $("salesPerDayVal").textContent = (spd !== undefined && spd !== null) ? spd.toFixed(1) : (perDay !== null ? perDay.toFixed(1) : "0.0");
@@ -13033,16 +13097,24 @@ $("toolAvalonToggle").addEventListener("click", () => {
   syncToolAvalonToggle();
   onVariant(); // onVariant já sobe o tier para T4 se estava em T2/T3 (Avaloniana é T4+)
 });
-$("focoToggleCraft").addEventListener("click", () => {
+// Cartões de foco do Craft (bak161): tocam para ativar/desativar o foco.
+// Ao ativar, o cartão mostra o balão dele por 4 segundos.
+function syncFocusCard(which){
+  const btn = $(which === "craft" ? "focusCardCraft" : "focusCardRefine");
+  const active = which === "craft" ? isFocoActiveCraft : isFocoActiveRefine;
+  btn.setAttribute("aria-pressed", String(active));
+  btn.querySelector(".focus-card-state").textContent = active ? "ativo" : "toque para ativar";
+}
+$("focusCardCraft").addEventListener("click", () => {
   isFocoActiveCraft = !isFocoActiveCraft;
-  $("focoToggleCraft").setAttribute("aria-pressed", String(isFocoActiveCraft));
-  $("focoToggleCraft").querySelector(".toggle-icon").textContent = isFocoActiveCraft ? "✓" : "✗";
+  syncFocusCard("craft");
+  if(isFocoActiveCraft) showFocusThought("craft", $("focusCardCraft"));
   update();
 });
-$("focoToggleRefine").addEventListener("click", () => {
+$("focusCardRefine").addEventListener("click", () => {
   isFocoActiveRefine = !isFocoActiveRefine;
-  $("focoToggleRefine").setAttribute("aria-pressed", String(isFocoActiveRefine));
-  $("focoToggleRefine").querySelector(".toggle-icon").textContent = isFocoActiveRefine ? "✓" : "✗";
+  syncFocusCard("refine");
+  if(isFocoActiveRefine) showFocusThought("refine", $("focusCardRefine"));
   update();
 });
 $("toggleJEmpty").addEventListener("click", () => { const pressed = $("toggleJEmpty").getAttribute("aria-pressed") !== "true"; $("toggleJEmpty").setAttribute("aria-pressed", String(pressed)); $("toggleJEmpty").textContent = pressed ? "✓" : "✗"; update(); });
@@ -16678,6 +16750,7 @@ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
      carregamento da página (cartão .auth-loading-card). Começa escondida e
      só aparece ao clicar em "Buscar Preço" (showFetchOverlay). -->
 <div id="cityThought" role="status" aria-live="polite"></div>
+<div id="focusThought" role="status" aria-live="polite"></div>
 <div id="fetchOverlay" aria-hidden="true"><div class="auth-loading-card">
   <h1>O Crafteiro</h1>
   <p>Buscando preço&hellip;</p>
