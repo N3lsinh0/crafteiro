@@ -12419,23 +12419,26 @@ function bonusCityName(resKey){
   const c = Object.values(CITIES_BONUS).find(x => x.refine === resKey);
   return c ? c.nome : "";
 }
-// bak178: cidade bônus do item = a bônus do material principal da receita
-// (primeiro material: tábuas → Fort Sterling, tecido → Lymhurst,
-// pedra → Bridgewatch, couro → Martlock, barra → Thetford). Se o material
-// não tiver cidade bônus de refino, cai na cidade bônus de craft da
-// categoria do item. "" quando não dá para determinar.
+// bak179: cidade bônus do item = a bônus de CRAFT da categoria do item
+// (via DAILYMAP: espada → Lymhurst, lança → Fort Sterling, arco → Lymhurst,
+// machado → Martlock, bolsa → Brecilien, ferramentas → Caerleon). Só se a
+// categoria não tiver cidade bônus de craft (ex: móveis) é que cai na
+// cidade bônus de refino do material principal da receita. "" quando não
+// dá para determinar. O chip "Cidade bônus" do recurso não muda: ele é por
+// recurso e usa bonusCityName(res), a bônus de refino daquele recurso.
 let _lastBonusCityItemKey = "";
 function itemBonusCity(){
   const it = cur();
   if(!it) return "";
+  const catKey = DAILYMAP[$("cat").value];
+  const cc = catKey ? Object.values(CITIES_BONUS).find(x => x.craft.includes(catKey)) : null;
+  if(cc) return cc.nome;
   const rec = craftRecipe(it, tier);
   if(rec && rec.length){
     const bc = bonusCityName(rec[0][0]);
     if(bc) return bc;
   }
-  const catKey = DAILYMAP[$("cat").value];
-  const cc = catKey ? Object.values(CITIES_BONUS).find(x => x.craft.includes(catKey)) : null;
-  return cc ? cc.nome : "";
+  return "";
 }
 function showBonusThought(resKey, anchorEl, msg){
   const bubble = $("bonusThought"); if(!bubble) return;
