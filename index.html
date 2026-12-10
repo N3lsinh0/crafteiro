@@ -606,6 +606,8 @@
   .item-card-row:has(.stock-inline) { flex-wrap: nowrap; }
   .item-card-row:has(.stock-inline) > span:first-child { flex-basis: auto; }
   .item-card-row:has(.stock-inline) .stock-inline { margin-left: auto; }
+  /* Craft (bak154): nome do recurso sozinho na linha de cima, inteiro, sem cortar. */
+  .craft-res-name > span:first-child > span { display: block; white-space: normal; overflow: visible; text-overflow: clip; }
   /* Estações em cartões, todos na mesma linha: ícone + nome curto. */
   .station-cards { display: flex; gap: 6px; }
   .station-card { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; background: var(--panel-glass); border: 2px solid #0d0a07; border-radius: 12px; box-shadow: 0 3px 0 rgba(0,0,0,0.45); cursor: pointer; font-size: 0.68rem; font-weight: 700; color: var(--text); text-align: center; }
@@ -12623,16 +12625,16 @@ function renderDetail(){
         }).join("")}
       </div>` : "";
     return `<div class="row-data">
-      <div class="item-card-row">
+      <div class="item-card-row craft-res-name">
         <span>
           <img class="item-icon" src="${iconUrl(l.id, 64)}" alt="" onerror="imgFallback(this)">
           <span>${l.label}</span>
         </span>
-        <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px;">
         <span style="display:flex;align-items:center;gap:6px;color:var(--mute)">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}${bonusChip}</span>
-        <span style="color:var(--text);flex-shrink:0">Total: <b id="td${i}">0</b></span>
+        <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
+        <span style="color:var(--text);flex-shrink:0;margin-left:auto">Total: <b id="td${i}">0</b></span>
       </div>
       ${cityGrid}
       <div class="inputs-grid">
