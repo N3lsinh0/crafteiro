@@ -918,7 +918,7 @@
      spinner redondo. Só aparece ao clicar em "Buscar Preço" — NUNCA ao
      abrir a página. Fica até a busca terminar de verdade, sem limite de
      tempo artificial: some só quando o preço aparece ou a busca falha. */
-  #fetchOverlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); z-index:9999; }
+  #fetchOverlay{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); z-index:10001; }
   #fetchOverlay.show{ display:flex; }
   /* Lista de TODOS os itens sendo buscados (bak65): sem cortar — item
      principal + todos os recursos, um por linha, com rolagem só se a
@@ -12439,6 +12439,22 @@ window.addEventListener("scroll", () => {
   const bubble = $("rateThought");
   if(bubble && bubble.style.display === "block") hideRateThought();
 }, { capture: true, passive: true });
+// bak176: nenhum balão pode aparecer durante a tela de carregamento do
+// Buscar (#fetchOverlay). Quando o Buscar começa, todos os balões são
+// escondidos na hora (sem esperar o tempo deles e sem animação de saída —
+// o fundo fica coberto pela tela de carregamento) e os timers são limpos
+// para o balão não reaparecer depois. Usa getElementById direto (não $):
+// pode rodar no carregamento, antes da definição de $ mais abaixo.
+// O carregamento da PÁGINA (#authLoading) já estava certo — o balão não
+// aparece nele — e não foi mexido.
+function hideAllThoughts(){
+  [_cityThoughtTimer, _cityThoughtHideTimer, _focusThoughtTimer, _focusThoughtHideTimer, _bonusThoughtTimer, _bonusThoughtHideTimer, _rateThoughtTimer, _rateThoughtHideTimer].forEach(t => { if(t) clearTimeout(t); });
+  _cityThoughtTimer = _cityThoughtHideTimer = _focusThoughtTimer = _focusThoughtHideTimer = _bonusThoughtTimer = _bonusThoughtHideTimer = _rateThoughtTimer = _rateThoughtHideTimer = null;
+  ["cityThought", "focusThought", "bonusThought", "rateThought"].forEach(id => {
+    const b = document.getElementById(id);
+    if(b){ b.style.display = "none"; b.classList.remove("erasing"); b.classList.remove("show"); }
+  });
+}
 // Cartões de categoria do Refino: 5 materiais numa linha, como as estações
 // do Craft. O ícone é o recurso refinado no tier atual (T{tier}_STONEBLOCK...).
 function renderRfCatCards(){
@@ -16834,6 +16850,7 @@ let _fetchOverlayHideTimer = null;
 function showFetchOverlay() {
   const ov = document.getElementById('fetchOverlay');
   if (!ov) return;
+  hideAllThoughts(); // bak176: nenhum balão por cima da tela de carregamento
   if (_fetchOverlayHideTimer) { clearTimeout(_fetchOverlayHideTimer); _fetchOverlayHideTimer = null; }
   if (_fetchOverlayCount === 0) _fetchOverlayShownAt = Date.now();
   _fetchOverlayCount++;
