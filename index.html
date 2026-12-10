@@ -12614,8 +12614,7 @@ function renderDetail(){
     const stock = stockEff(l.id);
     const buyTake = stockLeft(l.id, l.take ?? l.qty);
     const bonusChip = l.res ? `<button type="button" class="chip" style="--tone:#e0a92e;flex:none;padding:2px 8px;font-size:0.68rem" aria-pressed="${!!RATE_BONUS[l.res]}" onclick="craftToggleBonus('${l.res}')">${RATE_BONUS[l.res] ? "✓" : "✗"} Cidade bônus</button>` : "";
-    const cityGrid = cities.length > 1 ? `<div style="font-size:0.7rem; color:var(--mute);">${curCity}:</div>
-      <div class="rf-city-grid">
+    const cityGrid = cities.length > 1 ? `<div class="rf-city-grid">
         ${cities.map(c => {
           const d = ((cp[c] || {})[modeNow]) || { price: 0, date: null };
           return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" onclick="craftSelectCity('${l.id}','${c}')">
@@ -12634,7 +12633,7 @@ function renderDetail(){
         </span>
       </div>
       <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px;">
-        <span style="display:flex;align-items:center;gap:6px;color:var(--mute)">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}${bonusChip}</span>
+        ${bonusChip ? `<span style="display:flex;align-items:center;gap:6px;color:var(--mute)">${bonusChip}</span>` : ""}
         <span style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         <span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.id) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.id) ? "" : "disabled"} onchange="setStock('${l.id}', this.value); renderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.id)}" onclick="toggleStock('${l.id}'); renderDetail()">${stockActive(l.id) ? "✓" : "✗"}</button></span>
         <span style="color:var(--text);flex-shrink:0">Total: <b id="td${i}">0</b></span>
