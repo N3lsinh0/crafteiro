@@ -1433,14 +1433,6 @@
             </div>
           </div>
 
-          <div class="focus-simple-box">
-            <span>Gasto de Foco (Craft):</span>
-            <b id="focusCostValCraft">0 (Desativado)</b>
-          </div>
-          <div class="focus-simple-box">
-            <span>Gasto de Foco (Refino):</span>
-            <b id="focusCostValRefine">0 (Desativado)</b>
-          </div>
         </section>
 
         <p class="msg" id="msg" role="alert"></p>
@@ -1544,6 +1536,19 @@
             <div class="box"><span class="box__label">Lucro / un.</span><b class="box__value" id="perItem">0</b><small class="box__meta">&nbsp;</small></div>
             <div class="box"><span class="box__label">ROI</span><b class="box__value" id="roi">0%</b><small class="box__meta">&nbsp;</small></div>
             <div class="box"><span class="box__label">Vendas / dia</span><b class="box__value" id="salesPerDayVal" style="color:var(--good); font-size: 1rem;">0</b><small class="box__meta">Média/dia (7d)</small></div>
+          </div>
+
+          <!-- Gasto de Foco (bak148): movido da parte de cima para cá, junto com
+               os resultados (Lucro/ROI). Os botões Foco continuam lá em cima. -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+            <div class="focus-simple-box" style="margin-top:0;">
+              <span>Gasto de Foco (Craft):</span>
+              <b id="focusCostValCraft">0 (Desativado)</b>
+            </div>
+            <div class="focus-simple-box" style="margin-top:0;">
+              <span>Gasto de Foco (Refino):</span>
+              <b id="focusCostValRefine">0 (Desativado)</b>
+            </div>
           </div>
         </section>
 
