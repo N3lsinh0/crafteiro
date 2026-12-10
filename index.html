@@ -12315,7 +12315,10 @@ let _prodCityThoughtTimer = null;
 let _prodCityThoughtHideTimer = null;
 function prodCityThoughtOnPick(city, anchorEl){
   const bc = itemBonusCity();
-  if(!bc || city === bc){ hideProdCityThought(); return; }
+  // bak180: Brecilien/Caerleon não mostram o balão da bônus — o balão
+  // delas ("Este item só vai ser fabricado em...") já informa onde o
+  // item vai ser feito, então o da bônus seria redundante.
+  if(!bc || city === bc || city === "Brecilien" || city === "Caerleon"){ hideProdCityThought(); return; }
   showProdCityThought(city, anchorEl);
 }
 function showProdCityThought(city, anchorEl){
