@@ -1164,13 +1164,14 @@
         </button>
         <div id="userMenu" class="user-menu" hidden>
           <div id="userMenuName" class="user-menu-name">Sem login</div>
-          <button id="userMenuLogoutBtn" type="button" onclick="optionalGoogleLogout()" hidden>Sair</button>
           <button id="userMenuLoginBtn" type="button" onclick="optionalGoogleLogin()">Entrar com Google</button>
           <!-- bak128: Reportar falha, Histórico e Report vivem dentro deste pop;
                os botões separados do topo foram removidos. "Report" só p/ o dono. -->
           <button id="userMenuReportBtn" type="button" onclick="closeUserMenu();openReportModal()">Reportar falha</button>
           <button id="userMenuHistoryBtn" type="button" onclick="closeUserMenu();openSearchHistoryPage()">Histórico</button>
           <button id="userMenuReportItem" class="user-menu-report-item" type="button" onclick="closeUserMenu();openReportsModal()" hidden>Report<span id="reportBadge" class="report-badge" aria-hidden="true"></span></button>
+          <!-- bak142: "Sair" por último no pop, depois de Reportar falha, Histórico e Report. -->
+          <button id="userMenuLogoutBtn" type="button" onclick="optionalGoogleLogout()" hidden>Sair</button>
         </div>
       </div>
       <span id="userName" class="user-name" hidden></span>
