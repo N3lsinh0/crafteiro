@@ -12872,11 +12872,20 @@ function craftBuyCities(){
 }
 function craftPickCity(id){
   const cities = craftBuyCities();
-  if(craftBuyCity[id] && cities.includes(craftBuyCity[id])) return craftBuyCity[id];
   const mode = resMode(id);
+  const cp = CITY_P[id] || {};
+  // bak177: a cidade escolhida manualmente fica travada depois do Buscar.
+  // Só volta para a mais barata se a cidade escolhida não tiver preço no
+  // resultado novo (e houver preço em outra cidade). Sem preço nenhum
+  // carregado ainda, a escolha manual vale como está.
+  if(craftBuyCity[id] && cities.includes(craftBuyCity[id])){
+    const hasAnyPrice = cities.some(c => (((cp[c] || {})[mode] || {}).price || 0) > 0);
+    if(!hasAnyPrice) return craftBuyCity[id];
+    if((((cp[craftBuyCity[id]] || {})[mode] || {}).price || 0) > 0) return craftBuyCity[id];
+  }
   let best = "", low = Infinity;
   cities.forEach(c => {
-    const p = (((CITY_P[id] || {})[c] || {})[mode] || {}).price || 0;
+    const p = (((cp[c] || {})[mode] || {}).price || 0);
     if(p > 0 && p < low){ low = p; best = c; }
   });
   return best || cities[0];
@@ -13259,7 +13268,10 @@ async function buscar(){
     });
     CITY_SALES_SPEED = calcSalesVelocity(hist);
 
-    craftBuyCity = {};
+    // bak177: NÃO apagar craftBuyCity no Buscar — a cidade escolhida
+    // manualmente por recurso fica travada depois da busca. Só descarta
+    // escolhas de itens que não fazem mais parte da busca.
+    Object.keys(craftBuyCity).forEach(k => { if(!ids.includes(k)) delete craftBuyCity[k]; });
     for(const itemObj of uniqueItems){
       const id = itemObj.id;
       CITY_P[id] = {};
