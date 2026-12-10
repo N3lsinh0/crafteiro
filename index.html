@@ -932,24 +932,32 @@
      houver login nem convidado lembrado. */
   .auth-loading{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:radial-gradient(ellipse at 50% 30%,#2a2118 0%,#0d0a07 70%); }
   .auth-loading[hidden]{ display:none !important; }
-  /* Cartão do carregamento estilo DVD (bak135): ocupa a tela toda para a
+  /* Cartão do carregamento estilo DVD (bak136): ocupa a tela toda para a
      bolinha quicar dentro dele; título e texto no centro (como era antes do
-     bak134); a bolinha passa por trás das letras (letras com z-index maior)
-     e só rebate nas paredes. */
+     bak134); a bolinha rebate nas paredes e nas letras do título
+     (rebote limpo no JS, com empurrão para fora da área do título). */
   .auth-loading-card{ position:relative; display:flex; flex-direction:column; justify-content:center; align-items:center; width:100%; height:100%; text-align:center; box-sizing:border-box; padding:20px 0; }
   .auth-loading-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
   .auth-loading-card p{ color:var(--mute); font-size:0.85rem; margin:0 0 12px; }
-  /* Letras por cima da bolinha: ela passa por trás do título/texto/lista
-     sem parar e sem travar (bak135). */
+  /* Letras por cima da bolinha (bak135): se ela passar por trás do
+     título/texto/lista, as letras continuam visíveis por cima. */
   .auth-loading-card h1, .auth-loading-card p, .auth-loading-card ul{ position:relative; z-index:3; }
   .auth-spinner{ width:28px; height:28px; margin:0 auto; border:3px solid var(--line); border-top-color:var(--brass); border-radius:50%; animation:auth-spin 0.9s linear infinite; }
   /* Avatar do Nelsinho no carregamento (bak117): bola enchendo de preto em 5s, linha dourada piscando bem leve e linha preta fina rodeando. */
-  .auth-loading-ball{ position:absolute; left:24px; top:96px; width:72px; height:72px; z-index:2; }
+  /* Abertura do site (#authLoading): bolinha do DVD, quicando. */
+  #authLoading .auth-loading-ball{ position:absolute; left:24px; top:96px; width:72px; height:72px; z-index:2; }
+  /* Buscar Preço (#fetchOverlay, bak137): bolinha parada no centro,
+     como era originalmente — sem quicar, sem bater nas letras. */
+  #fetchOverlay .auth-loading-ball{ position:relative; left:auto; top:auto; width:72px; height:72px; margin:0 auto; }
   .auth-loading-ball-inner{ position:absolute; top:2px; left:2px; width:68px; height:68px; border-radius:50%; border:2px solid var(--brass); overflow:hidden; animation:auth-line-blink 2s ease-in-out infinite; }
   .auth-loading-avatar{ width:64px; height:64px; border-radius:50%; object-fit:cover; display:block; position:absolute; top:0; left:0; }
   .auth-loading-fill{ position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.75); animation:auth-fill 5s linear infinite; }
   .auth-loading-arc{ position:absolute; inset:0; animation:auth-arc-spin 2.4s linear infinite; }
   @keyframes auth-fill{ 0%{ height:0%; } 50%{ height:100%; } 100%{ height:0%; } }
+  /* Buscar Preço (#fetchOverlay, bak137): enchimento só subindo, como
+     era originalmente (0% → 80% → 100%), sem descer. */
+  #fetchOverlay .auth-loading-fill{ animation:auth-fill-rise 5s linear infinite; }
+  @keyframes auth-fill-rise{ 0%{ height:0%; } 80%{ height:100%; } 100%{ height:100%; } }
   @keyframes auth-line-blink{ 0%,100%{ border-color:var(--brass); } 50%{ border-color:#dcb95e; } }
   @keyframes auth-arc-spin{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
   @keyframes auth-spin{ to{ transform:rotate(360deg); } }
@@ -2766,16 +2774,19 @@ let _authChecked = false;
 const AUTH_LOADING_MIN_MS = 5000;
 let _authLoadingShownAt = 0;
 let _authLockTimer = null;
-// Bolinha do carregamento estilo DVD (bak135): a bolinha do avatar quica
-// pela tela de carregamento e só rebate nas paredes (igual ao DVD antigo).
-// O título "O Crafteiro" fica no centro e a bolinha passa por trás das
-// letras (letras com z-index maior no CSS) — sem parar, sem travar e sem
-// ficar presa entre as letras; ela atravessa e continua do outro lado.
+// Bolinha do carregamento estilo DVD (bak136): a bolinha do avatar quica
+// pela tela de carregamento e rebate nas paredes e nas letras do título
+// "O Crafteiro" (igual ao DVD antigo batendo no logo). Quando ela encosta
+// nas letras, rebate e vai para outro lado — o rebote é limpo: ela é
+// empurrada para fora da área do título e a direção é invertida conforme
+// o lado de onde ela veio, então ela nunca para, treme ou fica presa
+// entre as letras; ela só muda de direção e continua passando.
 // A bolinha aparece de repente: cada vez que o carregamento começa ela
 // surge numa posição aleatória da tela (e com uma direção aleatória) e já
 // sai quicando — sem fade-in e sem começar sempre do mesmo canto.
-// Vale para as duas telas de carregamento (#authLoading e #fetchOverlay):
-// a animação começa quando a tela aparece e para quando ela some.
+// Vale só para a abertura do site (#authLoading, bak137): o Buscar Preço
+// (#fetchOverlay) voltou à bolinha parada original e não usa o DVD.
+// A animação começa quando a tela aparece e para quando ela some.
 const _dvdBalls = new Map();
 function dvdBallStart(overlay){
   if(!overlay || typeof requestAnimationFrame !== 'function') return;
@@ -2797,11 +2808,44 @@ function dvdBallStart(overlay){
   const step = () => {
     const box = card.getBoundingClientRect();
     const maxX = Math.max(0, box.width - 72), maxY = Math.max(0, box.height - 72);
+    const px = st.x, py = st.y;
     st.x += st.dx; st.y += st.dy;
     if(st.x <= 0){ st.x = 0; st.dx = Math.abs(st.dx); }
     if(st.x >= maxX){ st.x = maxX; st.dx = -Math.abs(st.dx); }
     if(st.y <= 0){ st.y = 0; st.dy = Math.abs(st.dy); }
     if(st.y >= maxY){ st.y = maxY; st.dy = -Math.abs(st.dy); }
+    // Rebote nas letras do título "O Crafteiro" (bak136): quando a bolinha
+    // encosta no título, ela rebate e vai para outro lado. O rebote é
+    // limpo — a bolinha é empurrada para fora da área do título e a
+    // direção é invertida conforme o lado de onde ela veio, então ela
+    // nunca para, treme ou fica presa entre as letras; só muda de
+    // direção e continua passando.
+    const title = card.querySelector('h1');
+    if(title){
+      const tr = title.getBoundingClientRect();
+      const tx = tr.left - box.left, ty = tr.top - box.top, tw = tr.width, th = tr.height;
+      if(st.x < tx + tw && st.x + 72 > tx && st.y < ty + th && st.y + 72 > ty){
+        const wasLeft = px + 72 <= tx;
+        const wasRight = px >= tx + tw;
+        const wasAbove = py + 72 <= ty;
+        const wasBelow = py >= ty + th;
+        if(wasLeft){ st.dx = -Math.abs(st.dx); st.x = tx - 72; }
+        else if(wasRight){ st.dx = Math.abs(st.dx); st.x = tx + tw; }
+        else if(wasAbove){ st.dy = -Math.abs(st.dy); st.y = ty - 72; }
+        else if(wasBelow){ st.dy = Math.abs(st.dy); st.y = ty + th; }
+        else {
+          // Já estava sobreposta (ex.: nasceu em cima do título): sai pelo
+          // lado de menor penetração, para não ficar presa.
+          const penL = (st.x + 72) - tx, penR = (tx + tw) - st.x;
+          const penT = (st.y + 72) - ty, penB = (ty + th) - st.y;
+          const minPen = Math.min(penL, penR, penT, penB);
+          if(minPen === penL){ st.dx = -Math.abs(st.dx); st.x = tx - 72; }
+          else if(minPen === penR){ st.dx = Math.abs(st.dx); st.x = tx + tw; }
+          else if(minPen === penT){ st.dy = -Math.abs(st.dy); st.y = ty - 72; }
+          else { st.dy = Math.abs(st.dy); st.y = ty + th; }
+        }
+      }
+    }
     ball.style.left = st.x + 'px';
     ball.style.top = st.y + 'px';
     st.raf = requestAnimationFrame(step);
@@ -16268,7 +16312,6 @@ function showFetchOverlay() {
   ov.dataset.busy = "1";
   ov.classList.add('show');
   ov.setAttribute('aria-hidden', 'false');
-  dvdBallStart(ov);
 }
 // Lista TODOS os itens sendo buscados na tela "Buscando preço..." (bak65):
 // item principal + todos os recursos, sem cortar a lista. Cada buscador
@@ -16288,7 +16331,6 @@ function hideFetchOverlayNow() {
   setFetchOverlayItems([]);
   delete ov.dataset.busy;
   ov.classList.remove('show');
-  dvdBallStop(ov);
   ov.setAttribute('aria-hidden', 'true');
 }
 function hideFetchOverlay() {
