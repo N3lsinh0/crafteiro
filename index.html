@@ -322,6 +322,13 @@
      nível de maestria...") ficam no meio da tela, em todos os painéis. */
   [id$="InfoSection"] > div:first-of-type { justify-content: center; text-align: center; }
   [id$="InfoSection"] .hint, [id$="PanelBox"] .hint { text-align: center; }
+  /* X cartunado do Painel do Destino (bak183): bolinha dourada simples,
+     borda escura grossa e sombra dura — igual ao primeiro esboço aprovado
+     (sem brilho nem gradiente). Fica no canto direito da caixa do painel. */
+  .destiny-x{position:absolute;top:8px;right:8px;width:28px;height:28px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:#e0a92e;color:#1a1206;border:2px solid #1a1206;border-radius:50%;font-weight:900;font-size:16px;line-height:1;box-shadow:2px 2px 0 #1a1206;cursor:pointer;padding:0;}
+  /* Botão Fechar do Painel do Destino (bak183): depois dos itens, no fim
+     da caixa do painel. Fecha o painel do mesmo jeito que o botão do painel. */
+  .destiny-close-btn{display:inline-block;background:#e0a92e;color:#1a1206;border:2px solid #1a1206;border-radius:8px;padding:6px 20px;font-weight:700;font-size:0.85rem;box-shadow:2px 2px 0 #1a1206;cursor:pointer;}
 
   .market-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.75rem; table-layout: fixed; }
   .market-table th, .market-table td { border: 1px solid var(--line); padding: 5px 3px; text-align: left; word-break: break-word; }
@@ -1466,7 +1473,8 @@
               <span id="craftDestinyChevron" style="font-size:0.65rem;">▼</span>
             </button>
           </div>
-          <div id="homeInfoSection" style="display: none; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+          <div id="homeInfoSection" style="display: none; position: relative; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+            <button type="button" class="destiny-x" onclick="switchHomeSubTab('infoView')" aria-label="Fechar painel">✕</button>
             <div style="font-weight: bold; color: var(--brass); font-size: 0.85rem; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-nav-svg"><path d="M14.5 3.5l6 6-3 3-6-6z"/><path d="M11.5 8.5L3.5 16.5a2 2 0 0 0 3 3l8-8"/></svg>
               <span>Painel Destino ( Craft )</span>
@@ -1483,6 +1491,7 @@
                 <tbody id="tierInfoBodyCraft"></tbody>
               </table>
             </div>
+            <div style="text-align:center; margin-top:10px;"><button type="button" class="destiny-close-btn" onclick="switchHomeSubTab('infoView')">Fechar</button></div>
           </div>
         <section class="panel">
           <div class="row">
@@ -1678,7 +1687,8 @@
               <span id="refineDestinyChevron" style="font-size:0.65rem;">▼</span>
             </button>
           </div>
-          <div id="refInfoSection" style="display: none; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+          <div id="refInfoSection" style="display: none; position: relative; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+            <button type="button" class="destiny-x" onclick="switchRefineSubTab('refInfoView')" aria-label="Fechar painel">✕</button>
             <div style="font-weight: bold; color: var(--brass); font-size: 0.85rem; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-nav-svg"><path d="M2 20l2-5h7l2 5z"/><path d="M11 20l2-5h7l2 5z"/><path d="M6.5 15l2-5h7l2 5z"/></svg>
               <span>Painel do Destino ( Refino )</span>
@@ -1696,6 +1706,7 @@
                 <tbody id="refineMasteryBody"></tbody>
               </table>
             </div>
+            <div style="text-align:center; margin-top:10px;"><button type="button" class="destiny-close-btn" onclick="switchRefineSubTab('refInfoView')">Fechar</button></div>
           </div>
         </div>
 
@@ -1819,7 +1830,8 @@
               <span id="foodDestinyChevron" style="font-size:0.65rem;">▼</span>
             </button>
           </div>
-          <div id="foodInfoSection" style="display: none; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+          <div id="foodInfoSection" style="display: none; position: relative; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+            <button type="button" class="destiny-x" onclick="switchFoodSubTab('foodInfoView')" aria-label="Fechar painel">✕</button>
             <div style="font-weight: bold; color: var(--brass); font-size: 0.85rem; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-nav-svg"><path d="M4 12h16v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M2 12h20"/><path d="M8 9c0-1.5 1-1.5 1-3"/><path d="M12 9c0-1.5 1-1.5 1-3"/><path d="M16 9c0-1.5 1-1.5 1-3"/></svg>
               <span>Painel do Destino ( Food )</span>
@@ -1836,6 +1848,7 @@
                 <tbody id="foodMasteryBody"></tbody>
               </table>
             </div>
+            <div style="text-align:center; margin-top:10px;"><button type="button" class="destiny-close-btn" onclick="switchFoodSubTab('foodInfoView')">Fechar</button></div>
           </div>
         </div>
 
@@ -1984,7 +1997,8 @@
               <span id="butcherDestinyChevron" style="font-size:0.65rem;">▼</span>
             </button>
           </div>
-          <div id="butcherInfoSection" style="display: none; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+          <div id="butcherInfoSection" style="display: none; position: relative; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+            <button type="button" class="destiny-x" onclick="toggleButcherPanel()" aria-label="Fechar painel">✕</button>
             <div style="font-weight: bold; color: var(--brass); font-size: 0.85rem; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-nav-svg"><path d="M3 21l7-7"/><path d="M9 15l7-10h4l1 4-9 8z"/></svg>
               <span>Painel do Destino ( Açougue )</span>
@@ -1996,6 +2010,7 @@
                 <tbody id="butcherMasteryBody"></tbody>
               </table>
             </div>
+            <div style="text-align:center; margin-top:10px;"><button type="button" class="destiny-close-btn" onclick="toggleButcherPanel()">Fechar</button></div>
           </div>
         </div>
 
@@ -2121,7 +2136,8 @@
               <span id="alchDestinyChevron" style="font-size:0.65rem;">▼</span>
             </button>
           </div>
-          <div id="alchInfoSection" style="display: none; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+          <div id="alchInfoSection" style="display: none; position: relative; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+            <button type="button" class="destiny-x" onclick="toggleAlchPanel()" aria-label="Fechar painel">✕</button>
             <div style="font-weight: bold; color: var(--brass); font-size: 0.85rem; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-nav-svg"><path d="M10 2v6L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8 3L14 8V2"/><path d="M8.5 2h7"/><path d="M7 15h10"/></svg>
               <span>Painel do Destino ( Alquimista )</span>
@@ -2138,6 +2154,7 @@
                 <tbody id="alchMasteryBody"></tbody>
               </table>
             </div>
+            <div style="text-align:center; margin-top:10px;"><button type="button" class="destiny-close-btn" onclick="toggleAlchPanel()">Fechar</button></div>
           </div>
         </div>
 
@@ -16023,13 +16040,15 @@ const panelHtml = (px, titulo, icon, hint) => `
       <span id="${px}PanelChev" style="font-size:0.65rem;">▼</span>
     </button>
   </div>
-  <div id="${px}PanelBox" style="display: none; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+  <div id="${px}PanelBox" style="display: none; position: relative; margin: 8px auto 12px; max-width: 650px; background: rgba(23, 18, 8, 0.95); border: 1px solid var(--line); border-radius: 8px; padding: 12px; text-align: left;">
+    <button type="button" class="destiny-x" onclick="togglePanel('${px}')" aria-label="Fechar painel">✕</button>
     <div style="font-weight: bold; color: var(--brass); font-size: 0.85rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 6px;">
       ${panelTabSvg(px, icon, 18)}
       <span>Painel do Destino ( ${titulo} )</span>
     </div>
     <p class="hint" style="margin: 0 0 8px;">${hint}</p>
     <div style="overflow-x: auto;"><table class="market-table"><thead><tr><th>Item</th><th style="width: 100px; text-align: center;">Maestria</th></tr></thead><tbody id="${px}PanelBody"></tbody></table></div>
+    <div style="text-align:center; margin-top:10px;"><button type="button" class="destiny-close-btn" onclick="togglePanel('${px}')">Fechar</button></div>
   </div>`;
 const panelIcon = (icon, px) => /^T\d_/.test(icon)
   ? `<img src="${iconUrl(icon, 32)}" alt="" style="width:${px}px;height:${px}px;object-fit:contain;" onerror="imgFallback(this)">`
