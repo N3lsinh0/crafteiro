@@ -1173,6 +1173,8 @@
           <button id="userMenuReportBtn" type="button" onclick="closeUserMenu();openReportModal()">Reportar falha</button>
           <button id="userMenuHistoryBtn" type="button" onclick="closeUserMenu();openSearchHistoryPage()">Histórico</button>
           <button id="userMenuReportItem" class="user-menu-report-item" type="button" onclick="closeUserMenu();openReportsModal()" hidden>Report<span id="reportBadge" class="report-badge" aria-hidden="true"></span></button>
+          <!-- bak145: "Histórico de login" direto no pop, só p/ o dono; abre a tela Report já na aba de login. -->
+          <button id="userMenuLoginHistoryItem" class="user-menu-report-item" type="button" onclick="closeUserMenu();openLoginHistoryModal()" hidden>Histórico de login</button>
           <!-- bak142: "Sair" por último no pop, depois de Reportar falha, Histórico e Report. -->
           <button id="userMenuLogoutBtn" type="button" onclick="optionalGoogleLogout()" hidden>Sair</button>
         </div>
@@ -2703,15 +2705,17 @@ function openReportDetail(id){
   const mo = $("reportDetailModal"); if(mo) mo.hidden = false;
 }
 function closeReportDetail(){ const mo = $("reportDetailModal"); if(mo) mo.hidden = true; }
-// Botão "Report" (lista de reportes) e a aba "Histórico de login" só
-// aparecem para o dono do site (OWNER_EMAIL). Para qualquer outro usuário,
-// logado ou não, ficam escondidos. O botão "Reportar falha" não é
-// afetado: continua visível para todos.
+// Botão "Report" (lista de reportes), opção "Histórico de login" no pop e
+// a aba "Histórico de login" só aparecem para o dono do site (OWNER_EMAIL).
+// Para qualquer outro usuário, logado ou não, ficam escondidos. O botão
+// "Reportar falha" não é afetado: continua visível para todos.
 // bak128: o "Report" agora é um item dentro do pop da foto do login
 // (userMenuReportItem), não mais um botão separado no topo.
+// bak145: "Histórico de login" também ganhou item próprio no pop.
 function updateReportBtnVisibility(){
   const isOwner = (_googleUserEmail === OWNER_EMAIL);
   const b = document.getElementById("userMenuReportItem"); if(b) b.hidden = !isOwner;
+  const h = document.getElementById("userMenuLoginHistoryItem"); if(h) h.hidden = !isOwner;
   const t = document.getElementById("loginHistoryTabBtn"); if(t) t.hidden = !isOwner;
 }
 // ---- Selo de notificação de reportes novos (só para o dono) ----
@@ -2734,6 +2738,13 @@ async function checkReportNotifications(){
     snap.forEach(doc => { const d = doc.data() || {}; if(d.status !== "resolvido") n++; });
     updateReportBadge(n);
   }catch(e){ /* sem selo se o banco falhar */ }
+}
+// bak145: abre a tela Report já na aba "Histórico de login" — opção direta
+// no pop da foto do login, só para o dono. A aba continua existindo dentro
+// da tela Report; isto só abre o modal direto nela.
+function openLoginHistoryModal(){
+  const mo = $("reportsModal"); if(mo) mo.hidden = false;
+  openLoginHistory();
 }
 async function openReportsModal(){
   $("reportsModal").hidden = false;
