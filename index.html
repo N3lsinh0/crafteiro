@@ -702,6 +702,18 @@
   #bonusThought.below::before { bottom: auto; top: -14px; border-top: 0; border-bottom: 14px solid #1a1206; }
   #bonusThought.below::after { bottom: auto; top: -8px; border-top: 0; border-bottom: 10px solid #fff8e1; }
   #bonusThought.below { transform-origin: 50% 0; }
+  /* bak174: saída de TODOS os balões (#cityThought, #focusThought,
+     #bonusThought) — apaga devagar numa linha diagonal inclinada para a
+     direita (nem vertical, nem horizontal), sem borracha aparecendo. A
+     borda do apagamento varre o balão da esquerda para a direita, com a
+     parte de cima da linha adiantada para a direita em relação à de baixo.
+     A entrada (scale + opacity, classe .show) NÃO muda. */
+  @keyframes thought-erase-out {
+    0% { clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%); }
+    50% { clip-path: polygon(70% 0%, 100% 0%, 100% 100%, 40% 100%); }
+    100% { clip-path: polygon(130% 0%, 130% 0%, 100% 100%, 100% 100%); }
+  }
+  #cityThought.erasing, #focusThought.erasing, #bonusThought.erasing { animation: thought-erase-out 1s linear forwards; }
   .mode-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
   .mode-box { border: 2px solid #0d0a07; border-radius: 12px; background: var(--panel-glass); box-shadow: 0 3px 0 rgba(0,0,0,0.45); padding: 6px 8px; cursor: pointer; text-align: center; }
   .mode-box.selected { border-color: var(--brass); }
@@ -12217,7 +12229,8 @@ function syncCityCards(wrapId, selectId){
 // Balão de fala cartoon ao escolher Brecilien/Caerleon como cidade de
 // produção no Craft e no Refino (bak134, opção 1): só essas duas cidades
 // mostram o aviso, que some sozinho após 3s ou ao clicar fora do balão.
-// Abre crescendo e fecha encolhendo (transição de escala e opacidade).
+// Abre crescendo (transição de escala e opacidade) e fecha apagando
+// devagar na diagonal inclinada para a direita (bak174, .erasing).
 let _cityThoughtTimer = null;
 let _cityThoughtHideTimer = null;
 function showCityThought(city, anchorEl){
@@ -12226,6 +12239,7 @@ function showCityThought(city, anchorEl){
   bubble.textContent = `Este item só vai ser fabricado em ${city}, com os recursos comprados só lá.`;
   bubble.classList.remove("below");
   if(_cityThoughtHideTimer){ clearTimeout(_cityThoughtHideTimer); _cityThoughtHideTimer = null; }
+  bubble.classList.remove("erasing"); // bak174: reabrir limpa o apagamento
   bubble.style.display = "block";
   const r = anchorEl.getBoundingClientRect();
   const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
@@ -12244,10 +12258,15 @@ function showCityThought(city, anchorEl){
 function hideCityThought(){
   const bubble = $("cityThought"); if(!bubble) return;
   clearTimeout(_cityThoughtTimer);
-  if(bubble.style.display !== "block") return;
-  bubble.classList.remove("show");
+  if(bubble.style.display !== "block" || bubble.classList.contains("erasing")) return;
+  // bak174: sai apagando devagar na diagonal inclinada para a direita.
+  bubble.classList.add("erasing");
   if(_cityThoughtHideTimer) clearTimeout(_cityThoughtHideTimer);
-  _cityThoughtHideTimer = setTimeout(() => { bubble.style.display = "none"; }, 200);
+  _cityThoughtHideTimer = setTimeout(() => {
+    bubble.style.display = "none";
+    bubble.classList.remove("erasing");
+    bubble.classList.remove("show");
+  }, 1000);
 }
 document.addEventListener("click", e => {
   const bubble = $("cityThought");
@@ -12265,6 +12284,7 @@ function showFocusThought(which, anchorEl){
     : "O gasto de foco do craft depende da sua maestria — ajuste no Painel do Destino.";
   bubble.classList.remove("below");
   if(_focusThoughtHideTimer){ clearTimeout(_focusThoughtHideTimer); _focusThoughtHideTimer = null; }
+  bubble.classList.remove("erasing"); // bak174: reabrir limpa o apagamento
   bubble.style.display = "block";
   const r = anchorEl.getBoundingClientRect();
   const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
@@ -12283,10 +12303,15 @@ function showFocusThought(which, anchorEl){
 function hideFocusThought(){
   const bubble = $("focusThought"); if(!bubble) return;
   clearTimeout(_focusThoughtTimer);
-  if(bubble.style.display !== "block") return;
-  bubble.classList.remove("show");
+  if(bubble.style.display !== "block" || bubble.classList.contains("erasing")) return;
+  // bak174: sai apagando devagar na diagonal inclinada para a direita.
+  bubble.classList.add("erasing");
   if(_focusThoughtHideTimer) clearTimeout(_focusThoughtHideTimer);
-  _focusThoughtHideTimer = setTimeout(() => { bubble.style.display = "none"; }, 200);
+  _focusThoughtHideTimer = setTimeout(() => {
+    bubble.style.display = "none";
+    bubble.classList.remove("erasing");
+    bubble.classList.remove("show");
+  }, 1000);
 }
 document.addEventListener("click", e => {
   const bubble = $("focusThought");
@@ -12307,6 +12332,7 @@ function showBonusThought(resKey, anchorEl, msg){
   bubble.textContent = msg || `Esse item vai ser feito na cidade bônus do item: ${bonusCityName(resKey)}.`;
   bubble.classList.remove("below");
   if(_bonusThoughtHideTimer){ clearTimeout(_bonusThoughtHideTimer); _bonusThoughtHideTimer = null; }
+  bubble.classList.remove("erasing"); // bak174: reabrir limpa o apagamento
   bubble.style.display = "block";
   const r = anchorEl.getBoundingClientRect();
   const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
@@ -12330,10 +12356,15 @@ function showBonusThought(resKey, anchorEl, msg){
 function hideBonusThought(){
   const bubble = $("bonusThought"); if(!bubble) return;
   clearTimeout(_bonusThoughtTimer);
-  if(bubble.style.display !== "block") return;
-  bubble.classList.remove("show");
+  if(bubble.style.display !== "block" || bubble.classList.contains("erasing")) return;
+  // bak174: sai apagando devagar na diagonal inclinada para a direita.
+  bubble.classList.add("erasing");
   if(_bonusThoughtHideTimer) clearTimeout(_bonusThoughtHideTimer);
-  _bonusThoughtHideTimer = setTimeout(() => { bubble.style.display = "none"; }, 200);
+  _bonusThoughtHideTimer = setTimeout(() => {
+    bubble.style.display = "none";
+    bubble.classList.remove("erasing");
+    bubble.classList.remove("show");
+  }, 1000);
 }
 document.addEventListener("click", e => {
   const bubble = $("bonusThought");
