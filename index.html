@@ -3076,6 +3076,12 @@ const $ = id => document.getElementById(id);
 let _craftPainelOpen = false, _refinePainelOpen = false, _foodPainelOpen = false, _butcherPainelOpen = false, _alchPainelOpen = false;
 const CITIES = ["Brecilien","Caerleon","Bridgewatch","Fort Sterling","Lymhurst","Martlock","Thetford"];
 const ROYAL_CITIES = ["Bridgewatch","Fort Sterling","Lymhurst","Martlock","Thetford"];
+// Ordem dos cartões de cidade de produção no Craft e no Refino (bak141):
+// Brecilien e Caerleon por último, então a fileira de baixo (3 cartões)
+// fica Thetford, Brecilien, Caerleon. Só a ordem dos cartões muda —
+// CITIES e RF_CITIES continuam como estão (usados por Food, Açougue,
+// preços e valores padrão), então nada mais muda de comportamento.
+const CITY_CARD_ORDER = ["Bridgewatch","Fort Sterling","Lymhurst","Martlock","Thetford","Brecilien","Caerleon"];
 const ALL_MARKET_LOCATIONS = ["Black Market", ...CITIES];
 const SERVER = "west";
 const FIBERS_PER_REF = { 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 5, 8: 5 };
@@ -12057,7 +12063,7 @@ const opts = list => list.map(([v, t]) => `<option value="${v}">${t}</option>`).
 
 $("buyCity").innerHTML = CITIES.map(c => `<option>${c}</option>`).join("");
 $("buyCity").value = "Caerleon";
-renderCityCards("buyCityCards", "buyCity", CITIES);
+renderCityCards("buyCityCards", "buyCity", CITY_CARD_ORDER);
 
 function fillStations(){ $("station").innerHTML = opts(Object.entries(CATALOG).map(([k, s]) => [k, s.nome])); renderStationCards(); }
 // Estações em cartões: nome curto (o nome cheio do prédio — "Forja do
@@ -12109,7 +12115,7 @@ let _cityThoughtHideTimer = null;
 function showCityThought(city, anchorEl){
   const bubble = $("cityThought"); if(!bubble) return;
   if(city !== "Brecilien" && city !== "Caerleon"){ hideCityThought(); return; }
-  bubble.textContent = `Este item só vai ser fabricado em ${city}.`;
+  bubble.textContent = `Este item só vai ser fabricado em ${city}, com os recursos comprados só lá.`;
   bubble.classList.remove("below");
   if(_cityThoughtHideTimer){ clearTimeout(_cityThoughtHideTimer); _cityThoughtHideTimer = null; }
   bubble.style.display = "block";
@@ -13394,7 +13400,7 @@ $("rfResCat").innerHTML = Object.entries(RF_TYPES).map(([k, v]) => `<option valu
 if(!RF_TYPES[$("rfResCat").value]) $("rfResCat").value = "STONEBLOCK";
 if(!$("rfRefCity").value) $("rfRefCity").value = RF_CITIES[0];
 renderRfCatCards();
-renderCityCards("rfRefCityCards", "rfRefCity", RF_CITIES);
+renderCityCards("rfRefCityCards", "rfRefCity", CITY_CARD_ORDER);
 if(rfSaleCity && !RF_CITIES.includes(rfSaleCity)) rfSaleCity = "";
 if(!rfSaleCity) rfSaleCity = RF_CITIES[0];
 
