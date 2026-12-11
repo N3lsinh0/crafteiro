@@ -1026,13 +1026,18 @@
   }
   .user-menu button:hover{ background:#2a2118; color:var(--brass); }
   /* Bônus do dia no topo (bak128): resumo enxuto — só foto do item, nome e %,
-     sem seta e sem botão. Fica na mesma linha da foto do login, à esquerda,
-     com a foto no canto direito. */
-  .top-bonus{ display:flex; align-items:center; gap:6px; margin-right:auto; min-width:0; flex:1; }
-  .top-bonus-chip{ display:inline-flex; align-items:center; gap:4px; background:#211a12; border:1px solid var(--line); border-radius:999px; padding:2px 8px 2px 3px; font-size:0.7rem; font-weight:700; color:var(--text); white-space:nowrap; max-width:160px; overflow:hidden; flex:none; }
-  .top-bonus-chip img{ width:20px; height:20px; object-fit:contain; flex:none; }
-  .top-bonus-chip span{ overflow:hidden; text-overflow:ellipsis; }
+     sem seta e sem botão. Fica na mesma linha da foto do login, centralizado
+     (bak185), com a foto no canto direito. */
+  .top-bonus{ display:flex; align-items:center; justify-content:center; gap:6px; margin-right:auto; min-width:0; flex:1; }
+  .top-bonus-chip{ display:inline-flex; align-items:center; gap:4px; background:#211a12; border:1px solid var(--line); border-radius:999px; padding:2px 8px 2px 3px; font-size:0.85rem; font-weight:700; color:var(--text); white-space:nowrap; max-width:185px; overflow:hidden; flex:0 1 auto; min-width:0; }
+  .top-bonus-chip img{ width:22px; height:22px; object-fit:contain; flex:none; }
+  .top-bonus-chip span{ overflow:hidden; text-overflow:ellipsis; min-width:0; }
   .top-bonus-chip b{ color:var(--brass); flex:none; }
+  /* bak185: nome comprido encolhe a fonte do chip para tudo caber numa só
+     linha, sem quebrar. Faixas pelo tamanho do nome (o maior tem 19 letras). */
+  .top-bonus-chip.sm1{ font-size:0.78rem; }
+  .top-bonus-chip.sm2{ font-size:0.7rem; }
+  .top-bonus-chip.sm3{ font-size:0.62rem; }
   /* Item "Report" dentro do pop da foto: precisa de posição relativa p/ o selo. */
   .user-menu-report-item{ position:relative; }
   /* ---- Histórico de pesquisas ---- */
@@ -1277,7 +1282,7 @@
   </div>
   <header class="top-header" style="display:flex; justify-content:flex-end; align-items:center; gap:8px;">
     <!-- Resumo do bônus do dia no topo (bak128): só foto do item, nome e %,
-         sem seta. Fica na mesma linha da foto do login, à esquerda. -->
+         sem seta. Fica na mesma linha da foto do login, centralizado (bak185). -->
     <div id="topBonus" class="top-bonus" aria-live="polite"></div>
     <!-- Área do usuário (topo, perto do menu): login com Google VISÍVEL, mas
          OPCIONAL e SEM BLOQUEAR NADA — o site continua livre com ou sem login.
@@ -12265,7 +12270,10 @@ function renderTopBonus(){
   const chips = (daily || []).filter(([k]) => k).map(([k, pc]) => {
     const nome = (DAILY_CAT_NAME && DAILY_CAT_NAME[k]) || k;
     const ic = (DAILY_ICON && DAILY_ICON[k]) ? `<img src="${iconUrl(DAILY_ICON[k], 48)}" alt="" onerror="this.style.display='none'">` : "";
-    return `<span class="top-bonus-chip">${ic}<span>${nome}</span><b>+${Number(pc) || 10}%</b></span>`;
+    // bak185: nome comprido encolhe a fonte do chip para tudo caber numa só linha, sem quebrar.
+    const n = (nome || "").length;
+    const sz = n >= 19 ? " sm3" : n >= 17 ? " sm2" : n >= 15 ? " sm1" : "";
+    return `<span class="top-bonus-chip${sz}">${ic}<span>${nome}</span><b>+${Number(pc) || 10}%</b></span>`;
   }).join("");
   box.innerHTML = chips;
 }
