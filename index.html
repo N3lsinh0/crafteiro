@@ -2538,7 +2538,9 @@ function loadSearchHistory(){
   catch(e){ return []; }
 }
 function saveSearchHistory(list){
-  try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 30))); }catch(e){}
+  // Guarda tudo o que foi pesquisado (bak190): até 500 entradas, que é
+  // muito mais do que cabe numa lista — na prática, guarda todas.
+  try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 500))); }catch(e){}
 }
 function recordSearchHistory(entry){
   if(!entry || !entry.item) return;
@@ -2625,10 +2627,10 @@ function openSearchHistoryPage(){
   const m = $("searchHistoryModal"); if(m) m.hidden = false;
 }
 function closeSearchHistoryPage(){ const m = $("searchHistoryModal"); if(m) m.hidden = true; }
-// Página do histórico: no máximo os 5 ÚLTIMOS itens.
+// Página do histórico: TODAS as pesquisas guardadas (bak190), não só as 5 últimas.
 function renderSearchHistoryPage(){
   const box = $("searchHistoryPageList"); if(!box) return;
-  const list = loadSearchHistory().slice(0, 5);
+  const list = loadSearchHistory();
   if(!list.length){ box.innerHTML = '<p class="reports-empty">Nenhuma pesquisa ainda. Use o botão de busca de preço em qualquer aba.</p>'; return; }
   box.innerHTML = list.map((h, i) => historyItemHtml(h, i)).join("");
 }
