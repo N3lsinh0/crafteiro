@@ -2621,7 +2621,9 @@ function renderSearchHistoryPage(){
   if(!list.length){ box.innerHTML = '<p class="reports-empty">Nenhuma pesquisa ainda. Use o botão de busca de preço em qualquer aba.</p>'; return; }
   box.innerHTML = list.map((h, i) => historyItemHtml(h, i)).join("");
 }
-// Refazer uma pesquisa do histórico: abre a aba do item e dispara a busca de preço.
+// Refazer uma pesquisa do histórico: abre a aba do item com o preço
+// salvo daquela pesquisa (não busca de novo). Só busca se a entrada não
+// tiver preço salvo — aí a busca roda com o item restaurado.
 function replaySearchHistory(i){
   const h = loadSearchHistory()[i]; if(!h) return;
   closeUserMenu();
@@ -2629,6 +2631,27 @@ function replaySearchHistory(i){
   const tabMap = { Craft: "craft", Refino: "refine", Food: "food", "Açougue": "butcher", Alquimista: "alchemist", Animais: "animals", Fazendeiro: "farmer", Herbolista: "herbalist" };
   const tab = tabMap[h.tab] || "craft";
   try{ switchMainTab(tab); }catch(e){}
+  // Entrada antiga sem ícone gravado: resolve o ícone pelo nome/aba.
+  if(!h.icon){ try{ h.icon = historyIconFor(h) || ""; }catch(e){} }
+  let ok = false;
+  try{
+    if(tab === "craft") ok = restoreCraftFromHistory(h);
+    else if(tab === "refine") ok = restoreRefineFromHistory(h);
+    else if(tab === "food") ok = restoreFoodFromHistory(h);
+    else if(tab === "butcher") ok = restoreButcherFromHistory(h);
+    else if(tab === "alchemist") ok = restoreAlchFromHistory(h);
+    else if(tab === "farmer") ok = restorePlantFromHistory(h, "fz");
+    else if(tab === "herbalist") ok = restorePlantFromHistory(h, "hb");
+    else if(tab === "animals") ok = restoreAnimalsFromHistory(h);
+  }catch(e){ ok = false; }
+  const msgIds = { craft: "msg", refine: "rfMsg", food: "foodMsg", butcher: "bMsg", alchemist: "alchMsg", animals: "anMsg", farmer: "fzMsg", herbalist: "hbMsg" };
+  const hasPrice = h.price && h.price > 0;
+  if(hasPrice){
+    // Mostra o preço salvo dessa pesquisa, com data/hora — sem buscar de novo.
+    showLastSearchNote(msgIds[tab] || "msg", h, "Pesquisa do histórico");
+    return;
+  }
+  // Sem preço salvo: busca como antes, agora já com o item restaurado.
   const btnIds = { craft: "fetch", refine: "rfFetch", food: "foodFetch", butcher: "bFetch", alchemist: "alchFetch", animals: "anFetch", farmer: "fzFetch", herbalist: "hbFetch" };
   const btn = $(btnIds[tab] || "fetch");
   if(btn && !btn.disabled) setTimeout(() => btn.click(), 300);
@@ -2638,16 +2661,16 @@ function replaySearchHistory(i){
 // A cidade é a padrão do item (bônus, bak178/bak179) — não vem do histórico.
 // O preço mostrado na nota é o ANTIGO da última pesquisa, marcado com
 // data/hora; ao tocar em Buscar Preço ele é atualizado (o buscar limpa a nota).
-function lastSearchNoteHtml(h){
+function lastSearchNoteHtml(h, label){
   let when = "";
   try{ when = new Date(h.when).toLocaleString("pt-BR"); }catch(e){ when = String(h.when || ""); }
   const price = (h.price && h.price > 0) ? fmtHistPrice(h.price) : "sem preço";
   const city = h.city ? " em " + h.city : "";
-  return '<span class="last-search-note">Última pesquisa: ' + escHtml(price) + escHtml(city) + ' · ' + escHtml(when) + ' (preço antigo — toque em Buscar Preço para atualizar).</span>';
+  return '<span class="last-search-note">' + escHtml(label || "Última pesquisa") + ': ' + escHtml(price) + escHtml(city) + ' · ' + escHtml(when) + ' (preço antigo — toque em Buscar Preço para atualizar).</span>';
 }
-function showLastSearchNote(msgId, h){
+function showLastSearchNote(msgId, h, label){
   const el = $(msgId); if(!el || !h) return;
-  el.innerHTML = lastSearchNoteHtml(h);
+  el.innerHTML = lastSearchNoteHtml(h, label);
 }
 function setSel(id, value){
   const el = $(id); if(!el) return false;
