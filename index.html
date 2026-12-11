@@ -2634,9 +2634,11 @@ function renderSearchHistoryPage(){
   if(!list.length){ box.innerHTML = '<p class="reports-empty">Nenhuma pesquisa ainda. Use o botão de busca de preço em qualquer aba.</p>'; return; }
   box.innerHTML = list.map((h, i) => historyItemHtml(h, i)).join("");
 }
-// Refazer uma pesquisa do histórico: abre a aba do item com o preço
-// salvo daquela pesquisa (não busca de novo). Só busca se a entrada não
-// tiver preço salvo — aí a busca roda com o item restaurado.
+// Refazer uma pesquisa do histórico: abre a aba do item e busca os preços
+// de novo (bak191). Antes só mostrava a nota com o preço salvo do item e os
+// cartões (recursos e venda) ficavam sem preço nenhum. Agora o Buscar Preço
+// roda com o item restaurado, então os cartões recebem os preços atuais.
+// Só mostra a nota com o preço salvo se a restauração falhar.
 function replaySearchHistory(i){
   const h = loadSearchHistory()[i]; if(!h) return;
   closeUserMenu();
@@ -2657,14 +2659,13 @@ function replaySearchHistory(i){
     else if(tab === "herbalist") ok = restorePlantFromHistory(h, "hb");
     else if(tab === "animals") ok = restoreAnimalsFromHistory(h);
   }catch(e){ ok = false; }
-  const msgIds = { craft: "msg", refine: "rfMsg", food: "foodMsg", butcher: "bMsg", alchemist: "alchMsg", animals: "anMsg", farmer: "fzMsg", herbalist: "hbMsg" };
-  const hasPrice = h.price && h.price > 0;
-  if(hasPrice){
-    // Mostra o preço salvo dessa pesquisa, com data/hora — sem buscar de novo.
+  if(!ok){
+    // Não conseguiu restaurar o item: mostra a nota com o preço salvo.
+    const msgIds = { craft: "msg", refine: "rfMsg", food: "foodMsg", butcher: "bMsg", alchemist: "alchMsg", animals: "anMsg", farmer: "fzMsg", herbalist: "hbMsg" };
     showLastSearchNote(msgIds[tab] || "msg", h, "Pesquisa do histórico");
     return;
   }
-  // Sem preço salvo: busca como antes, agora já com o item restaurado.
+  // Item restaurado: busca os preços para encher os cartões.
   const btnIds = { craft: "fetch", refine: "rfFetch", food: "foodFetch", butcher: "bFetch", alchemist: "alchFetch", animals: "anFetch", farmer: "fzFetch", herbalist: "hbFetch" };
   const btn = $(btnIds[tab] || "fetch");
   if(btn && !btn.disabled) setTimeout(() => btn.click(), 300);
