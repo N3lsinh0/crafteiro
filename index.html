@@ -2518,12 +2518,13 @@ function updateUserUI(user){
   updateReportBtnVisibility();
   closeUserMenu();
 }
-// Tocar na foto: abre o pop só com o nome e "Sair".
-// Se não estiver logado, entra com o Google.
+// Tocar na foto: logado, abre o pop com o nome e "Sair".
+// Sem login, abre a tela de login (igual à primeira vez que abre o site):
+// o Google só abre se tocar em "Entrar com Google", nada automático.
 function onUserPhotoClick(){
   const menu = $("userMenu");
   if(_googleUserEmail){ if(menu){ menu.hidden = !menu.hidden; } }
-  else optionalGoogleLogin();
+  else { _authChecked = true; setAuthLocked(true); }
 }
 function closeUserMenu(){ const m = $("userMenu"); if(m) m.hidden = true; }
 document.addEventListener("click", e => {
