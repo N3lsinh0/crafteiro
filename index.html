@@ -2547,12 +2547,70 @@ function recordSearchHistory(entry){
   const list = loadSearchHistory();
   const price = (entry.price && entry.price > 0) ? entry.price : 0;
   const qty = (entry.qty && entry.qty > 0) ? Math.round(entry.qty * 10) / 10 : 0;
-  const item = { item: String(entry.item), tab: entry.tab || "", city: entry.city || "", price: price, qty: qty, when: new Date().toISOString(), icon: entry.icon || "" };
+  const item = { item: String(entry.item), tab: entry.tab || "", city: entry.city || "", price: price, qty: qty, when: new Date().toISOString(), icon: entry.icon || "", prices: entry.prices || undefined, sale: entry.sale || undefined, ingP: entry.ingP || undefined };
   if(list.length && list[0].item === item.item && list[0].city === item.city && list[0].price === item.price) return;
   list.unshift(item);
   saveSearchHistory(list);
 }
 function fmtHistPrice(p){ return p > 0 ? ("$" + Number(p).toLocaleString("pt-BR")) : "sem preço"; }
+// ---- bak192: preços guardados no histórico ----
+// O histórico guarda também os preços da busca, para os cartões mostrarem
+// os valores salvos quando clicar na entrada, sem buscar de novo.
+// Formato compacto: { itemId: { cidade: [preçoVenda, preçoCompra] } },
+// só com preços > 0. A data/hora do preço não é guardada (o cartão mostra
+// o preço sem o "há X"); o valor é o que importa.
+function pickMap(m, ids){
+  const out = {};
+  (ids || []).forEach(id => { if(m && m[id]) out[id] = m[id]; });
+  return out;
+}
+function compactQuoteMap(m){
+  const out = {};
+  if(!m) return out;
+  for(const k in m){
+    const cities = {};
+    const cm = m[k] || {};
+    for(const c in cm){
+      const b = (cm[c].b && cm[c].b.price) || 0;
+      const o = (cm[c].o && cm[c].o.price) || 0;
+      if(b > 0 || o > 0) cities[c] = [b, o];
+    }
+    if(Object.keys(cities).length) out[k] = cities;
+  }
+  return out;
+}
+function expandQuoteMap(snap){
+  const out = {};
+  if(!snap) return out;
+  for(const k in snap){
+    out[k] = {};
+    for(const c in snap[k]){
+      const v = snap[k][c] || [];
+      out[k][c] = { b: { price: v[0] || 0, date: null }, o: { price: v[1] || 0, date: null } };
+    }
+  }
+  return out;
+}
+// Cache de venda do Craft: { cidade: entrada bruta da API } -> { cidade: [venda, compra] }.
+function compactSaleCache(cache){
+  const out = {};
+  if(!cache) return out;
+  for(const c in cache){
+    const d = cache[c] || {};
+    const b = d.sell_price_min || 0, o = d.buy_price_max || 0;
+    if(b > 0 || o > 0) out[c] = [b, o];
+  }
+  return out;
+}
+function expandSaleCache(snap){
+  const out = {};
+  if(!snap) return out;
+  for(const c in snap){
+    const v = snap[c] || [];
+    out[c] = { item_id: "", city: c, sell_price_min: v[0] || 0, buy_price_max: v[1] || 0, sell_price_min_date: null, buy_price_max_date: null };
+  }
+  return out;
+}
 // Uma entrada do histórico: imagem oficial do item ao lado do nome correto.
 function historyItemHtml(h, i){
   let when = "";
@@ -2634,11 +2692,11 @@ function renderSearchHistoryPage(){
   if(!list.length){ box.innerHTML = '<p class="reports-empty">Nenhuma pesquisa ainda. Use o botão de busca de preço em qualquer aba.</p>'; return; }
   box.innerHTML = list.map((h, i) => historyItemHtml(h, i)).join("");
 }
-// Refazer uma pesquisa do histórico: abre a aba do item e busca os preços
-// de novo (bak191). Antes só mostrava a nota com o preço salvo do item e os
-// cartões (recursos e venda) ficavam sem preço nenhum. Agora o Buscar Preço
-// roda com o item restaurado, então os cartões recebem os preços atuais.
-// Só mostra a nota com o preço salvo se a restauração falhar.
+// Refazer uma pesquisa do histórico: abre a aba do item com os preços
+// salvos daquela pesquisa nos cartões (bak192) — sem buscar de novo.
+// Os preços dos recursos e da venda vêm do histórico (h.prices / h.sale),
+// devolvidos pelas funções restore*FromHistory. Só busca de novo quando
+// a entrada não tem nenhum preço salvo.
 function replaySearchHistory(i){
   const h = loadSearchHistory()[i]; if(!h) return;
   closeUserMenu();
@@ -2659,13 +2717,15 @@ function replaySearchHistory(i){
     else if(tab === "herbalist") ok = restorePlantFromHistory(h, "hb");
     else if(tab === "animals") ok = restoreAnimalsFromHistory(h);
   }catch(e){ ok = false; }
-  if(!ok){
-    // Não conseguiu restaurar o item: mostra a nota com o preço salvo.
-    const msgIds = { craft: "msg", refine: "rfMsg", food: "foodMsg", butcher: "bMsg", alchemist: "alchMsg", animals: "anMsg", farmer: "fzMsg", herbalist: "hbMsg" };
+  const msgIds = { craft: "msg", refine: "rfMsg", food: "foodMsg", butcher: "bMsg", alchemist: "alchMsg", animals: "anMsg", farmer: "fzMsg", herbalist: "hbMsg" };
+  const hasSaved = (h.price && h.price > 0) || (h.prices && Object.keys(h.prices).length > 0) || (h.sale && Object.keys(h.sale).length > 0);
+  if(hasSaved){
+    // Mostra o preço salvo dessa pesquisa, com data/hora — os cartões já
+    // receberam os valores salvos, sem buscar de novo.
     showLastSearchNote(msgIds[tab] || "msg", h, "Pesquisa do histórico");
     return;
   }
-  // Item restaurado: busca os preços para encher os cartões.
+  // Sem nada salvo: busca como antes, agora já com o item restaurado.
   const btnIds = { craft: "fetch", refine: "rfFetch", food: "foodFetch", butcher: "bFetch", alchemist: "alchFetch", animals: "anFetch", farmer: "fzFetch", herbalist: "hbFetch" };
   const btn = $(btnIds[tab] || "fetch");
   if(btn && !btn.disabled) setTimeout(() => btn.click(), 300);
@@ -2713,6 +2773,16 @@ function restoreCraftFromHistory(h){
   tier = t; ench = e; onVariant();
   if(avalon){ try{ if(avalonOf(cur())){ toolAvalon = true; syncToolAvalonToggle(); onVariant(); } }catch(err){} }
   if(h.qty > 0) setSel("count", String(Math.round(h.qty)));
+  // bak192: devolve os preços salvos no histórico para os cartões
+  // (onVariant zerou CITY_P/CITY_PRICES_CACHE, então restaura depois dele).
+  if(h.prices || h.sale){
+    if(h.prices) CITY_P = expandQuoteMap(h.prices);
+    if(h.sale) CITY_PRICES_CACHE = expandSaleCache(h.sale);
+    applyCityPrices();
+    applySalePrice(CITY_PRICES_CACHE[craftSaleCity]);
+    renderDetail();
+    update();
+  }
   showLastSearchNote("msg", h);
   return true;
 }
@@ -2724,6 +2794,8 @@ function restoreRefineFromHistory(h){
   rfTier = Number(m[1]); rfEnch = Number(m[4] || 0);
   rfSaveState(); rfOnVariant();
   if(h.qty > 0) setSel("rfCount", String(Math.round(h.qty)));
+  // bak192: devolve os preços salvos para os cartões.
+  if(h.prices){ rfP = expandQuoteMap(h.prices); rfRenderDetail(); rfUpdateSalePriceInputFromStrategy(); }
   showLastSearchNote("rfMsg", h);
   return true;
 }
@@ -2739,6 +2811,8 @@ function restoreFoodFromHistory(h){
   setSel("foodCat", found.ck);
   setSel("foodItem", String(found.idx));
   if(em){ foodEnch = Number(em[1]); try{ foodSyncChips(); }catch(err){} foodOnVariant(); }
+  // bak192: devolve os preços salvos para os cartões.
+  if(h.prices){ foodP = expandQuoteMap(h.prices); foodOnVariant(); }
   showLastSearchNote("foodMsg", h);
   return true;
 }
@@ -2747,6 +2821,14 @@ function restoreButcherFromHistory(h){
   const key = Object.keys(BUTCHER_ANIMALS).find(k => BUTCHER_ANIMALS[k].meat === h.icon);
   if(!key) return false;
   setSel("bAnimal", key);
+  // bak192: devolve os preços salvos para os cartões (carne em bP, animal em bAnimalP).
+  if(h.prices){
+    const ex = expandQuoteMap(h.prices);
+    if(ex[h.icon]) bP = ex[h.icon];
+    const other = Object.keys(ex).find(k => k !== h.icon);
+    if(other) bAnimalP = ex[other];
+    bRender();
+  }
   showLastSearchNote("bMsg", h);
   return true;
 }
@@ -2759,6 +2841,16 @@ function restoreAlchFromHistory(h){
   setSel("alchPotion", p.k);
   alchTier = Number(m[1]); alchEnch = Number(m[3] || 0);
   alchRender();
+  // bak192: devolve os preços salvos para os cartões (poção em alchQuote,
+  // ingredientes em alchIngQ; ingP só preenche o que não foi digitado).
+  if(h.prices){
+    const ex = expandQuoteMap(h.prices);
+    const outId = alchItemId();
+    if(ex[outId]) alchQuote = ex[outId];
+    for(const k in ex){ if(k !== outId) alchIngQ[k] = ex[k]; }
+    if(h.ingP) for(const k in h.ingP){ if(!(alchIngP[k] > 0)) alchIngP[k] = h.ingP[k]; }
+    alchAutoSalePrice(); alchRender();
+  }
   showLastSearchNote("alchMsg", h);
   return true;
 }
@@ -2767,6 +2859,12 @@ function restorePlantFromHistory(h, px){
   const it = ((PLANTS[px] && PLANTS[px].items) || []).find(i => i.crop === h.icon);
   if(!it) return false;
   setSel(px + "Item", it.k);
+  // bak192: devolve os preços salvos para os cartões.
+  if(h.prices){
+    const ex = expandQuoteMap(h.prices);
+    for(const k in ex) PL[px].quote[k] = ex[k];
+    plantRender(px);
+  }
   showLastSearchNote(px + "Msg", h);
   return true;
 }
@@ -2778,6 +2876,8 @@ function restoreAnimalsFromHistory(h){
   if(!a) return false;
   setSel("anItem", a.k);
   if(h.qty > 0) setSel("anCount", String(Math.max(1, Math.floor(h.qty))));
+  // bak192: devolve os preços salvos para os cartões.
+  if(h.prices){ anQuote = expandQuoteMap(h.prices); animalRender(); }
   showLastSearchNote("anMsg", h);
   return true;
 }
@@ -13729,7 +13829,7 @@ async function buscar(){
     const faltouNomes = uniqueItems.filter(o => !(P[o.id] && (P[o.id].b || P[o.id].o))).map(o => o.nome);
 
     const xi = find(item, sell);
-    recordSearchHistory({ item: cur().n + " T" + tier + "." + ench, icon: item, tab: "Craft", city: sell, price: xi ? (sell === "Black Market" ? xi.buy_price_max : xi.sell_price_min) : 0, qty: num("count") });
+    recordSearchHistory({ item: cur().n + " T" + tier + "." + ench, icon: item, tab: "Craft", city: sell, price: xi ? (sell === "Black Market" ? xi.buy_price_max : xi.sell_price_min) : 0, qty: num("count"), prices: compactQuoteMap(pickMap(CITY_P, ids)), sale: compactSaleCache(CITY_PRICES_CACHE) });
     applySalePrice(xi);
     if(xi) T_UPD[item] = sell === "Black Market" ? (xi.buy_price_max_date || xi.sell_price_min_date) : xi.sell_price_min_date;
 
@@ -14510,7 +14610,7 @@ async function rfBuscar(){
     const rfTodos = [{ id: recipe.outputId, nome: `${resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}` }, ...recipe.lines.map(l => ({ id: l.id, nome: l.label }))];
     const rfFaltou = [...new Map(rfTodos.map(o => [o.id, o])).values()].filter(o => !quoteHasPrice(rfP[o.id])).map(o => o.nome);
     showMissingBox("rfMissingPanel", "rfMissingItems", rfFaltou);
-    recordSearchHistory({ item: (resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome) + " T" + rfTier + (rfEnch ? "." + rfEnch : ""), icon: recipe.outputId, tab: "Refino", city: rfSaleCity, price: (((rfP[recipe.outputId] || {})[rfSaleCity] || {}).b || {}).price || 0, qty: num("rfCount") });
+    recordSearchHistory({ item: (resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome) + " T" + rfTier + (rfEnch ? "." + rfEnch : ""), icon: recipe.outputId, tab: "Refino", city: rfSaleCity, price: (((rfP[recipe.outputId] || {})[rfSaleCity] || {}).b || {}).price || 0, qty: num("rfCount"), prices: compactQuoteMap(pickMap(rfP, allIds)) });
 
     rfSaveState();
   } catch(e) {
@@ -15245,7 +15345,7 @@ async function foodBuscar() {
     setFetchBusy("foodFetch", false, _fetchRun);
   }
 
-  recordSearchHistory({ item: (it && it.n) ? (it.n + " T" + it.tier + (foodEnch ? "." + foodEnch : "")) : outId, icon: outId, tab: "Food", city: foodSaleCity, price: (((foodP[outId] || {})[foodSaleCity] || {}).b || {}).price || 0, qty: rc.produced });
+  recordSearchHistory({ item: (it && it.n) ? (it.n + " T" + it.tier + (foodEnch ? "." + foodEnch : "")) : outId, icon: outId, tab: "Food", city: foodSaleCity, price: (((foodP[outId] || {})[foodSaleCity] || {}).b || {}).price || 0, qty: rc.produced, prices: compactQuoteMap(pickMap(foodP, ids)) });
   foodRenderDetail();
   foodAutoSalePrice();
   foodUpdate();
@@ -15551,7 +15651,7 @@ async function bBuscar() {
   } finally {
     setFetchBusy("bFetch", false, _fetchRun);
   }
-  recordSearchHistory({ item: a.meatNome + " T" + a.tier, icon: a.meat, tab: "Açougue", city: ($("bCity") ? $("bCity").value : ""), price: ((bP[$("bCity") ? $("bCity").value : ""] || {}).b || {}).price || 0, qty: bRecipe().produced });
+  recordSearchHistory({ item: a.meatNome + " T" + a.tier, icon: a.meat, tab: "Açougue", city: ($("bCity") ? $("bCity").value : ""), price: ((bP[$("bCity") ? $("bCity").value : ""] || {}).b || {}).price || 0, qty: bRecipe().produced, prices: compactQuoteMap({ [a.meat]: bP, [a.icon]: bAnimalP }) });
   bAutoSalePrice();
   bRender();
 }
@@ -15993,7 +16093,7 @@ async function alchBuscar() {
   } finally {
     setFetchBusy("alchFetch", false, _fetchRun);
   }
-  recordSearchHistory({ item: alchType().n + " T" + alchTierEntry().t + (alchEnch ? "." + alchEnch : ""), icon: outId, tab: "Alquimista", city: alchSaleCity, price: ((alchQuote[alchSaleCity] || {}).b || {}).price || 0, qty: alchRecipe().produced });
+  recordSearchHistory({ item: alchType().n + " T" + alchTierEntry().t + (alchEnch ? "." + alchEnch : ""), icon: outId, tab: "Alquimista", city: alchSaleCity, price: ((alchQuote[alchSaleCity] || {}).b || {}).price || 0, qty: alchRecipe().produced, prices: compactQuoteMap(Object.assign({ [outId]: alchQuote }, alchIngQ)), ingP: Object.assign({}, alchIngP) });
   alchAutoSalePrice();
   alchRender();
 }
@@ -16515,7 +16615,7 @@ async function plantBuscar(px) {
   } finally {
     setFetchBusy(px + "Fetch", false, _fetchRun);
   }
-  recordSearchHistory({ item: c.nome + " T" + c.tier, icon: c.crop, tab: (px === "fz" ? "Fazendeiro" : "Herbolista"), city: plantSaleCity[px] || "", price: (((PL[px].quote[c.crop] || {})[plantSaleCity[px]] || {}).b || {}).price || 0, qty: plantCalc(px).harvest });
+  recordSearchHistory({ item: c.nome + " T" + c.tier, icon: c.crop, tab: (px === "fz" ? "Fazendeiro" : "Herbolista"), city: plantSaleCity[px] || "", price: (((PL[px].quote[c.crop] || {})[plantSaleCity[px]] || {}).b || {}).price || 0, qty: plantCalc(px).harvest, prices: compactQuoteMap({ [c.crop]: PL[px].quote[c.crop] }) });
   plantRender(px);
 }
 
@@ -17188,7 +17288,7 @@ async function animalBuscar() {
   } finally {
     setFetchBusy("anFetch", false, _fetchRun);
   }
-  recordSearchHistory({ item: a.nome + " T" + a.tier, icon: qid || babyId, tab: "Animais", city: anSaleCity || "", price: (((anQuote[qid] || {})[anSaleCity] || {}).b || {}).price || 0, qty: Math.max(1, Math.floor(num("anCount")) || 1) });
+  recordSearchHistory({ item: a.nome + " T" + a.tier, icon: qid || babyId, tab: "Animais", city: anSaleCity || "", price: (((anQuote[qid] || {})[anSaleCity] || {}).b || {}).price || 0, qty: Math.max(1, Math.floor(num("anCount")) || 1), prices: compactQuoteMap(anQuote) });
   animalRender();
 }
 
