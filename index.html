@@ -1082,9 +1082,15 @@
   .auth-loading-card{ position:relative; display:flex; flex-direction:column; justify-content:center; align-items:center; width:100%; height:100%; text-align:center; box-sizing:border-box; padding:20px 0; }
   .auth-loading-card h1{ font-size:1.6rem; font-weight:800; margin:0 0 4px; color:var(--brass); }
   .auth-loading-card p{ color:var(--mute); font-size:0.85rem; margin:0 0 12px; }
+  /* Barra de carregamento com porcentagem (bak189): fica logo abaixo do
+     "Carregando…", vale para os dois modos da abertura (DVD e chuva). */
+  .auth-loading-bar-wrap{ width:min(220px, 70vw); margin:0 auto 12px; }
+  .auth-loading-bar{ height:10px; background:#2a2118; border:2px solid var(--brass); border-radius:6px; overflow:hidden; }
+  .auth-loading-bar-fill{ height:100%; width:0%; background:var(--brass); border-radius:4px; }
+  .auth-loading-pct{ color:var(--brass); font-size:0.8rem; font-weight:700; margin-top:6px; }
   /* Letras por cima da bolinha (bak135): se ela passar por trás do
      título/texto/lista, as letras continuam visíveis por cima. */
-  .auth-loading-card h1, .auth-loading-card p, .auth-loading-card ul{ position:relative; z-index:3; }
+  .auth-loading-card h1, .auth-loading-card p, .auth-loading-card ul, .auth-loading-bar-wrap{ position:relative; z-index:3; }
   .auth-spinner{ width:28px; height:28px; margin:0 auto; border:3px solid var(--line); border-top-color:var(--brass); border-radius:50%; animation:auth-spin 0.9s linear infinite; }
   /* Avatar do Nelsinho no carregamento (bak117): bola enchendo de preto em 5s, linha dourada piscando bem leve e linha preta fina rodeando. */
   /* Abertura do site (#authLoading): bolinha do DVD, quicando. */
@@ -1216,6 +1222,10 @@
     <div class="auth-rain" aria-hidden="true"></div>
     <h1>O Crafteiro</h1>
     <p>Carregando&hellip;</p>
+    <div class="auth-loading-bar-wrap" aria-hidden="true">
+      <div class="auth-loading-bar"><div class="auth-loading-bar-fill"></div></div>
+      <div class="auth-loading-pct">0%</div>
+    </div>
     <div class="auth-loading-ball">
       <div class="auth-loading-ball-inner">
         <img class="auth-loading-avatar" src="/avatar-loading.webp" alt="N3lsinh0">
@@ -3335,6 +3345,50 @@ function pickLoadingStyle(){
   try { localStorage.setItem('crafteiro_loading_style_v1', next); } catch(e){}
   return next;
 }
+// Barra de carregamento com porcentagem (bak189): fica abaixo do
+// "Carregando…" e vale para os dois modos da abertura. No DVD, a
+// porcentagem acompanha o mínimo de 6s; na chuva, acompanha a pilha
+// (quanto falta para chegar no texto) ou o teto de 12s, o que chegar
+// primeiro — nos dois casos chega a 100% quando o carregamento sai.
+let _authBarTimer = 0;
+function authLoadingBarPct(loading){
+  if(!loading || !_authLoadingShownAt) return 0;
+  const elapsed = Date.now() - _authLoadingShownAt;
+  if(_authLoadingStyle === 'rain'){
+    const st = _rainAnims.get(loading);
+    let pilePct = 0;
+    if(st && st.targetY > 0 && st.H > 0){
+      // 100% quando a pilha chega perto do texto (a mesma margem de
+      // 24px que faz o carregamento sair), não só quando encosta nele.
+      if(st.reached) pilePct = 100;
+      else {
+        let maxPile = 0;
+        for(let i = 0; i < st.cols; i++) if(st.pile[i] > maxPile) maxPile = st.pile[i];
+        pilePct = Math.max(0, Math.min(100, maxPile / Math.max(1, st.H - st.targetY - RAIN_NEAR_PX) * 100));
+      }
+    }
+    const timePct = Math.min(100, elapsed / AUTH_LOADING_RAIN_MAX_MS * 100);
+    return Math.max(pilePct, timePct);
+  }
+  return Math.min(100, elapsed / AUTH_LOADING_MIN_MS * 100);
+}
+function authLoadingBarTick(){
+  const loading = document.getElementById('authLoading');
+  if(!loading || loading.hidden){ authLoadingBarStop(); return; }
+  const pct = Math.round(authLoadingBarPct(loading));
+  const fill = loading.querySelector('.auth-loading-bar-fill');
+  const label = loading.querySelector('.auth-loading-pct');
+  if(fill) fill.style.width = pct + '%';
+  if(label) label.textContent = pct + '%';
+}
+function authLoadingBarStart(){
+  authLoadingBarStop();
+  authLoadingBarTick();
+  _authBarTimer = setInterval(authLoadingBarTick, 100);
+}
+function authLoadingBarStop(){
+  if(_authBarTimer){ clearInterval(_authBarTimer); _authBarTimer = 0; }
+}
 function authLoadingAnimStart(loading){
   if(!loading) return;
   // Se já está rodando uma animação nesta exibição, não troca nem reinicia.
@@ -3352,9 +3406,11 @@ function authLoadingAnimStart(loading){
     rainStop(loading);
     dvdBallStart(loading);
   }
+  authLoadingBarStart();
 }
 function authLoadingAnimStop(loading){
   if(!loading) return;
+  authLoadingBarStop();
   dvdBallStop(loading);
   rainStop(loading);
   loading.classList.remove('loading-rain');
