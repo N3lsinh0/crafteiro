@@ -12242,10 +12242,10 @@ const dailyAdd = key => daily.filter(([k]) => k && k === key).reduce((s, [, p]) 
 const CITIES_BONUS = {
   fort:      { nome: "Fort Sterling", craft: ["clothArmor", "plateHelmet", "hammer", "spear", "holy"], refine: "PLANKS" },
   lymhurst:  { nome: "Lymhurst",      craft: ["bow", "sword", "arcane", "leatherHelmet", "leatherShoes"], refine: "CLOTH" },
-  bridge:    { nome: "Bridgewatch",   craft: ["plateArmor", "glove", "dagger", "cursed", "clothShoes", "crossbow"], refine: "STONEBLOCK" },
+  bridge:    { nome: "Bridgewatch",   craft: ["plateArmor", "dagger", "cursed", "clothShoes", "crossbow"], refine: "STONEBLOCK" },
   martlock:  { nome: "Martlock",      craft: ["axe", "quarterstaff", "frost", "plateShoes", "offhand"], refine: "LEATHER" },
   thetford:  { nome: "Thetford",      craft: ["mace", "fire", "nature", "leatherArmor", "clothHelmet"], refine: "METALBAR" },
-  caerleon:  { nome: "Caerleon",      craft: ["shapeshifter", "tools", "gatheringGear"], refine: null },
+  caerleon:  { nome: "Caerleon",      craft: ["shapeshifter", "tools", "gatheringGear", "glove"], refine: null },
   brecilien: { nome: "Brecilien",     craft: ["bags", "capes"], refine: null }
 };
 const cityNow = () => Object.values(CITIES_BONUS).find(c => c.nome === $("buyCity").value) || CITIES_BONUS.caerleon;
@@ -12591,11 +12591,13 @@ function bonusCityName(resKey){
 }
 // bak179: cidade bônus do item = a bônus de CRAFT da categoria do item
 // (via DAILYMAP: espada → Lymhurst, lança → Fort Sterling, arco → Lymhurst,
-// machado → Martlock, bolsa → Brecilien, ferramentas → Caerleon). Só se a
-// categoria não tiver cidade bônus de craft (ex: móveis) é que cai na
-// cidade bônus de refino do material principal da receita. "" quando não
-// dá para determinar. O chip "Cidade bônus" do recurso não muda: ele é por
-// recurso e usa bonusCityName(res), a bônus de refino daquele recurso.
+// machado → Martlock, bolsa → Brecilien, ferramentas → Caerleon, luvas →
+// Caerleon — bak184). Só se a categoria não tiver cidade bônus de craft é
+// que cai na cidade bônus de refino do material principal da receita —
+// exceto móveis (bak184: móvel não tem bônus de fabricação em nenhuma
+// cidade, devolve ""). "" quando não dá para determinar. O chip "Cidade
+// bônus" do recurso não muda: ele é por recurso e usa bonusCityName(res),
+// a bônus de refino daquele recurso.
 let _lastBonusCityItemKey = "";
 function itemBonusCity(){
   const it = cur();
@@ -12603,6 +12605,7 @@ function itemBonusCity(){
   const catKey = DAILYMAP[$("cat").value];
   const cc = catKey ? Object.values(CITIES_BONUS).find(x => x.craft.includes(catKey)) : null;
   if(cc) return cc.nome;
+  if(catKey === "furniture") return ""; // bak184: móvel não tem cidade bônus de fabricação — não cai no fallback de refino (PLANKS → Fort Sterling)
   const rec = craftRecipe(it, tier);
   if(rec && rec.length){
     const bc = bonusCityName(rec[0][0]);
