@@ -3127,6 +3127,14 @@ let _authChecked = false;
 // mostrar a tela de login: a tela de carregamento não libera a tela antes
 // da bolha encher.
 const AUTH_LOADING_MIN_MS = 6000;
+// Chuva de bolinhas (bak187): a saída do carregamento espera a pilha de
+// bolinhas chegar perto do "Carregando…" e do título "O Crafteiro" — a saída
+// passa a ser pela posição das bolinhas, não só pelo tempo. Mas nunca passa
+// de 12s desde que o carregamento apareceu, para a página não ficar presa se
+// as bolinhas demorarem (ex.: tela alta, onde a pilha de 150 bolinhas não
+// alcança o texto). Só vale para a chuva; o DVD sai só com o mínimo.
+const AUTH_LOADING_RAIN_MAX_MS = 12000;
+const RAIN_NEAR_PX = 24; // "perto" = topo da pilha a até uma bolinha do texto
 let _authLoadingShownAt = 0;
 let _authLockTimer = null;
 // Bolinha do carregamento estilo DVD (bak136): a bolinha do avatar quica
@@ -3225,7 +3233,9 @@ function dvdBallStop(overlay){
 // enchendo o campo aos poucos. Quando a bolinha pousa (no fundo ou em cima
 // de outra), ela para de rodar. Sem enchimento preto — o enchimento fica só
 // na bolinha do DVD. Vale só para a abertura do site (#authLoading) e
-// alterna com o DVD a cada carregamento (localStorage).
+// alterna com o DVD a cada carregamento (localStorage). Saída (bak187): o
+// carregamento só some quando a pilha chegar perto do "Carregando…" e do
+// título — com teto de 12s para não travar (ver setAuthLocked).
 const _rainAnims = new Map();
 const RAIN_MAX_BALLS = 150;
 const RAIN_SPAWN_MS = 40;
@@ -3239,7 +3249,17 @@ function rainStart(overlay){
   const rect = card.getBoundingClientRect();
   const W = Math.max(0, rect.width), H = Math.max(0, rect.height);
   const cols = Math.max(1, Math.ceil(W / RAIN_COL_W));
-  const st = { W, H, cols, pile: new Array(cols).fill(0), balls: [], spawned: 0, lastSpawn: 0, raf: 0 };
+  // Linha que a pilha tem que alcançar para o carregamento sair (bak187):
+  // a base do "Carregando…", que fica logo abaixo do título "O Crafteiro".
+  // Medida em coordenadas do cartão; sem layout válido (0), a condição fica
+  // desligada e vale só o teto de 12s.
+  let targetY = 0;
+  const pEl = card.querySelector('p');
+  if(pEl){
+    const pr = pEl.getBoundingClientRect();
+    if(rect.height > 0 && pr.height > 0) targetY = pr.bottom - rect.top;
+  }
+  const st = { W, H, cols, pile: new Array(cols).fill(0), balls: [], spawned: 0, lastSpawn: 0, raf: 0, targetY, reached: false };
   _rainAnims.set(overlay, st);
   const step = () => {
     const now = Date.now();
@@ -3279,6 +3299,13 @@ function rainStart(overlay){
       }
       b.el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.ang + 'deg)';
     }
+    // A pilha chegou perto do texto? (bak187) Usa a coluna mais alta: o topo
+    // da pilha está a até uma bolinha da base do "Carregando…".
+    if(!st.reached && st.targetY > 0 && st.H > 0){
+      let maxPile = 0;
+      for(let i = 0; i < st.cols; i++) if(st.pile[i] > maxPile) maxPile = st.pile[i];
+      if(st.H - maxPile <= st.targetY + RAIN_NEAR_PX) st.reached = true;
+    }
     st.raf = requestAnimationFrame(step);
   };
   st.raf = requestAnimationFrame(step);
@@ -3288,6 +3315,14 @@ function rainStop(overlay){
   if(st){ cancelAnimationFrame(st.raf); _rainAnims.delete(overlay); }
   const box = overlay && overlay.querySelector('.auth-rain');
   if(box) box.innerHTML = '';
+}
+// A chuva está rodando neste overlay? A pilha já chegou perto do texto?
+function rainIsActive(overlay){
+  return !!(overlay && _rainAnims.has(overlay));
+}
+function rainHasReachedText(overlay){
+  const st = overlay && _rainAnims.get(overlay);
+  return !!(st && st.reached);
 }
 // Alterna a animação da abertura entre DVD e chuva a cada carregamento.
 // Guarda a última usada em localStorage; sem nada guardado, começa com a chuva.
@@ -3337,6 +3372,14 @@ function setAuthLocked(locked){
     const elapsed = Date.now() - _authLoadingShownAt;
     if(elapsed < AUTH_LOADING_MIN_MS){
       _authLockTimer = setTimeout(() => { _authLockTimer = null; setAuthLocked(locked); }, AUTH_LOADING_MIN_MS - elapsed);
+      return;
+    }
+    // Chuva (bak187): além do mínimo, espera a pilha de bolinhas chegar
+    // perto do "Carregando…" e do título — com teto de 12s para a página
+    // não ficar presa se as bolinhas demorarem. Só vale para a chuva; o
+    // DVD sai só com o mínimo, como antes. Revê a cada 200ms.
+    if(_authLoadingStyle === 'rain' && rainIsActive(loading) && !rainHasReachedText(loading) && elapsed < AUTH_LOADING_RAIN_MAX_MS){
+      _authLockTimer = setTimeout(() => { _authLockTimer = null; setAuthLocked(locked); }, 200);
       return;
     }
   }
