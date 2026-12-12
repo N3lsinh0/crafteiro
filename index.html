@@ -16787,8 +16787,18 @@ const ANIMALS = [
   ...[["stag", "Cervo Gigante", 4, "plant"], ["swiftclaw", "Garra-veloz", 5, "meat"], ["bear", "Urso", 5, "meat"], ["boar", "Javali", 5, "meat"],
       ["moa", "Ave Moa", 5, "plant"], ["ram", "Carneiro", 5, "plant"], ["owl", "Coruja", 5, "plant"], ["direwolf", "Lobo Terrível", 6, "meat"],
       ["graywolf", "Lobo Cinzento", 5, "meat"], [ "moose", "Alce", 6, "plant"], ["direboar", "Javali Terrível", 7, "meat"], ["salamander", "Salamandra", 7, "meat"],
-      ["terrorbird", "Ave do Terror", 7, "plant"], ["direbear", "Urso Terrível", 8, "meat"], ["mammoth", "Mamute", 8, "plant"]]
-    .map(([k, nome, t, feed]) => ({ k, g: "rare", id: ({ stag: "T4_FARM_GIANTSTAG", swiftclaw: "T5_FARM_COUGAR", bear: "T5_FARM_DIREBEAR_FW_FORTSTERLING", boar: "T5_FARM_DIREBOAR_FW_LYMHURST", moa: "T5_FARM_MOABIRD_FW_BRIDGEWATCH", ram: "T5_FARM_RAM_FW_MARTLOCK", owl: "T5_FARM_OWL_FW_BRECILIEN", direwolf: "T6_FARM_DIREWOLF", graywolf: "T5_FARM_GREYWOLF_FW_CAERLEON", moose: "T6_FARM_GIANTSTAG_MOOSE", direboar: "T7_FARM_DIREBOAR", salamander: "T7_FARM_SWAMPDRAGON", direbear: "T8_FARM_DIREBEAR", mammoth: "T8_FARM_MAMMOTH" })[k] || null, nome, tier: t, hours: RARE_DATA[t].hours, food: RARE_DATA[t].food[feed], base: 0, focus: RARE_DATA[t].focus, feed }))
+      ["direbear", "Urso Terrível", 8, "meat"], ["mammoth", "Mamute", 8, "plant"],
+      // Faccao (filhote na loja da faccao ou mercado; cria, sela e vende selado):
+      ["salamanderfw", "Salamandra do Pântano (facção)", 5, "meat"],
+      ["terrorbird", "Ave do Terror Elite (facção)", 8, "plant"], ["bearElite", "Urso de Inverno Elite (facção)", 8, "meat"],
+      ["boarElite", "Javali Selvagem Elite (facção)", 8, "meat"], ["ramElite", "Carneiro Elite (facção)", 8, "plant"],
+      ["salamanderElite", "Salamandra Elite (facção)", 8, "meat"], ["graywolfElite", "Lobo Cinzento Elite (facção)", 8, "meat"],
+      ["owlElite", "Coruja Mística Elite (facção)", 8, "plant"]]
+    .map(([k, nome, t, feed]) => ({ k, g: "rare", id: ({ stag: "T4_FARM_GIANTSTAG", swiftclaw: "T5_FARM_COUGAR", bear: "T5_FARM_DIREBEAR_FW_FORTSTERLING", boar: "T5_FARM_DIREBOAR_FW_LYMHURST", moa: "T5_FARM_MOABIRD_FW_BRIDGEWATCH", ram: "T5_FARM_RAM_FW_MARTLOCK", owl: "T5_FARM_OWL_FW_BRECILIEN", direwolf: "T6_FARM_DIREWOLF", graywolf: "T5_FARM_GREYWOLF_FW_CAERLEON", moose: "T6_FARM_GIANTSTAG_MOOSE", direboar: "T7_FARM_DIREBOAR", salamander: "T7_FARM_SWAMPDRAGON", direbear: "T8_FARM_DIREBEAR", mammoth: "T8_FARM_MAMMOTH",
+      salamanderfw: "T5_FARM_SWAMPDRAGON_FW_THETFORD", terrorbird: "T8_FARM_MOABIRD_FW_BRIDGEWATCH",
+      bearElite: "T8_FARM_DIREBEAR_FW_FORTSTERLING", boarElite: "T8_FARM_DIREBOAR_FW_LYMHURST",
+      ramElite: "T8_FARM_RAM_FW_MARTLOCK", salamanderElite: "T8_FARM_SWAMPDRAGON_FW_THETFORD",
+      graywolfElite: "T8_FARM_GREYWOLF_FW_CAERLEON", owlElite: "T8_FARM_OWL_FW_BRECILIEN" })[k] || null, nome, tier: t, hours: RARE_DATA[t].hours, food: RARE_DATA[t].food[feed], base: 0, focus: RARE_DATA[t].focus, feed }))
 ];
 const AN_FEEDS = {
   plant: ["carrot", "bean", "wheat", "turnip", "cabbage", "potato", "corn", "pumpkin", "herb2", "herb3", "herb4", "herb5", "herb6", "herb7", "herb8"],
@@ -16814,7 +16824,8 @@ const AN_HEART = {
   moa: { id: "T1_FACTION_STEPPE_TOKEN_1", nome: "Beastheart", qty: 5 },
   boar: { id: "T1_FACTION_FOREST_TOKEN_1", nome: "Treeheart", qty: 5 },
   bear: { id: "T1_FACTION_MOUNTAIN_TOKEN_1", nome: "Mountainheart", qty: 5 },
-  owl: { id: "QUESTITEM_TOKEN_MISTS", nome: "Faerie Fire", qty: 5 }
+  owl: { id: "QUESTITEM_TOKEN_MISTS", nome: "Faerie Fire", qty: 5 },
+  salamanderfw: { id: "T1_FACTION_SWAMP_TOKEN_1", nome: "Vineheart", qty: 5 }
 };
 
 const AN_CITY_INFO = "Selaria: sem bônus de cidade — a montaria usa só os 18% base (retorno de 15,2% em qualquer cidade). Criação: a chance de cria é só base + foco, sem bônus de cidade.";
@@ -16827,7 +16838,11 @@ let anMatP = {};
 // Nomes oficiais das montarias prontas (selas) no mercado.
 const RARE_MOUNT_ID = { stag: "T4_MOUNT_GIANTSTAG", swiftclaw: "T5_MOUNT_COUGAR_KEEPER", bear: "T5_MOUNT_DIREBEAR_FW_FORTSTERLING", boar: "T5_MOUNT_DIREBOAR_FW_LYMHURST",
   moa: "T5_MOUNT_MOABIRD_FW_BRIDGEWATCH", ram: "T5_MOUNT_RAM_FW_MARTLOCK", owl: "T5_MOUNT_OWL_FW_BRECILIEN", direwolf: "T6_MOUNT_DIREWOLF", graywolf: "T5_MOUNT_GREYWOLF_FW_CAERLEON", moose: "T6_MOUNT_GIANTSTAG_MOOSE", direboar: "T7_MOUNT_DIREBOAR",
-  salamander: "T7_MOUNT_SWAMPDRAGON", terrorbird: "T7_MOUNT_TERRORBIRD_ADC", direbear: "T8_MOUNT_DIREBEAR", mammoth: "T8_MOUNT_MAMMOTH_TRANSPORT" };
+  salamander: "T7_MOUNT_SWAMPDRAGON", direbear: "T8_MOUNT_DIREBEAR", mammoth: "T8_MOUNT_MAMMOTH_TRANSPORT",
+  salamanderfw: "T5_MOUNT_SWAMPDRAGON_FW_THETFORD", terrorbird: "T8_MOUNT_MOABIRD_FW_BRIDGEWATCH_ELITE",
+  bearElite: "T8_MOUNT_DIREBEAR_FW_FORTSTERLING_ELITE", boarElite: "T8_MOUNT_DIREBOAR_FW_LYMHURST_ELITE",
+  ramElite: "T8_MOUNT_RAM_FW_MARTLOCK_ELITE", salamanderElite: "T8_MOUNT_SWAMPDRAGON_FW_THETFORD_ELITE",
+  graywolfElite: "T8_MOUNT_GREYWOLF_FW_CAERLEON_ELITE", owlElite: "T8_MOUNT_OWL_FW_BRECILIEN_ELITE" };
 const anMountId = (a, m) => !m ? null : m.k === "riding" ? `T${a.tier}_MOUNT_HORSE` : m.k === "armored" ? `T${a.tier}_MOUNT_ARMORED_HORSE`
   : m.k === "transport" ? `T${a.tier}_MOUNT_OX` : (RARE_MOUNT_ID[a.k] || null);
 const anBabyId = a => a.id ? `${a.id}_BABY` : null;
