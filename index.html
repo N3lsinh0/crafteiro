@@ -385,8 +385,8 @@
   /* bak178: produção em Brecilien/Caerleon — a grade de compra mostra só
      aquela cidade, com layout diferente (borda e fundo próprios, cartão
      largo). Vem depois de .cheapest/.selected-target para prevalecer. */
-  .rf-city-box.single-brecilien { flex-basis: 100%; border: 2px solid #7dff8a; background: #1a2b1a; box-shadow: none; }
-  .rf-city-box.single-caerleon { flex-basis: 100%; border: 2px solid #ff7a6a; background: #2b1a1a; box-shadow: none; }
+  .rf-city-box.single-brecilien { flex-basis: calc(50% - 3px); border: 2px solid #7dff8a; background: #1a2b1a; box-shadow: none; } /* bak212: mesmo tamanho dos outros */
+  .rf-city-box.single-caerleon { flex-basis: calc(50% - 3px); border: 2px solid #ff7a6a; background: #2b1a1a; box-shadow: none; }
   .market-table tbody tr.sale-row { cursor: pointer; }
   .market-table tbody tr.sale-row:hover td { background: rgba(224, 169, 46, 0.08); }
   .market-table tbody tr.sale-selected td { background: color-mix(in srgb, var(--brass) 18%, #171208); }
@@ -480,7 +480,7 @@
   }
   /* bak178: no PC o cartão único de Brecilien/Caerleon também ocupa a linha toda. */
   body.pc-mode .rf-city-grid .rf-city-box.single-brecilien,
-  body.pc-mode .rf-city-grid .rf-city-box.single-caerleon { flex-basis: 100%; }
+  body.pc-mode .rf-city-grid .rf-city-box.single-caerleon { flex-basis: calc(25% - 4.5px); }
 
   body.mobile-mode main {
     max-width: 500px !important;
