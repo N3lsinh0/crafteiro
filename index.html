@@ -3520,18 +3520,31 @@ function authLoadingAnimStart(loading){
   if(_authLoadingStyle && !loading.hidden) return;
   const style = pickLoadingStyle();
   _authLoadingStyle = style;
-  if(style === 'rain'){
-    loading.classList.add('loading-rain');
-    loading.classList.remove('loading-dvd');
-    dvdBallStop(loading);
-    rainStart(loading);
+  // Espera o navegador terminar a inicialização do script antes de começar
+  // a animação: começando no meio da inicialização, a chuva e o DVD davam
+  // uma parada logo no início no PC (visto em 2026-12-11). O relógio do
+  // carregamento (mínimo de 6s e barra) começa junto com a animação.
+  const begin = () => {
+    if(_authLoadingStyle !== style || loading.hidden) return;
+    _authLoadingShownAt = Date.now();
+    if(style === 'rain'){
+      loading.classList.add('loading-rain');
+      loading.classList.remove('loading-dvd');
+      dvdBallStop(loading);
+      rainStart(loading);
+    } else {
+      loading.classList.remove('loading-rain');
+      loading.classList.add('loading-dvd');
+      rainStop(loading);
+      dvdBallStart(loading);
+    }
+    authLoadingBarStart();
+  };
+  if(typeof requestAnimationFrame === 'function'){
+    requestAnimationFrame(() => requestAnimationFrame(begin));
   } else {
-    loading.classList.remove('loading-rain');
-    loading.classList.add('loading-dvd');
-    rainStop(loading);
-    dvdBallStart(loading);
+    begin();
   }
-  authLoadingBarStart();
 }
 function authLoadingAnimStop(loading){
   if(!loading) return;
