@@ -14840,40 +14840,40 @@ const FI = {
   sauce1:  ["T1_FISHSAUCE_LEVEL1", "Molho .1"],
   sauce2:  ["T1_FISHSAUCE_LEVEL2", "Molho .2"],
   sauce3:  ["T1_FISHSAUCE_LEVEL3", "Molho .3"],
-  // Sem ID confirmado: preço digitado manualmente
-  fishchop:  [null, "Peixe picado"],
-  seaweed:   [null, "Algas"],
+  // bak201: IDs conferidos no jogo (render) em 2026-12-12; so o ovo de dragao segue manual
+  fishchop:  ["T1_FISHCHOPS", "Peixe picado"],
+  seaweed:   ["T1_SEAWEED", "Algas"],
   dragonegg: [null, "Ovo de Dragão"],
-  animal_chicken: [null, "Galinha", "T3_FARM_CHICKEN_GROWN"],
-  animal_goat:    [null, "Cabra", "T4_FARM_GOAT_GROWN"],
-  animal_goose:   [null, "Ganso", "T5_FARM_GOOSE_GROWN"],
-  animal_sheep:   [null, "Carneiro", "T6_FARM_SHEEP_GROWN"],
-  animal_pig:     [null, "Porco", "T7_FARM_PIG_GROWN"],
-  animal_cow:     [null, "Vaca", "T8_FARM_COW_GROWN"],
-  clam1:     [null, "Mexilhão T1"],
-  clam3:     [null, "Mexilhão T3"],
-  clam5:     [null, "Mexilhão T5"],
-  squid2:    [null, "Lula T2"],
-  crab3:     [null, "Caranguejo T3"],
-  crab5:     [null, "Caranguejo T5"],
-  crab7:     [null, "Caranguejo T7"],
-  ley3:      [null, "Leybatana T3"],
-  ley5:      [null, "Leybatana T5"],
-  ley7:      [null, "Leybatana T7"],
-  coldeye3:  [null, "Olhofrio T3"],
-  blindeye5: [null, "Olhocego T5"],
-  deadeye7:  [null, "Olhomorto T7"],
-  snapper3:  [null, "Pargo T3"],
-  snapper5:  [null, "Pargo T5"],
-  snapper7:  [null, "Pargo T7"],
-  octopus4:  [null, "Polvo T4"],
-  kraken6:   [null, "Kraken T6"],
-  eel4:      [null, "Enguia T4"],
-  eel6:      [null, "Enguia T6"],
-  eel8:      [null, "Enguia T8"],
-  lurcher4:  [null, "Larápio T4"],
-  lurcher6:  [null, "Larápio T6"],
-  lurcher8:  [null, "Larápio T8"]
+  animal_chicken: ["T3_FARM_CHICKEN_GROWN", "Galinha"],
+  animal_goat:    ["T4_FARM_GOAT_GROWN", "Cabra"],
+  animal_goose:   ["T5_FARM_GOOSE_GROWN", "Ganso"],
+  animal_sheep:   ["T6_FARM_SHEEP_GROWN", "Carneiro"],
+  animal_pig:     ["T7_FARM_PIG_GROWN", "Porco"],
+  animal_cow:     ["T8_FARM_COW_GROWN", "Vaca"],
+  clam1:     ["T3_FISH_FRESHWATER_SWAMP_RARE", "Mexilhão T1"],
+  clam3:     ["T3_FISH_FRESHWATER_SWAMP_RARE", "Mexilhão T3"],
+  clam5:     ["T5_FISH_FRESHWATER_SWAMP_RARE", "Mexilhão T5"],
+  squid2:    ["T3_FISH_SALTWATER_ALL_RARE", "Lula T2"],
+  crab3:     ["T3_FISH_FRESHWATER_STEPPE_RARE", "Caranguejo T3"],
+  crab5:     ["T5_FISH_FRESHWATER_STEPPE_RARE", "Caranguejo T5"],
+  crab7:     ["T7_FISH_FRESHWATER_STEPPE_RARE", "Caranguejo T7"],
+  ley3:      ["T3_FISH_FRESHWATER_DRAGON_AREA_RARE", "Leybatana T3"],
+  ley5:      ["T5_FISH_FRESHWATER_DRAGON_AREA_RARE", "Leybatana T5"],
+  ley7:      ["T7_FISH_FRESHWATER_DRAGON_AREA_RARE", "Leybatana T7"],
+  coldeye3:  ["T3_FISH_FRESHWATER_MOUNTAIN_RARE", "Olhofrio T3"],
+  blindeye5: ["T5_FISH_FRESHWATER_MOUNTAIN_RARE", "Olhocego T5"],
+  deadeye7:  ["T7_FISH_FRESHWATER_MOUNTAIN_RARE", "Olhomorto T7"],
+  snapper3:  ["T3_FISH_FRESHWATER_AVALON_RARE", "Pargo T3"],
+  snapper5:  ["T5_FISH_FRESHWATER_AVALON_RARE", "Pargo T5"],
+  snapper7:  ["T7_FISH_FRESHWATER_AVALON_RARE", "Pargo T7"],
+  octopus4:  ["T5_FISH_SALTWATER_ALL_RARE", "Polvo T4"],
+  kraken6:   ["T7_FISH_SALTWATER_ALL_RARE", "Kraken T6"],
+  eel4:      ["T3_FISH_FRESHWATER_FOREST_RARE", "Enguia T4"],
+  eel6:      ["T5_FISH_FRESHWATER_FOREST_RARE", "Enguia T6"],
+  eel8:      ["T7_FISH_FRESHWATER_FOREST_RARE", "Enguia T8"],
+  lurcher4:  ["T3_FISH_FRESHWATER_HIGHLANDS_RARE", "Larápio T4"],
+  lurcher6:  ["T5_FISH_FRESHWATER_HIGHLANDS_RARE", "Larápio T6"],
+  lurcher8:  ["T7_FISH_FRESHWATER_HIGHLANDS_RARE", "Larápio T8"]
 };
 
 // Intermediários que podem ser comprados prontos ou fabricados do zero
@@ -15160,7 +15160,7 @@ function foodExpand(ref, perCraft, gross, qty, returns, lineRr, depth, out) {
     const yEff = inter.st === "acougue"
       ? inter.y * (1 + 0.18 + (inter.bonusAdd && foodCityBonus[ref] ? inter.bonusAdd : 0))
       : inter.y;
-    const crafts = Math.ceil(qty / yEff);
+    const crafts = Math.ceil(Math.max(qty, line.take) / yEff);   // bak201: nao falta p/ comecar o lote
     line.crafts = crafts;
     line.fee = crafts * inter.fee * foodRateOf(inter.st) / FOOD_STATIONS[inter.st].rate;
     const rrI = inter.ret ? foodInterRr(ref, inter) : 0;
@@ -15185,6 +15185,14 @@ function foodRecipe() {
     const noRet = ref === "energy" || it.noReturn;
     const qty = noRet ? gross : Math.ceil(mul(gross, 1 - rr));
     foodExpand(ref, q, gross, qty, !noRet, noRet ? 0 : rr, 0, lines);
+  });
+  // bak201: estoque e um so — aloca entre as linhas do mesmo ingrediente
+  const stockRest = {};
+  lines.forEach(l => {
+    if(l.make) { l.stockUse = 0; return; }
+    if(!(l.key in stockRest)) stockRest[l.key] = stockEff(l.key);
+    l.stockUse = Math.min(stockRest[l.key], l.qty);
+    stockRest[l.key] -= l.stockUse;
   });
   const fee = batches * it.fee * foodRateOf(it.station) / FOOD_STATIONS[it.station].rate;
   const interFee = lines.reduce((s, l) => s + (l.make ? l.fee : 0), 0);
@@ -15243,13 +15251,14 @@ function foodRenderDetail() {
     });
     const curCity = foodPickCity(l.key, mode);
     const unitPrice = (((prices[curCity] || {})[mode]) || {}).price || 0;
-    const stock = stockEff(l.key);
-    const buyTake = stockLeft(l.key, l.take ?? l.qty);
-    const buyQty = stockLeft(l.key, l.qty);
+    const stock = l.stockUse || 0;
+    const buyTake = Math.max(0, (l.take ?? l.qty) - stock);
+    const buyQty = Math.max(0, l.qty - stock);
     const curPrices = prices[curCity] || {};
     const modeBoxes = l.make ? "" : modeBoxesHtml(l.key, (curPrices.b || {}).price || 0, (curPrices.o || {}).price || 0, "foodRenderDetail()");
     const stockBox = l.make ? "" : `<span class="stock-inline"><span>Estoque</span><input type="number" min="0" value="${stockOf(l.key) || ""}" placeholder="0" onfocus="this.select()" ${stockActive(l.key) ? "" : "disabled"} onchange="setStock('${l.key}', this.value); foodRenderDetail()"><button type="button" class="chip" style="--tone:#10b981;flex:none;padding:2px 7px;font-size:0.68rem" aria-pressed="${stockActive(l.key)}" onclick="toggleStock('${l.key}'); foodRenderDetail()">${stockActive(l.key) ? "✓" : "✗"}</button></span>`;
-    const compraRow = l.make ? "" : `<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.7rem; color:var(--mute);"><span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem;flex-shrink:0">Total: <span id="foodTd${i}">${money(buyQty * unitPrice)}</span></span></div>`;
+    const manualInput = (!l.make && !l.id) ? `<div style="display:flex;align-items:center;gap:6px;margin-top:4px"><span style="font-size:0.75rem;color:var(--mute)">Preço unitário:</span><input type="number" min="0" value="${unitPrice || ""}" placeholder="0" onfocus="this.select()" onchange="foodOnCustomPrice(event, '${l.key}')" style="width:110px"></div>` : "";
+    const compraRow = l.make ? "" : `<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.7rem; color:var(--mute);"><span style="font-size:0.75rem">Compra: <b>${money(buyTake)}</b>${stock > 0 ? ` · estoque: ${money(stock)}` : ""}</span><span style="color:var(--text);font-size:0.75rem;flex-shrink:0">Total: <span id="foodTd${i}">${money(buyQty * unitPrice)}</span></span></div>${manualInput}`;
     const head = `<div class="item-card-row">
         <span>${icon}<span>${l.nome}${manual}</span></span>
         ${stockBox}
@@ -15316,7 +15325,7 @@ function foodUpdate() {
       const m = resMode(l.key);
       const c = foodPickCity(l.key, m);
       const p = (((foodP[l.key] || {})[c] || {})[m] || {}).price || 0;
-      tot = stockLeft(l.key, l.qty) * p;
+      tot = Math.max(0, l.qty - (l.stockUse || 0)) * p;   // bak201
     }
     ingCost += tot;
     const td = $("foodTd" + i);
@@ -15371,12 +15380,14 @@ function foodUpdate() {
 function renderFoodSaleTable(produced){
   const tb = $("foodSaleTableBody");
   if(!tb) return;
-  const lbl = $("foodSaleCityLabel");
-  if(lbl) lbl.textContent = foodSaleCity;
   const outKey = foodOutKey();
   const out = foodP[outKey] || {};
+  const foodSaleAntes = foodSaleCity;
   foodSaleCity = fixSaleCity(foodSaleCity, $("foodCraftCity").value, false);
-  const cities = saleCitiesFor($("foodCraftCity").value, false) || ["Black Market", ...CITIES];
+  if(foodSaleCity !== foodSaleAntes) foodAutoSalePrice();   // bak201
+  const lbl = $("foodSaleCityLabel");
+  if(lbl) lbl.textContent = foodSaleCity;
+  const cities = saleCitiesFor($("foodCraftCity").value, false) || CITIES;   // bak201: Black Market so no Craft
   if(!cities.some(c => out[c])){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
     return;
