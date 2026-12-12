@@ -12561,7 +12561,14 @@ const CITIES_BONUS = {
 const cityNow = () => Object.values(CITIES_BONUS).find(c => c.nome === $("buyCity").value) || CITIES_BONUS.caerleon;
 const craftBonus = catKey => cityNow().craft.includes(catKey) ? 0.15 : 0;
 const rateC = () => rrr(0.18 + craftBonus(DAILYMAP[$("cat").value]) + dailyAdd(DAILYMAP[$("cat").value]) + (isFocoActiveCraft ? 0.59 : 0));
-const rateR = resKey => rrr(0.18 + ((cityNow().refine === resKey || RATE_BONUS[resKey]) ? 0.40 : 0) + dailyAdd(REFMAP[resKey]) + (isFocoActiveRefine ? 0.59 : 0));
+const rateR = resKey => {
+  // bak199 (auditoria): produzindo em Brecilien/Caerleon o refino e forcado
+  // la, sem cidade bonus — o RATE_BONUS ligado antes nao pode continuar
+  // valendo so porque o chip sumiu da tela.
+  const pc = cityNow().nome;
+  const bonus = (pc !== "Brecilien" && pc !== "Caerleon" && (cityNow().refine === resKey || RATE_BONUS[resKey])) ? 0.40 : 0;
+  return rrr(0.18 + bonus + dailyAdd(REFMAP[resKey]) + (isFocoActiveRefine ? 0.59 : 0));
+};
 
 // bak129: sem os seletores antigos nas abas — o bônus agora só aparece nos
 // chips do topo; o cálculo lê o array `daily` (localStorage/daily-bonus.json).
@@ -13220,7 +13227,7 @@ function syncChips(){
 const craftRecipe = (it, t) => (it.rT && it.rT[t]) ? it.rT[t] : it.r;
 const itemId = () => `T${tier}_${cur().id}` + (ench ? "@" + ench : "");
 const valueMult = (t, k) => 16 * Math.pow(2, t - 4 + k);
-const refUnitFee = (t, k, resIdx) => {
+const refUnitFee = (t, k, resIdx, resKey) => {
   if (t < 2) return 0;
   const rateInput = document.getElementById("rateR" + resIdx);
   // bak175: na rota pronta não há input rateR{n} (barracas congeladas) — o
@@ -13232,7 +13239,7 @@ const refUnitFee = (t, k, resIdx) => {
   if (rateInput) rate = parseFloat(rateInput.value) || 0;
   else {
     const r0 = document.getElementById("rateR0");
-    rate = r0 ? parseFloat(r0.value) || 0 : (RATE_R_VAL["_"] ?? 400);
+    rate = r0 ? parseFloat(r0.value) || 0 : ((resKey && RATE_R_VAL[resKey] != null) ? RATE_R_VAL[resKey] : (RATE_R_VAL["_"] ?? 400)); // bak199: usa a taxa digitada daquele recurso
   }
   return valueMult(t, k) * NUTRITION * rate / 100;
 };
@@ -13375,7 +13382,7 @@ function routes(){
     const r = RES[resKey], lv = k ? `_LEVEL${k}@${k}` : "", tag = k ? "." + k : "";
     const gross = n * baseQty;
     const mat = Math.ceil(mul(gross, 1 - rateC()));
-    if(!raw) return { mat, lines: [{ label: `${resGameLabel(r.ref, t, k) || r.refNome} T${t}${tag}`, id: `T${t}_${r.ref}${lv}`, qty: mat, gross, res: resKey }] };
+    if(!raw) return { mat, lines: [{ label: `${resGameLabel(r.ref, t, k) || r.refNome} T${t}${tag}`, id: `T${t}_${r.ref}${lv}`, qty: mat, take: takeQty(baseQty, n, rateC()), gross, res: resKey }] }; // bak199: take = a levar p/ o lote inteiro (auditoria)
     const rr = rateR(resKey);
     const lines = [{ label: `${resGameLabel(r.raw, t, k) || r.rawNome} T${t}${tag}`, id: `T${t}_${r.raw}${lv}`, qty: Math.ceil(mul(mul(mat, FIBERS_PER_REF[t]), 1 - rr)), take: takeQty(FIBERS_PER_REF[t], mat, rr), gross: gross * FIBERS_PER_REF[t], res: resKey }];
     if(t > 2){
@@ -13433,7 +13440,7 @@ function evalRoute(rt){
   const useJFull = J && useJournalFull();
   let refCost = 0;
   if (rt.refine && rt.refs) {
-    rt.refs.forEach((ref, idx) => { refCost += ref.units * refUnitFee(tier, rt.k, idx); });
+    rt.refs.forEach((ref, idx) => { refCost += ref.units * refUnitFee(tier, rt.k, idx, ref.res); });
   }
   let cost = refCost + n * rt.craftUnit, missing = 0;
   for(const l of rt.lines){ const p = unit(l.id); if(!p) missing++; cost += stockLeft(l.id, l.qty) * p; }
@@ -13562,8 +13569,8 @@ function renderDetail(){
       </div>
       ${cityGrid}
       <div class="inputs-grid">
-        <div class="mode-box ${modeNow === "b" ? "selected" : ""}" onclick="setResMode('${l.id}','b'); renderDetail();"><div class="mode-box-name">Pedido de Venda</div><div class="mode-box-val">${p.b > 0 ? money(p.b) : "sem preço"}</div></div>
-        <div class="mode-box ${modeNow === "o" ? "selected" : ""}" onclick="setResMode('${l.id}','o'); renderDetail();"><div class="mode-box-name">Pedido de Compra</div><div class="mode-box-val">${p.o > 0 ? money(p.o) : "sem preço"}</div></div>
+        <div class="mode-box ${modeNow === "b" ? "selected" : ""}" onclick="setResMode('${l.id}','b'); applyCityPrices(); renderDetail();"><div class="mode-box-name">Pedido de Venda</div><div class="mode-box-val">${p.b > 0 ? money(p.b) : "sem preço"}</div></div>
+        <div class="mode-box ${modeNow === "o" ? "selected" : ""}" onclick="setResMode('${l.id}','o'); applyCityPrices(); renderDetail();"><div class="mode-box-name">Pedido de Compra</div><div class="mode-box-val">${p.o > 0 ? money(p.o) : "sem preço"}</div></div>
       </div>
     </div>`;
   }).join("") : "";
@@ -13615,13 +13622,13 @@ function update(){
 
     let refCost = 0;
     if (rt.refine && refs.length > 0) {
-      refs.forEach((ref, idx) => { refCost += ref.units * refUnitFee(tier, rt.k, idx); });
+      refs.forEach((ref, idx) => { refCost += ref.units * refUnitFee(tier, rt.k, idx, ref.res); });
     }
     const cf = n * rt.craftUnit;
     
     $("refRows").innerHTML = rt.refine && refs.length
       ? refs.map((ref, idx) => `<div class="row-data">
-          <div class="item-card-row"><span>Refino (${RES[ref.res]?.refNome || ref.res})</span><b>${money(ref.units * refUnitFee(tier, rt.k, idx))}</b></div>
+          <div class="item-card-row"><span>Refino (${RES[ref.res]?.refNome || ref.res})</span><b>${money(ref.units * refUnitFee(tier, rt.k, idx, ref.res))}</b></div>
           <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--mute)">
             <span>Unidades: ${money(ref.units)}</span>
             <span class="update-time">Taxa dinâmica/manual</span>
@@ -13670,7 +13677,7 @@ function update(){
   // Gasto de foco (bak161): sempre já contabilizado — o valor aparece nos
   // cartões do topo mesmo desligado (calc com force=true). O Refino só
   // mostra o número quando há refino na rota; sem refino, "não usado".
-  const unitFocusCraft = calcFocusCostPerUnitCraft(tier, ench, true);
+  const unitFocusCraft = calcFocusCostPerUnitCraft(tier, rt ? rt.k : ench, true); // bak199: foco do craft da rota selecionada
   const totalFocusCraft = n * unitFocusCraft;
   $("focusCardValCraft").textContent = money(totalFocusCraft);
 
@@ -13678,7 +13685,7 @@ function update(){
   // (igual ao cartão do Craft, que não depende da rota). Na rota "pronto"
   // (sem refino) o cartão ficava "não usado" e só aparecia depois de mudar
   // o tier, que volta p/ a rota "cru".
-  const rtRef = rs.find(r => r.refine && r.refs && r.refs.length) || null;
+  const rtRef = (rt && rt.refine && rt.refs && rt.refs.length) ? rt : (rs.find(r => r.refine && r.refs && r.refs.length && r.k === (rt ? rt.k : ench)) || rs.find(r => r.refine && r.refs && r.refs.length) || null); // bak199: refino do mesmo encantamento da rota
   let totalFocusRefine = 0;
   let unitFocusRefine = 0;
   if(rtRef) {
@@ -13999,13 +14006,13 @@ $("focusCardCraft").addEventListener("click", () => {
   isFocoActiveCraft = !isFocoActiveCraft;
   syncFocusCard("craft");
   if(isFocoActiveCraft) showFocusThought("craft", $("focusCardCraft"));
-  update();
+  renderDetail(); // bak199: redesenha p/ a Qtd dos cartoes acompanhar o foco
 });
 $("focusCardRefine").addEventListener("click", () => {
   isFocoActiveRefine = !isFocoActiveRefine;
   syncFocusCard("refine");
   if(isFocoActiveRefine) showFocusThought("refine", $("focusCardRefine"));
-  update();
+  renderDetail(); // bak199: idem
 });
 $("toggleJEmpty").addEventListener("click", () => { const pressed = $("toggleJEmpty").getAttribute("aria-pressed") !== "true"; $("toggleJEmpty").setAttribute("aria-pressed", String(pressed)); $("toggleJEmpty").textContent = pressed ? "✓" : "✗"; update(); });
 $("toggleJFull").addEventListener("click", () => { const pressed = $("toggleJFull").getAttribute("aria-pressed") !== "true"; $("toggleJFull").setAttribute("aria-pressed", String(pressed)); $("toggleJFull").textContent = pressed ? "✓" : "✗"; update(); });
@@ -16324,8 +16331,8 @@ function saleTableRows(cities, getData, getVel, selected, click, qty, v2){
       const qtyOnly = (qty !== undefined && qty !== null && qty > 0) ? `Qtd: ${fmtVel(qty)}` : "";
       return `<div class="rf-city-box sale-city-box sale-v2${sel ? " selected-target" : ""}" onclick="${click(c)}">
       <div class="rf-city-name">${sel ? "✓ " : ""}${c}</div>
-      <div class="rf-city-date">${b.price > 0 ? rfFormatTimeAgo(b.date) : ""}</div>
-      <div class="rf-city-val">${b.price > 0 ? money(b.price) : "sem preço"}</div>
+      <div class="rf-city-date">${(b.price > 0 ? b : o).price > 0 ? rfFormatTimeAgo((b.price > 0 ? b : o).date) : ""}</div>
+      <div class="rf-city-val">${(b.price > 0 ? b : o).price > 0 ? money((b.price > 0 ? b : o).price) : "sem preço"}</div>
       <div class="rf-city-qty">${qtyOnly}</div>
     </div>`;
     }
