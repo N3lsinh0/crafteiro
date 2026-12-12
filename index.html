@@ -716,6 +716,12 @@
   .focus-card[aria-pressed="true"] { opacity: 1; border-color: var(--brass); box-shadow: 0 0 8px rgba(224,169,46,0.4); }
   .focus-card[aria-pressed="true"] .focus-card-label { color: #c9a86a; }
   .focus-card[aria-pressed="true"] .focus-card-state { color: var(--good); }
+  /* bak210: cartoes de foco um pouco menores (so os de foco, Premium nao) */
+  .focus-cards .focus-card { padding: 5px 4px; gap: 1px; }
+  .focus-cards .focus-card-label { font-size: 0.64rem; }
+  .focus-cards .focus-card-val { font-size: 0.88rem; }
+  .focus-cards .focus-card-val.not-used { font-size: 0.78rem; }
+  .focus-cards .focus-card-state { font-size: 0.6rem; }
   /* Balão de fala dos cartões de foco (bak161): mesmo estilo do balão de
      Brecilien/Caerleon (#cityThought), um balão por cartão, 4s ao ativar. */
   #focusThought { position: absolute; /* bak208: preso no cartao, rola com a pagina */ z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
