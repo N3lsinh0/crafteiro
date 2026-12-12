@@ -678,7 +678,7 @@
      produção no Craft e no Refino (bak134, opção 1): fundo creme, borda
      grossa escura, cantos arredondados, sombra dura e rabinho pontudo
      apontando para o cartão clicado. Abre crescendo e fecha encolhendo. */
-  #cityThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #cityThought { position: absolute; /* bak208: preso no cartao, rola com a pagina */ z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
   #cityThought.show { opacity: 1; transform: scale(1); }
   /* Rabinho pontudo embaixo, apontando para o cartão clicado: triângulo
      com a borda escura por fora e o creme por dentro. */
@@ -702,7 +702,7 @@
   .focus-card[aria-pressed="true"] .focus-card-state { color: var(--good); }
   /* Balão de fala dos cartões de foco (bak161): mesmo estilo do balão de
      Brecilien/Caerleon (#cityThought), um balão por cartão, 4s ao ativar. */
-  #focusThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #focusThought { position: absolute; /* bak208: preso no cartao, rola com a pagina */ z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
   #focusThought.show { opacity: 1; transform: scale(1); }
   #focusThought::before { content: ""; position: absolute; left: 50%; bottom: -14px; margin-left: -11px; border: 11px solid transparent; border-top: 14px solid #1a1206; border-bottom: 0; }
   #focusThought::after { content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top: 10px solid #fff8e1; border-bottom: 0; }
@@ -715,7 +715,7 @@
   .chip.craft-bonus-chip { flex: none; padding: 2px 8px; font-size: 0.68rem; white-space: nowrap; background: #171208; border: 1px solid #e0a92e; color: #e0a92e; }
   .chip.craft-bonus-chip.on { background: #e0a92e; border-color: #e0a92e; color: #1a1206; }
   /* Balão da cidade bônus (bak163): mesmo estilo do #cityThought/#focusThought. */
-  #bonusThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #bonusThought { position: absolute; /* bak208: preso no cartao, rola com a pagina */ z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
   #bonusThought.show { opacity: 1; transform: scale(1); }
   #bonusThought::before { content: ""; position: absolute; left: var(--tail-x, 50%); bottom: -14px; margin-left: -11px; border: 11px solid transparent; border-top: 14px solid #1a1206; border-bottom: 0; }
   #bonusThought::after { content: ""; position: absolute; left: var(--tail-x, 50%); bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top: 10px solid #fff8e1; border-bottom: 0; }
@@ -724,7 +724,7 @@
   #bonusThought.below { transform-origin: 50% 0; }
   /* Balão das barracas de refino congeladas (bak175): mesmo estilo do
      #cityThought/#focusThought/#bonusThought. */
-  #rateThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #rateThought { position: absolute; /* bak208: preso no cartao, rola com a pagina */ z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 100%; transition: opacity 0.18s ease, transform 0.18s ease; }
   #rateThought.show { opacity: 1; transform: scale(1); }
   #rateThought::before { content: ""; position: absolute; left: var(--tail-x, 50%); bottom: -14px; margin-left: -11px; border: 11px solid transparent; border-top: 14px solid #1a1206; border-bottom: 0; }
   #rateThought::after { content: ""; position: absolute; left: var(--tail-x, 50%); bottom: -8px; margin-left: -7px; border: 7px solid transparent; border-top: 10px solid #fff8e1; border-bottom: 0; }
@@ -736,7 +736,7 @@
      escolhida. Mesmo estilo dos outros balões; por padrão fica ABAIXO do
      cartão (o balão de Brecilien/Caerleon fica acima), com o rabinho
      acompanhando o cartão clicado, como no #bonusThought (bak173). */
-  #prodCityThought { position: fixed; z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 0; transition: opacity 0.18s ease, transform 0.18s ease; }
+  #prodCityThought { position: absolute; /* bak208: preso no cartao, rola com a pagina */ z-index: 10000; display: none; max-width: 280px; background: #fff8e1; color: #2a1f14; border: 3px solid #1a1206; border-radius: 18px; padding: 12px 16px; font-size: 0.8rem; font-weight: 700; text-align: center; box-shadow: 4px 4px 0 #1a1206; opacity: 0; transform: scale(0.6); transform-origin: 50% 0; transition: opacity 0.18s ease, transform 0.18s ease; }
   #prodCityThought.show { opacity: 1; transform: scale(1); }
   #prodCityThought::before { content: ""; position: absolute; left: var(--tail-x, 50%); top: -14px; margin-left: -11px; border: 11px solid transparent; border-bottom: 14px solid #1a1206; border-top: 0; }
   #prodCityThought::after { content: ""; position: absolute; left: var(--tail-x, 50%); top: -8px; margin-left: -7px; border: 7px solid transparent; border-bottom: 10px solid #fff8e1; border-top: 0; }
@@ -12766,8 +12766,8 @@ function showCityThought(city, anchorEl){
   left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
   let top = r.top - bh - 20; // espaço para o rabinho abaixo do balão
   if(top < 8){ top = r.bottom + 20; bubble.classList.add("below"); }
-  bubble.style.left = left + "px";
-  bubble.style.top = top + "px";
+  bubble.style.left = (left + window.scrollX) + "px";   // bak208: ancora na pagina
+  bubble.style.top = (top + window.scrollY) + "px";   // bak208
   // Força o reflow para a transição de abertura rodar do estado fechado.
   void bubble.offsetWidth;
   bubble.classList.add("show");
@@ -12825,8 +12825,8 @@ function showProdCityThought(city, anchorEl){
   let top = r.bottom + 20; // abaixo do cartão, com o rabinho em cima
   if(top + bh > window.innerHeight - 8){ top = r.top - bh - 20; bubble.classList.add("above"); }
   if(top < 8){ top = r.bottom + 20; bubble.classList.remove("above"); }
-  bubble.style.left = left + "px";
-  bubble.style.top = top + "px";
+  bubble.style.left = (left + window.scrollX) + "px";   // bak208: ancora na pagina
+  bubble.style.top = (top + window.scrollY) + "px";   // bak208
   // Força o reflow para a transição de abertura rodar do estado fechado.
   void bubble.offsetWidth;
   bubble.classList.add("show");
@@ -12850,10 +12850,7 @@ document.addEventListener("click", e => {
   const bubble = $("prodCityThought");
   if(bubble && bubble.style.display === "block" && !bubble.contains(e.target) && !e.target.closest(".city-cards")) hideProdCityThought();
 });
-window.addEventListener("scroll", () => {
-  const bubble = $("prodCityThought");
-  if(bubble && bubble.style.display === "block") hideProdCityThought();
-}, { capture: true, passive: true });
+// bak208: rolar nao fecha mais — o balao fica preso no cartao e rola junto.
 // Balão de fala cartoon nos cartões de foco do Craft (bak161): cada cartão
 // tem seu próprio balão, que aparece por 4s ao ativar o cartão. Mesmo estilo
 // e posicionamento do balão de Brecilien/Caerleon (#cityThought).
@@ -12874,8 +12871,8 @@ function showFocusThought(which, anchorEl){
   left = Math.max(8, Math.min(left, window.innerWidth - bw - 8));
   let top = r.top - bh - 20; // espaço para o rabinho abaixo do balão
   if(top < 8){ top = r.bottom + 20; bubble.classList.add("below"); }
-  bubble.style.left = left + "px";
-  bubble.style.top = top + "px";
+  bubble.style.left = (left + window.scrollX) + "px";   // bak208: ancora na pagina
+  bubble.style.top = (top + window.scrollY) + "px";   // bak208
   // Força o reflow para a transição de abertura rodar do estado fechado.
   void bubble.offsetWidth;
   bubble.classList.add("show");
@@ -12951,8 +12948,8 @@ function showBonusThought(resKey, anchorEl, msg){
   bubble.style.setProperty("--tail-x", tailX + "px");
   let top = r.top - bh - 20; // espaço para o rabinho abaixo do balão
   if(top < 8){ top = r.bottom + 20; bubble.classList.add("below"); }
-  bubble.style.left = left + "px";
-  bubble.style.top = top + "px";
+  bubble.style.left = (left + window.scrollX) + "px";   // bak208: ancora na pagina
+  bubble.style.top = (top + window.scrollY) + "px";   // bak208
   // Força o reflow para a transição de abertura rodar do estado fechado.
   void bubble.offsetWidth;
   bubble.classList.add("show");
@@ -12980,10 +12977,7 @@ document.addEventListener("click", e => {
   // só liga/desliga, sem fechar o balão na hora.
   if(bubble && bubble.style.display === "block" && !e.target.closest(".craft-bonus-chip")) hideBonusThought();
 });
-window.addEventListener("scroll", () => {
-  const bubble = $("bonusThought");
-  if(bubble && bubble.style.display === "block") hideBonusThought();
-}, { capture: true, passive: true });
+// bak208: rolar nao fecha mais — o balao fica preso no cartao e rola junto.
 // Balão das barracas de refino congeladas (bak175): ao clicar numa barraca
 // de refino congelada (rota pronta), aparece por 4s explicando que não há
 // nada para refinar. Mesmo estilo, posicionamento e saída dos outros balões
@@ -13006,8 +13000,8 @@ function showRateThought(anchorEl){
   bubble.style.setProperty("--tail-x", tailX + "px");
   let top = r.top - bh - 20; // espaço para o rabinho abaixo do balão
   if(top < 8){ top = r.bottom + 20; bubble.classList.add("below"); }
-  bubble.style.left = left + "px";
-  bubble.style.top = top + "px";
+  bubble.style.left = (left + window.scrollX) + "px";   // bak208: ancora na pagina
+  bubble.style.top = (top + window.scrollY) + "px";   // bak208
   // Força o reflow para a transição de abertura rodar do estado fechado.
   void bubble.offsetWidth;
   bubble.classList.add("show");
@@ -13032,10 +13026,7 @@ document.addEventListener("click", e => {
   // bak175: tocar no próprio balão também fecha; rolar a página fecha.
   if(bubble && bubble.style.display === "block" && !e.target.closest(".rate-frozen")) hideRateThought();
 });
-window.addEventListener("scroll", () => {
-  const bubble = $("rateThought");
-  if(bubble && bubble.style.display === "block") hideRateThought();
-}, { capture: true, passive: true });
+// bak208: rolar nao fecha mais — o balao fica preso no cartao e rola junto.
 // bak176: nenhum balão pode aparecer durante a tela de carregamento do
 // Buscar (#fetchOverlay). Quando o Buscar começa, todos os balões são
 // escondidos na hora (sem esperar o tempo deles e sem animação de saída —
