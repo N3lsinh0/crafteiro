@@ -16674,11 +16674,16 @@ function renderPlantSeedGrid(px){
 function renderPlantSaleTable(px){
   const tb = $(px + "SaleTableBody");
   if(!tb) return;
-  const lbl = $(px + "SaleCityLabel");
-  if(lbl) lbl.textContent = plantSaleCity[px];
   const r = plantCalc(px);
   const q = PL[px].quote[r.c.crop] || {};
+  const plantSaleAntes = plantSaleCity[px];
   plantSaleCity[px] = fixSaleCity(plantSaleCity[px], $(px + "City").value, false);
+  if(plantSaleCity[px] !== plantSaleAntes){   // bak202: preco acompanha a cidade forcada
+    const d = q[plantSaleCity[px]];
+    if(d && d.b.price > 0){ $(px + "CropPrice").value = d.b.price; $(px + "UpdSale").textContent = rfFormatTimeAgo(d.b.date) || "Sem dados"; }
+  }
+  const lbl = $(px + "SaleCityLabel");
+  if(lbl) lbl.textContent = plantSaleCity[px];
   const saleCities = saleCitiesFor($(px + "City").value, false) || FARM_CITIES;
   if(!saleCities.some(c => q[c])){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
@@ -16711,6 +16716,7 @@ async function plantBuscar(px) {
     const seed = cheapestSell(data, c.seed);
     if(seed) { $(px + "SeedPrice").value = seed.price; $(px + "SeedHint").textContent = `Semente mais barata: ${seed.city}.`; }
     else $(px + "SeedHint").textContent = "Sem preço de semente no mercado: digite o valor.";
+    plantSaleCity[px] = fixSaleCity(plantSaleCity[px], $(px + "City").value, false);   // bak202
     const sale = PL[px].quote[c.crop][plantSaleCity[px]];
     if(sale && sale.b.price > 0) { $(px + "CropPrice").value = sale.b.price; $(px + "UpdSale").textContent = rfFormatTimeAgo(sale.b.date) || "Sem dados"; }
     const plantFaltou = [];
@@ -16862,7 +16868,7 @@ function anAutoFill() {
   setIfEmpty("anProdPrice", prod ? prod.id : null);
   const m = animalMountState();
   setIfEmpty("anAdultPrice", anQuoteId(a, m));
-  setIfEmpty("anAdultBuyPrice", anQuoteId(a, m));
+  setIfEmpty("anAdultBuyPrice", a.id ? a.id + "_GROWN" : null);   // bak202: adulto pronto e o adulto, nao a montaria
   if(m) anMountMatList(a, m).forEach(mm => {
     const id = mm.id;
     if(!anMatP[id] && anQuote[id]) { const p = anPriceAt(id, anPicked(id)); if(p > 0) anMatP[id] = p; }
@@ -16872,9 +16878,12 @@ window.anPickCity = (id, city) => {
   anBuyCity[id] = city;
   const a = anCur(), p = anPriceAt(id, city);
   if(p > 0) {
+    const prod = anProd(a);
     if(id === anBabyId(a)) $("anBabyPrice").value = p;
     else if(id === FI[anFeedKey()][0]) $("anFeedPrice").value = p;
     else if(id === anMeatId(a)) $("anMeatPrice").value = p;
+    else if(prod && id === prod.id) $("anProdPrice").value = p;   // bak202
+    else if(a.id && id === a.id + "_GROWN") $("anAdultBuyPrice").value = p;   // bak202
     else anMatP[id] = p;
   }
   animalRender();
@@ -17107,6 +17116,7 @@ function animalCalc() {
   let offspring = n * chance, offValue = sellOff ? offspring * babyPrice : 0;
   const meatQty = butcherOn ? n * 18 * 1.18 : 0;
   const meatPrice = butcherOn ? num("anMeatPrice") : 0;
+  const butcherFee = butcherOn ? n * 770 : 0;   // bak202: taxa do acougue por animal (mesma da aba Acougue)
   const meatGross = meatQty * meatPrice;
   const meatTax = meatGross * tp / 100;
   const meatNet = meatGross - meatTax;
@@ -17129,7 +17139,7 @@ function animalCalc() {
   const adultBuyCost = n * adultBuyPrice;
   // 1) Criar do zero (jeito atual): filhote + ração de criação + ração p/ produzir + foco.
   //    Tempo = crescimento + 1 coleta de 22h.
-  const raiseCost = babyCost + feedCost + matCost + saddleFee + prodFeedCost;
+  const raiseCost = babyCost + feedCost + matCost + saddleFee + prodFeedCost + butcherFee;   // bak202
   const raiseNet = adultGross - tax + offValue + meatNet + prodNet;
   const raiseHours = growthHours + 22;
   // 2) Comprar adulto pronto: só o adulto + ração p/ produzir; sem filhote, sem ração
@@ -17150,7 +17160,7 @@ function animalCalc() {
   const profit = net - cost;
   const prodRaise = prodOn ? { cost: raiseCost, net: raiseNet, profit: raiseNet - raiseCost, roi: raiseCost > 0 ? (raiseNet - raiseCost) / raiseCost * 100 : 0, hours: raiseHours, focus: focusTotal } : null;
   const prodAdult = prodOn ? { cost: adultCost, net: adultNet, profit: adultNet - adultCost, roi: adultCost > 0 ? (adultNet - adultCost) / adultCost * 100 : 0, hours: adultHours, focus: 0 } : null;
-  return { a, n, focus, prem, chance, units, feedCost, babyPrice, days, focusTotal: focusTotalOut, babyCost, tp, adultGross, tax, offspring, offValue, mount, mats, matCost, saddleFee, cost, net, profit, hours, sellOff, butcher: butcherOn, meatQty, meatPrice, meatGross, meatTax, meatNet, prod, prodOn, prodMode, prodRaise, prodAdult, adultBuyPrice, adultBuyCost, prodPerAdult, prodQty, prodPrice, prodGross, prodTax, prodNet, prodFeedCost };
+  return { a, n, focus, prem, chance, units, feedCost, babyPrice, days, focusTotal: focusTotalOut, babyCost, tp, adultGross, tax, offspring, offValue, mount, mats, matCost, saddleFee, cost, net, profit, hours, sellOff, butcher: butcherOn, meatQty, meatPrice, meatGross, meatTax, meatNet, butcherFee, prod, prodOn, prodMode, prodRaise, prodAdult, adultBuyPrice, adultBuyCost, prodPerAdult, prodQty, prodPrice, prodGross, prodTax, prodNet, prodFeedCost };
 }
 
 function animalFeedOptions() {
@@ -17304,7 +17314,7 @@ function animalUpdate() {
     $("anMeatValue").textContent = money(r.meatNet);
     $("anMeatLabel").textContent = `Carne do abate: ${anMeatName(r.a)} (${r.meatQty.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x)`;
     $("anMeatBig").textContent = `Abate: ${r.meatQty.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x ${anMeatName(r.a)}`;
-    $("anMeatQty").textContent = `${r.n} adulto(s) × 21,2 carne (18 + 18% de bônus) · ${money(r.meatPrice)} cada · taxa -${money(r.meatTax)}`;
+    $("anMeatQty").textContent = `${r.n} adulto(s) × 21,2 carne (18 + 18% de bônus) · ${money(r.meatPrice)} cada · taxa de mercado -${money(r.meatTax)} · taxa do açougue -${money(r.butcherFee)}`;
   }
   $("anProdBox").hidden = !r.prodOn;
   $("anProdFeedBox").hidden = !r.prodOn;
@@ -17360,7 +17370,7 @@ async function animalBuscar() {
   const matIds = m ? anMountMatList(a, m).map(mm => mm.id) : [];
   const meatId = anMeatId(a);
   const prodId = anProd(a) ? anProd(a).id : null;
-  const ids = [...new Set([feedId, babyId, ...matIds, qid, meatId, prodId].filter(Boolean))];
+  const ids = [...new Set([feedId, babyId, ...matIds, qid, meatId, prodId, a.id ? a.id + "_GROWN" : null].filter(Boolean))];   // bak202
   const anFetchNames = [FI[anFeedKey()][1]];
   if (babyId) anFetchNames.push(`${a.nome} T${a.tier} (filhote)`);
   if (m) { anFetchNames.push(...anMountMatList(a, m).map(mm => mm.nome)); if (qid) anFetchNames.push(`${m.nome} T${a.tier}`); }
@@ -17407,13 +17417,14 @@ function animalInit() {
   $("anItem").innerHTML = groups;
   pickerRefresh("anItem", v => animalImg(ANIMALS.find(x => x.k === v), "GROWN", 34));
   pickerInit("anItem");
-  $("anItem").addEventListener("input", () => { $("anFeedPrice").value = ""; $("anBabyPrice").value = ""; $("anProdPrice").value = ""; $("anAdultBuyPrice").value = ""; animalRender(); });
+  $("anItem").addEventListener("input", () => { $("anFeedPrice").value = ""; $("anBabyPrice").value = ""; $("anProdPrice").value = ""; $("anAdultBuyPrice").value = ""; $("anAdultPrice").value = ""; $("anMeatPrice").value = ""; animalRender(); });   // bak202
   $("anFeed").addEventListener("input", () => { $("anFeedPrice").value = ""; animalRender(); });
-  $("anMountType").addEventListener("input", animalRender);
+  $("anMountType").addEventListener("input", () => { $("anAdultPrice").value = ""; animalRender(); });   // bak202
   $("anMountToggle").addEventListener("click", () => {
     const on = !pressed("anMountToggle");
     $("anMountToggle").setAttribute("aria-pressed", String(on));
     $("anMountToggle").textContent = (on ? "✓" : "✗") + " Fabricar montaria";
+    $("anAdultPrice").value = "";   // bak202: preco do adulto nao vira preco da montaria
     animalRender();
   });
   $("anCount").addEventListener("input", animalRender);
