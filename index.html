@@ -1477,7 +1477,7 @@
 
       <div id="homeCalcSection">
         <div class="center-header">
-          <div class="sub-wrap" hidden>
+          <div class="sub-wrap">
             <img id="mainItemIcon" src="" alt="" onerror="imgFallback(this)">
             <p class="sub" id="sub"></p>
           </div>
@@ -13746,7 +13746,7 @@ function refresh(){
   }
   const id = itemId();
   const nProd = num("count");
-  $("sub").textContent = `${cur().n} T${tier}.${ench}`;
+  $("sub").textContent = `${cur().n} T${tier}${ench ? "." + ench : ""}`;   // bak207: nome do item de volta no topo
   $("mainItemIcon").style.display = "inline-block";
   $("mainItemIcon").src = iconUrl(id, 64);
   $("saleItemIcon").style.display = "inline-block";
