@@ -16763,10 +16763,10 @@ function plantInit(px) {
 // Dados do guia do projeto (tempos com Premium; comida total por animal; chance base e com foco).
 const AN_GROUPS = {
   chicken: "Galinha", goat: "Cabra", goose: "Ganso", sheep: "Ovelha", pig: "Porco", cow: "Vaca",
-  horse: "Cavalo", ox: "Boi", rare: "Montarias raras"
+  horse: "Cavalo", ox: "Boi", rare: "Montarias raras", faction: "Facções"
 };
-const AN_EMOJI = { chicken: "🐔", goat: "🐐", goose: "🪿", sheep: "🐑", pig: "🐖", cow: "🐄", horse: "🐴", ox: "🐂", rare: "🦌" };
-const AN_GROUP_ICON = { chicken: "T3_FARM_CHICKEN_GROWN", goat: "T4_FARM_GOAT_GROWN", goose: "T5_FARM_GOOSE_GROWN", sheep: "T6_FARM_SHEEP_GROWN", pig: "T7_FARM_PIG_GROWN", cow: "T8_FARM_COW_GROWN", horse: "T8_FARM_HORSE_GROWN", ox: "T8_FARM_OX_GROWN", rare: "T5_FARM_GREYWOLF_FW_CAERLEON_GROWN" };
+const AN_EMOJI = { chicken: "🐔", goat: "🐐", goose: "🪿", sheep: "🐑", pig: "🐖", cow: "🐄", horse: "🐴", ox: "🐂", rare: "🦌", faction: "🏳️" };
+const AN_GROUP_ICON = { chicken: "T3_FARM_CHICKEN_GROWN", goat: "T4_FARM_GOAT_GROWN", goose: "T5_FARM_GOOSE_GROWN", sheep: "T6_FARM_SHEEP_GROWN", pig: "T7_FARM_PIG_GROWN", cow: "T8_FARM_COW_GROWN", horse: "T8_FARM_HORSE_GROWN", ox: "T8_FARM_OX_GROWN", rare: "T5_FARM_GREYWOLF_FW_CAERLEON_GROWN", faction: "T8_FARM_MOABIRD_FW_BRIDGEWATCH_GROWN" };
 // Grupo "Montarias raras" usa a imagem oficial do Lobo Cinzento (lobo branco, T5, render 200) em vez do desenho 🦌.
 // Comida favorita fixa (dobra a fama): galinha trigo, cabra nabo, ganso repolho, ovelha batata, porco milho, vaca abóbora
 const AN_FAV = { chicken: "wheat", goat: "turnip", goose: "cabbage", sheep: "potato", pig: "corn", cow: "pumpkin" };
@@ -16775,6 +16775,11 @@ const RARE_DATA = {
   4: { hours: 46, food: { meat: 30, plant: 30 }, focus: 0.35 }, 5: { hours: 70, food: { meat: 84, plant: 90 }, focus: 0.30 }, 6: { hours: 94, food: { meat: 250, plant: 271 }, focus: 0.24 },
   7: { hours: 118, food: { meat: 748, plant: 811 }, focus: 0.20 }, 8: { hours: 142, food: { meat: 2242, plant: 2429 }, focus: 0.15 }
 };
+const AN_RARE_ID = ({ stag: "T4_FARM_GIANTSTAG", swiftclaw: "T5_FARM_COUGAR", bear: "T5_FARM_DIREBEAR_FW_FORTSTERLING", boar: "T5_FARM_DIREBOAR_FW_LYMHURST", moa: "T5_FARM_MOABIRD_FW_BRIDGEWATCH", ram: "T5_FARM_RAM_FW_MARTLOCK", owl: "T5_FARM_OWL_FW_BRECILIEN", direwolf: "T6_FARM_DIREWOLF", graywolf: "T5_FARM_GREYWOLF_FW_CAERLEON", moose: "T6_FARM_GIANTSTAG_MOOSE", direboar: "T7_FARM_DIREBOAR", salamander: "T7_FARM_SWAMPDRAGON", direbear: "T8_FARM_DIREBEAR", mammoth: "T8_FARM_MAMMOTH",
+      salamanderfw: "T5_FARM_SWAMPDRAGON_FW_THETFORD", terrorbird: "T8_FARM_MOABIRD_FW_BRIDGEWATCH",
+      bearElite: "T8_FARM_DIREBEAR_FW_FORTSTERLING", boarElite: "T8_FARM_DIREBOAR_FW_LYMHURST",
+      ramElite: "T8_FARM_RAM_FW_MARTLOCK", salamanderElite: "T8_FARM_SWAMPDRAGON_FW_THETFORD",
+      graywolfElite: "T8_FARM_GREYWOLF_FW_CAERLEON", owlElite: "T8_FARM_OWL_FW_BRECILIEN" });
 const ANIMALS = [
   { k: "chicken", g: "chicken", id: "T3_FARM_CHICKEN", fav: "wheat",   nome: "Galinha (Pintinho)", tier: 3, hours: 22, food: 9, base: 0.600, focus: 1.400, feed: "plant" },
   { k: "goat",    g: "goat",    id: "T4_FARM_GOAT",    fav: "turnip",  nome: "Cabra (Cabrito)",    tier: 4, hours: 22, food: 9, base: 0.733, focus: 1.267, feed: "plant" },
@@ -16786,8 +16791,10 @@ const ANIMALS = [
   ...HORSE_DATA.map(([t, h, f, b, fo]) => ({ k: "ox" + t, g: "ox", id: `T${t}_FARM_OX`, nome: "Boi", tier: t, hours: h, food: f, base: b, focus: fo, feed: "plant" })),
   ...[["stag", "Cervo Gigante", 4, "plant"], ["swiftclaw", "Garra-veloz", 5, "meat"], ["direwolf", "Lobo Terrível", 6, "meat"],
       ["moose", "Alce", 6, "plant"], ["direboar", "Javali Terrível", 7, "meat"], ["salamander", "Salamandra", 7, "meat"],
-      ["direbear", "Urso Terrível", 8, "meat"], ["mammoth", "Mamute", 8, "plant"],
-      // Faccao em pares T5/T8 (filhote na loja da faccao ou mercado; cria, sela e vende selado):
+      ["direbear", "Urso Terrível", 8, "meat"], ["mammoth", "Mamute", 8, "plant"]]
+    .map(([k, nome, t, feed]) => ({ k, g: "rare", nome, tier: t, hours: RARE_DATA[t].hours, food: RARE_DATA[t].food[feed], base: 0, focus: RARE_DATA[t].focus, feed, id: AN_RARE_ID[k] || null })),
+  // Facções em pares T5/T8 (filhote na loja da faccao ou mercado; cria, sela e vende selado):
+  ...[
       ["moa", "Ave Moa (facção)", 5, "plant"], ["terrorbird", "Ave do Terror Elite (facção)", 8, "plant"],
       ["bear", "Urso de Inverno (facção)", 5, "meat"], ["bearElite", "Urso de Inverno Elite (facção)", 8, "meat"],
       ["boar", "Javali Selvagem (facção)", 5, "meat"], ["boarElite", "Javali Selvagem Elite (facção)", 8, "meat"],
@@ -16795,11 +16802,7 @@ const ANIMALS = [
       ["salamanderfw", "Salamandra do Pântano (facção)", 5, "meat"], ["salamanderElite", "Salamandra Elite (facção)", 8, "meat"],
       ["graywolf", "Lobo Cinzento (facção)", 5, "meat"], ["graywolfElite", "Lobo Cinzento Elite (facção)", 8, "meat"],
       ["owl", "Coruja Mística (facção)", 5, "plant"], ["owlElite", "Coruja Mística Elite (facção)", 8, "plant"]]
-    .map(([k, nome, t, feed]) => ({ k, g: "rare", id: ({ stag: "T4_FARM_GIANTSTAG", swiftclaw: "T5_FARM_COUGAR", bear: "T5_FARM_DIREBEAR_FW_FORTSTERLING", boar: "T5_FARM_DIREBOAR_FW_LYMHURST", moa: "T5_FARM_MOABIRD_FW_BRIDGEWATCH", ram: "T5_FARM_RAM_FW_MARTLOCK", owl: "T5_FARM_OWL_FW_BRECILIEN", direwolf: "T6_FARM_DIREWOLF", graywolf: "T5_FARM_GREYWOLF_FW_CAERLEON", moose: "T6_FARM_GIANTSTAG_MOOSE", direboar: "T7_FARM_DIREBOAR", salamander: "T7_FARM_SWAMPDRAGON", direbear: "T8_FARM_DIREBEAR", mammoth: "T8_FARM_MAMMOTH",
-      salamanderfw: "T5_FARM_SWAMPDRAGON_FW_THETFORD", terrorbird: "T8_FARM_MOABIRD_FW_BRIDGEWATCH",
-      bearElite: "T8_FARM_DIREBEAR_FW_FORTSTERLING", boarElite: "T8_FARM_DIREBOAR_FW_LYMHURST",
-      ramElite: "T8_FARM_RAM_FW_MARTLOCK", salamanderElite: "T8_FARM_SWAMPDRAGON_FW_THETFORD",
-      graywolfElite: "T8_FARM_GREYWOLF_FW_CAERLEON", owlElite: "T8_FARM_OWL_FW_BRECILIEN" })[k] || null, nome, tier: t, hours: RARE_DATA[t].hours, food: RARE_DATA[t].food[feed], base: 0, focus: RARE_DATA[t].focus, feed }))
+    .map(([k, nome, t, feed]) => ({ k, g: "faction", nome, tier: t, hours: RARE_DATA[t].hours, food: RARE_DATA[t].food[feed], base: 0, focus: RARE_DATA[t].focus, feed, id: AN_RARE_ID[k] || null }))
 ];
 const AN_FEEDS = {
   plant: ["carrot", "bean", "wheat", "turnip", "cabbage", "potato", "corn", "pumpkin", "herb2", "herb3", "herb4", "herb5", "herb6", "herb7", "herb8"],
@@ -16809,7 +16812,8 @@ const AN_FEEDS = {
 const MOUNT_TYPES = {
   horse: [{ k: "riding", nome: "Cavalo de Montar", mats: [["LEATHER", 20]], min: 3 }, { k: "armored", nome: "Cavalo Blindado", mats: [["METALBAR", 20], ["CLOTH", 10]], min: 5 }],
   ox:    [{ k: "transport", nome: "Boi de Transporte", mats: [["PLANKS", 30]], min: 3 }],
-  rare:  [{ k: "rare", nome: "Montaria rara", mats: [["LEATHER", 20]], min: 4 }]
+  rare:  [{ k: "rare", nome: "Montaria rara", mats: [["LEATHER", 20]], min: 4 }],
+  faction: [{ k: "rare", nome: "Montaria de facção", mats: [["LEATHER", 20]], min: 4 }]
 };
 const MAT_NAMES = { LEATHER: "Couro", PLANKS: "Tábua", METALBAR: "Barra", CLOTH: "Tecido" };
 
