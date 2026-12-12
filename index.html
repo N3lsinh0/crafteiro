@@ -12547,7 +12547,7 @@ const SEED = { day: "2026-10-24", list: [["bow", 10]] };
 let daily = [];
 let dailyBonusLocked = false; // bak79: bônus automático travado — o usuário não altera enquanto houver bônus automático válido hoje.
 const bonusDay = () => new Date(Date.now() - 10 * 3600 * 1000).toISOString().slice(0, 10);
-const dailyAdd = key => daily.filter(([k]) => k && k === key).reduce((s, [, p]) => s + p / 100, 0);
+const dailyAdd = key => daily.filter(([k]) => k && k === key).reduce((s, [, p]) => Math.max(s, p / 100), 0);   // bak203: chave duplicada nao soma
 
 const CITIES_BONUS = {
   fort:      { nome: "Fort Sterling", craft: ["clothArmor", "plateHelmet", "hammer", "spear", "holy"], refine: "PLANKS" },
@@ -13429,8 +13429,10 @@ function journalInfo(rt){
   if(!it || !rt || !it.j) return null;
   const sumQty = craftRecipe(it, tier).reduce((s, [, q]) => s + q, 0);
   const unitInt = sumQty * FAME_BASE_INT[tier] * (1 << rt.k);
-  const count = Math.ceil((num("count") * unitInt) / (JCAP[tier] * 10));
-  return { count, unit: unitInt / 10, cap: JCAP[tier], name: `${JN[it.j]} T${tier}`, eid: `T${tier}_JOURNAL_${it.j}_EMPTY`, fid: `T${tier}_JOURNAL_${it.j}_FULL` };
+  const totalFame = num("count") * unitInt / 10;
+  const count = Math.ceil(totalFame / JCAP[tier]);        // vazios p/ caber a fama
+  const countFull = Math.floor(totalFame / JCAP[tier]);   // bak203: so journal CHEIO vende como cheio
+  return { count, countFull, unit: unitInt / 10, cap: JCAP[tier], name: `${JN[it.j]} T${tier}`, eid: `T${tier}_JOURNAL_${it.j}_EMPTY`, fid: `T${tier}_JOURNAL_${it.j}_FULL` };
 }
 const fullPrice = J => (P[J.fid] && P[J.fid].b) || 0;
 
@@ -13444,13 +13446,15 @@ function evalRoute(rt){
   }
   let cost = refCost + n * rt.craftUnit, missing = 0;
   for(const l of rt.lines){ const p = unit(l.id); if(!p) missing++; cost += stockLeft(l.id, l.qty) * p; }
-  let gross = n * num("pItem");
+  const gross = n * num("pItem");
+  let jgross = 0;
   if(J){
     const pe = unit(J.eid), pf = fullPrice(J);
     if(useJEmpty){ if(!pe) missing++; cost += J.count * pe; }
-    if(useJFull){ if(!pf) missing++; gross += J.count * pf; }
+    if(useJFull){ if(!pf) missing++; jgross = J.countFull * pf; }
   }
-  const net = gross * (1 - taxPct() / 100), profit = net - cost;
+  const jTax = $("premium").getAttribute("aria-pressed") === "true" ? 6.5 : 10.5;   // bak203: journal nao vende no Black Market
+  const net = gross * (1 - taxPct() / 100) + jgross * (1 - jTax / 100), profit = net - cost;
   return { cost, missing, net, profit, roi: cost ? profit / cost * 100 : 0, per: n ? profit / n : 0 };
 }
 
@@ -13589,7 +13593,7 @@ function renderDetail(){
     $("jFullIcon").style.display = "inline-block";
     $("jFullIcon").src = iconUrl(J.fid, 64);
     $("jFullLabel").textContent = `${J.name} (cheio)`;
-    $("qJFull").textContent = money(J.count);
+    $("qJFull").textContent = money(J.countFull);   // bak203
     $("pJFull").value = pf.b || "";
     $("upd-jf").textContent = formatTimeAgo(T_UPD[J.fid]);
   }
@@ -13647,11 +13651,11 @@ function update(){
   const useJEmpty = J && useJournalEmpty();
   const useJFull = J && useJournalFull();
   const je = useJEmpty ? J.count * unit(J.eid) : 0;
-  const jg = useJFull ? J.count * fullPrice(J) : 0;
+  const jg = useJFull ? J.countFull * fullPrice(J) : 0;   // bak203
 
   $("cost").textContent = money(cost);
   const tp = taxPct();
-  const ig = n * num("pItem"), gross = ig + jg, taxVal = gross * tp / 100, net = gross - taxVal - je, profit = net - cost;
+  const ig = n * num("pItem"), gross = ig + jg, jTp = $("premium").getAttribute("aria-pressed") === "true" ? 6.5 : 10.5, taxVal = ig * tp / 100 + jg * jTp / 100, net = gross - taxVal - je, profit = net - cost;   // bak203
   
   $("qSale").textContent = money(n);
   $("gross").textContent = money(ig);
@@ -13976,7 +13980,7 @@ $("cmp").addEventListener("click", e => {
   sel = Number(row.dataset.k); $("routeSel").value = String(sel); renderDetail();
 });
 $("routeSel").addEventListener("input", () => { sel = Number($("routeSel").value); renderDetail(); });
-$("count").addEventListener("input", () => { if (num("count") > 999999) $("count").value = 999999; renderDetail(); refresh(); });
+$("count").addEventListener("input", () => { if (num("count") > 999999) $("count").value = 999999; if (num("count") % 1) $("count").value = Math.floor(num("count")); renderDetail(); refresh(); });   // bak203
 $("stationRatesGrid").addEventListener("input", e => {
   if (e.target.dataset && e.target.dataset.res){ RATE_R_VAL[e.target.dataset.res] = parseFloat(e.target.value) || 0; update(); }
 });
@@ -14463,21 +14467,21 @@ function rfSyncChips(){
 }
 
 const rfTaxPct = () => $("rfPremium").getAttribute("aria-pressed") === "true" ? 6.5 : 10.5;
-const rfUnitFee = (t, k) => t < 3 ? 0 : valueMult(t, k) * NUTRITION * num("rfRate") / 100;
+const rfUnitFee = (t, k) => valueMult(t, k) * NUTRITION * num("rfRate") / 100;   // bak203: T2 tambem paga taxa, igual ao Craft
 
 function rfCalcFocusCostPerUnit(t, k){
   if(!rfFocoActive) return 0;
   // Encantado = foco do tier acima: base[t+k] (ex.: T8.4 = base T12 = 4714).
   const base = RF_BASE_FOCUS[t + k] || 54;
   const catKey = $("rfResCat").value;
-  const specVal = (t === 2 || t === 3) ? 100 : (parseFloat(localStorage.getItem(`refine_spec_${catKey}_T${t}`)) || 0);
+  const specVal = parseFloat(localStorage.getItem(`refine_spec_${catKey}_T${t}`)) || 0;   // bak203: sem spec forcada T2/T3, igual ao Craft
   const efficiencyScore = specVal * 280;
   return Math.round(base * Math.pow(0.5, efficiencyScore / 10000));
 }
 
 function rfGetRecipeLines(){
   const catKey = $("rfResCat").value, res = RF_TYPES[catKey];
-  const n = num("rfCount"), k = rfEnch, t = rfTier;
+  const n = Math.max(0, Math.floor(num("rfCount"))), k = rfEnch, t = rfTier;   // bak203: quantidade inteira
   const hasCityBonus = (res.cityBonus === $("rfRefCity").value) || rfBonusCity;
   const returnRate = rrr(0.18 + (hasCityBonus ? 0.40 : 0) + dailyAdd(REFMAP[catKey]) + (rfFocoActive ? 0.59 : 0));
 
@@ -14756,6 +14760,7 @@ $("rfResCat").addEventListener("input", () => {
   rfOnVariant();
 });
 $("rfRefCity").addEventListener("input", () => {
+  rfBonusCity = false; rfSetToggle($("rfBonusCity"), false);   // bak203: bonus nao fica ligado fora da cidade bonus
   syncCityCards("rfRefCityCards", "rfRefCity");
   rfSaleCity = fixSaleCity(rfSaleCity, $("rfRefCity").value, false);
   if(!rfHasSaleCity) rfSaleCity = $("rfRefCity").value;
@@ -16656,7 +16661,7 @@ function renderPlantSeedGrid(px){
     return;
   }
   const cur = plantSeedPickCity(px);
-  const seedN = plantCalc(px).n;
+  const seedN = Math.ceil(plantCalc(px).buySeeds);   // bak203: Qtd da grade = comprar
   let cheapest = "", low = Infinity;
   FARM_CITIES.forEach(city => { const p = (q[city] || {}).b ? q[city].b.price || 0 : 0; if(p > 0 && p < low){ low = p; cheapest = city; } });
   el.innerHTML = `<div style="font-size:0.7rem; color:var(--mute);">${cur}:</div>
@@ -17101,8 +17106,9 @@ function animalCalc() {
       const eff = m0.heart ? gross : Math.ceil(mul(gross, 1 - rrM));
       const price = anMatP[m0.id] || 0;
       const buy = stockLeft(m0.id, eff);
+      const take = m0.heart ? gross : takeQty(m0.perMount, n, rrM);   // bak203
       matCost += buy * price;
-      return { id: m0.id, nome: m0.nome, perMount: m0.perMount, gross, eff, buy, price, heart: m0.heart };
+      return { id: m0.id, nome: m0.nome, perMount: m0.perMount, gross, eff, buy, take, price, heart: m0.heart };
     });
   }
   const saddleFee = mount ? num("anSaddleFee") : 0;
@@ -17113,7 +17119,7 @@ function animalCalc() {
   const sellPrice = mount ? 0 : num("anAdultPrice");
   const adultGross = butcherOn ? 0 : n * sellPrice;
   const tax = adultGross * tp / 100;
-  let offspring = n * chance, offValue = sellOff ? offspring * babyPrice : 0;
+  let offspring = n * chance, offValue = sellOff ? offspring * babyPrice * (1 - tp / 100) : 0;   // bak203: retorno vendido paga taxa
   const meatQty = butcherOn ? n * 18 * 1.18 : 0;
   const meatPrice = butcherOn ? num("anMeatPrice") : 0;
   const butcherFee = butcherOn ? n * 770 : 0;   // bak202: taxa do acougue por animal (mesma da aba Acougue)
@@ -17283,7 +17289,7 @@ function animalUpdate() {
     const mStock = stockEff(m.id);
     $("anMatTot" + i).textContent = money(m.buy * m.price);
     $("anMatQty" + i).textContent = `${m.perMount} por montaria · bruto ${money(m.gross)} · efetivo ${money(m.eff)}`;
-    $("anMatBuy" + i).textContent = `Compra: ${money(m.buy)}${mStock > 0 ? ` · estoque: ${money(mStock)}` : ""}`;
+    $("anMatBuy" + i).textContent = `Compra: ${money(Math.max(0, (m.take ?? m.buy + mStock) - mStock))}${mStock > 0 ? ` · estoque: ${money(mStock)}` : ""}`;   // bak203
   });
   $("anFocusVal").textContent = (r.prodOn && r.prodMode === "adult") ? "0 (sem criação — adulto comprado)" : (r.focus ? `${money(r.focusTotal)} (${r.days} aplicação(ões) por animal)` : "0 (Desativado)");
   $("anCost").textContent = money(r.cost);
