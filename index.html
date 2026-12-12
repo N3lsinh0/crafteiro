@@ -364,6 +364,22 @@
   }
   .rf-city-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px; }
   .rf-city-box { flex: 0 0 calc(50% - 3px); background: #171208; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer; display: flex; flex-direction: column; }
+  /* bak209: cada cidade com a cor da faccao dela */
+  .rf-city-box[data-city="Bridgewatch"], .city-cards .station-card[data-k="Bridgewatch"] { --city: #f59e0b; }
+  .rf-city-box[data-city="Fort Sterling"], .city-cards .station-card[data-k="Fort Sterling"] { --city: #60a5fa; }
+  .rf-city-box[data-city="Lymhurst"], .city-cards .station-card[data-k="Lymhurst"] { --city: #4ade80; }
+  .rf-city-box[data-city="Martlock"], .city-cards .station-card[data-k="Martlock"] { --city: #f87171; }
+  .rf-city-box[data-city="Thetford"], .city-cards .station-card[data-k="Thetford"] { --city: #c084fc; }
+  .rf-city-box[data-city="Caerleon"], .city-cards .station-card[data-k="Caerleon"] { --city: #ef4444; }
+  .rf-city-box[data-city="Brecilien"], .city-cards .station-card[data-k="Brecilien"] { --city: #2dd4bf; }
+  .rf-city-box[data-city="Black Market"] { --city: #9ca3af; }
+  .rf-city-box[data-city] { border-color: color-mix(in srgb, var(--city) 60%, var(--line)); background: color-mix(in srgb, var(--city) 10%, #171208); }
+  .rf-city-box[data-city] .rf-city-name { color: var(--city); }
+  .rf-city-box[data-city].cheapest { border-color: var(--good); background: color-mix(in srgb, var(--good) 15%, #171208); }
+  .rf-city-box[data-city].selected-target { border-color: var(--city); box-shadow: 0 0 0 2px var(--city); background: color-mix(in srgb, var(--city) 22%, #171208); }
+  .city-cards .station-card[data-k] { border-color: color-mix(in srgb, var(--city) 65%, #0d0a07); color: var(--city); }
+  .city-cards .station-card[data-k].selected { border-color: var(--city); box-shadow: 0 0 0 2px var(--city), 0 3px 0 rgba(0,0,0,0.45); background: color-mix(in srgb, var(--city) 20%, var(--panel-glass)); }
+
   .rf-city-box.cheapest { border-color: var(--good); background: color-mix(in srgb, var(--good) 15%, #171208); }
   .rf-city-box.selected-target { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); background: color-mix(in srgb, var(--brass) 18%, #171208); }
   /* bak178: produção em Brecilien/Caerleon — a grade de compra mostra só
@@ -13542,7 +13558,7 @@ function renderDetail(){
     const cityGrid = cities.length >= 1 ? `<div class="rf-city-grid">
         ${cities.map(c => {
           const d = ((cp[c] || {})[modeNow]) || { price: 0, date: null };
-          return `<div class="rf-city-box${singleCls} ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" onclick="craftSelectCity('${l.id}','${c}','${l.res || ""}')">
+          return `<div class="rf-city-box${singleCls} ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" data-city="${c}" onclick="craftSelectCity('${l.id}','${c}','${l.res || ""}')">
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
@@ -14549,7 +14565,7 @@ function rfRenderDetail(){
       <div class="rf-city-grid">
         ${RF_CITIES.map(c => {
           const d = (itemPrices[c] || {})[mode] || { price: 0, date: null };
-          return `<div class="rf-city-box ${c === cheapestCity && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" onclick="rfSelectItemCity('${l.id}','${c}')">
+          return `<div class="rf-city-box ${c === cheapestCity && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" data-city="${c}" onclick="rfSelectItemCity('${l.id}','${c}')">
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${rfFormatTimeAgo(d.date)}</div>
@@ -15274,7 +15290,7 @@ function foodRenderDetail() {
       <div class="rf-city-grid">
         ${cities.map(c => {
           const d = ((prices[c] || {})[mode]) || { price: 0, date: null };
-          return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" onclick="foodSelectCity('${l.key}','${c}')">
+          return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" data-city="${c}" onclick="foodSelectCity('${l.key}','${c}')">
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
@@ -15703,7 +15719,7 @@ function renderBAnimalGrid(){
   el.innerHTML = `<div style="font-size:0.7rem; color:var(--mute);">${cur}:</div>
     <div class="rf-city-grid">${CITIES.map(c => {
       const d = bAnimalP[c] || { b: { price: 0, date: null }, o: { price: 0, date: null } };
-      return `<div class="rf-city-box ${c === cheapest && d.b.price > 0 ? "cheapest" : ""} ${c === cur ? "selected-target" : ""}" onclick="bSelectAnimalCity('${c}')">
+      return `<div class="rf-city-box ${c === cheapest && d.b.price > 0 ? "cheapest" : ""} ${c === cur ? "selected-target" : ""}" data-city="${c}" onclick="bSelectAnimalCity('${c}')">
         <div class="rf-city-name">${c}</div>
         <div class="rf-city-val">${d.b.price > 0 ? money(d.b.price) : "sem preço"}</div>
         <div class="rf-city-date">${d.b.price > 0 ? rfFormatTimeAgo(d.b.date) : ""}</div>
@@ -16087,7 +16103,7 @@ function alchRender() {
       <div class="rf-city-grid">
         ${cities.map(c => {
           const d = ((alchIngQ[l.id] || {})[c] || {})[mode] || { price: 0, date: null };
-          return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" onclick="alchSelectCity('${l.id}','${c}')">
+          return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" data-city="${c}" onclick="alchSelectCity('${l.id}','${c}')">
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
             <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
@@ -16346,14 +16362,14 @@ function saleTableRows(cities, getData, getVel, selected, click, qty, v2){
     const qtyTxt = (qty !== undefined && qty !== null && qty > 0) ? ` · Qtd: ${fmtVel(qty)}` : "";
     if(v2){
       const qtyOnly = (qty !== undefined && qty !== null && qty > 0) ? `Qtd: ${fmtVel(qty)}` : "";
-      return `<div class="rf-city-box sale-city-box sale-v2${sel ? " selected-target" : ""}" onclick="${click(c)}">
+      return `<div class="rf-city-box sale-city-box sale-v2${sel ? " selected-target" : ""}" data-city="${c}" onclick="${click(c)}">
       <div class="rf-city-name">${sel ? "✓ " : ""}${c}</div>
       <div class="rf-city-date">${(b.price > 0 ? b : o).price > 0 ? rfFormatTimeAgo((b.price > 0 ? b : o).date) : ""}</div>
       <div class="rf-city-val">${(b.price > 0 ? b : o).price > 0 ? money((b.price > 0 ? b : o).price) : "sem preço"}</div>
       <div class="rf-city-qty">${qtyOnly}</div>
     </div>`;
     }
-    return `<div class="rf-city-box sale-city-box${sel ? " selected-target" : ""}" onclick="${click(c)}">
+    return `<div class="rf-city-box sale-city-box${sel ? " selected-target" : ""}" data-city="${c}" onclick="${click(c)}">
       <div class="rf-city-name">${sel ? "✓ " : ""}${c}</div>
       <div class="rf-city-val">${b.price > 0 ? money(b.price) : "sem preço"}</div>
       <div class="rf-city-date">${b.price > 0 ? rfFormatTimeAgo(b.date) : ""}</div>
@@ -16658,7 +16674,7 @@ function renderPlantSeedGrid(px){
   el.innerHTML = `<div style="font-size:0.7rem; color:var(--mute);">${cur}:</div>
     <div class="rf-city-grid">${FARM_CITIES.map(city => {
       const d = q[city] || { b: { price: 0, date: null }, o: { price: 0, date: null } };
-      return `<div class="rf-city-box ${city === cheapest && d.b.price > 0 ? "cheapest" : ""} ${city === cur ? "selected-target" : ""}" onclick="plantSelectSeedCity('${px}','${city}')">
+      return `<div class="rf-city-box ${city === cheapest && d.b.price > 0 ? "cheapest" : ""} ${city === cur ? "selected-target" : ""}" data-city="${city}" onclick="plantSelectSeedCity('${px}','${city}')">
         <div class="rf-city-name">${city}</div>
         <div class="rf-city-val">${d.b.price > 0 ? money(d.b.price) : "sem preço"}</div>
         <div class="rf-city-date">${d.b.price > 0 ? rfFormatTimeAgo(d.b.date) : ""}</div>
@@ -16861,7 +16877,7 @@ function anGridHtml(id, qty) {
   return `<div style="font-size:0.7rem; color:var(--mute); display:flex; align-items:center; gap:6px;"><img src="${iconUrl(id, 32)}" alt="" style="width:24px;height:24px;object-fit:contain;flex:none" onerror="imgFallback(this)"><span>${cur}:</span></div>
     <div class="rf-city-grid">${FARM_CITIES.map(c => {
       const d = (anQuote[id][c] || {})[mode] || { price: 0, date: null };
-      return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === cur ? "selected-target" : ""}" onclick="anPickCity('${id}','${c}')">
+      return `<div class="rf-city-box ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === cur ? "selected-target" : ""}" data-city="${c}" onclick="anPickCity('${id}','${c}')">
         <div class="rf-city-name">${c}</div>
         <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
         <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
