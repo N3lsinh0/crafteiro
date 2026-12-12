@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0d0a07">
 <meta name="google-site-verification" content="djLfV_gN_RANXBnCop0tyfHCxWB9f6xf7VnGE8QNV_g">
 <link rel="manifest" href="/manifest.json">
+<link rel="preload" as="image" href="/avatar-loading.webp">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>O Crafteiro - Calculadora de Craft e Refino</title>
 <style>
@@ -1114,6 +1115,10 @@
      nem antes do JS rodar. */
   #authLoading .auth-loading-ball{ display:none; }
   #authLoading.loading-dvd .auth-loading-ball{ display:block; }
+  /* Fundo escuro atrás da foto da bolinha do DVD (2026-12-11): no PC a
+     imagem aparecia branca/apagada enquanto carregava. */
+  #authLoading .auth-loading-ball-inner{ background-color:#0d0a07; }
+  #authLoading .auth-loading-avatar{ background-color:#0d0a07; }
   /* Buscar Preço (#fetchOverlay, bak137): enchimento só subindo, como
      era originalmente (0% → 80% → 100%), sem descer. */
   #fetchOverlay .auth-loading-fill{ animation:auth-fill-rise 5s linear infinite; }
