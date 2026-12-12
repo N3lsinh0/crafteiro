@@ -16784,16 +16784,17 @@ const ANIMALS = [
   { k: "cow",     g: "cow",     id: "T8_FARM_COW",     fav: "pumpkin", nome: "Vaca (Bezerro)",     tier: 8, hours: 22, food: 9, base: 0.933, focus: 1.067, feed: "plant" },
   ...HORSE_DATA.map(([t, h, f, b, fo]) => ({ k: "horse" + t, g: "horse", id: `T${t}_FARM_HORSE`, nome: "Cavalo", tier: t, hours: h, food: f, base: b, focus: fo, feed: "plant" })),
   ...HORSE_DATA.map(([t, h, f, b, fo]) => ({ k: "ox" + t, g: "ox", id: `T${t}_FARM_OX`, nome: "Boi", tier: t, hours: h, food: f, base: b, focus: fo, feed: "plant" })),
-  ...[["stag", "Cervo Gigante", 4, "plant"], ["swiftclaw", "Garra-veloz", 5, "meat"], ["bear", "Urso", 5, "meat"], ["boar", "Javali", 5, "meat"],
-      ["moa", "Ave Moa", 5, "plant"], ["ram", "Carneiro", 5, "plant"], ["owl", "Coruja", 5, "plant"], ["direwolf", "Lobo Terrível", 6, "meat"],
-      ["graywolf", "Lobo Cinzento", 5, "meat"], [ "moose", "Alce", 6, "plant"], ["direboar", "Javali Terrível", 7, "meat"], ["salamander", "Salamandra", 7, "meat"],
+  ...[["stag", "Cervo Gigante", 4, "plant"], ["swiftclaw", "Garra-veloz", 5, "meat"], ["direwolf", "Lobo Terrível", 6, "meat"],
+      ["moose", "Alce", 6, "plant"], ["direboar", "Javali Terrível", 7, "meat"], ["salamander", "Salamandra", 7, "meat"],
       ["direbear", "Urso Terrível", 8, "meat"], ["mammoth", "Mamute", 8, "plant"],
-      // Faccao (filhote na loja da faccao ou mercado; cria, sela e vende selado):
-      ["salamanderfw", "Salamandra do Pântano (facção)", 5, "meat"],
-      ["terrorbird", "Ave do Terror Elite (facção)", 8, "plant"], ["bearElite", "Urso de Inverno Elite (facção)", 8, "meat"],
-      ["boarElite", "Javali Selvagem Elite (facção)", 8, "meat"], ["ramElite", "Carneiro Elite (facção)", 8, "plant"],
-      ["salamanderElite", "Salamandra Elite (facção)", 8, "meat"], ["graywolfElite", "Lobo Cinzento Elite (facção)", 8, "meat"],
-      ["owlElite", "Coruja Mística Elite (facção)", 8, "plant"]]
+      // Faccao em pares T5/T8 (filhote na loja da faccao ou mercado; cria, sela e vende selado):
+      ["moa", "Ave Moa (facção)", 5, "plant"], ["terrorbird", "Ave do Terror Elite (facção)", 8, "plant"],
+      ["bear", "Urso de Inverno (facção)", 5, "meat"], ["bearElite", "Urso de Inverno Elite (facção)", 8, "meat"],
+      ["boar", "Javali Selvagem (facção)", 5, "meat"], ["boarElite", "Javali Selvagem Elite (facção)", 8, "meat"],
+      ["ram", "Carneiro (facção)", 5, "plant"], ["ramElite", "Carneiro Elite (facção)", 8, "plant"],
+      ["salamanderfw", "Salamandra do Pântano (facção)", 5, "meat"], ["salamanderElite", "Salamandra Elite (facção)", 8, "meat"],
+      ["graywolf", "Lobo Cinzento (facção)", 5, "meat"], ["graywolfElite", "Lobo Cinzento Elite (facção)", 8, "meat"],
+      ["owl", "Coruja Mística (facção)", 5, "plant"], ["owlElite", "Coruja Mística Elite (facção)", 8, "plant"]]
     .map(([k, nome, t, feed]) => ({ k, g: "rare", id: ({ stag: "T4_FARM_GIANTSTAG", swiftclaw: "T5_FARM_COUGAR", bear: "T5_FARM_DIREBEAR_FW_FORTSTERLING", boar: "T5_FARM_DIREBOAR_FW_LYMHURST", moa: "T5_FARM_MOABIRD_FW_BRIDGEWATCH", ram: "T5_FARM_RAM_FW_MARTLOCK", owl: "T5_FARM_OWL_FW_BRECILIEN", direwolf: "T6_FARM_DIREWOLF", graywolf: "T5_FARM_GREYWOLF_FW_CAERLEON", moose: "T6_FARM_GIANTSTAG_MOOSE", direboar: "T7_FARM_DIREBOAR", salamander: "T7_FARM_SWAMPDRAGON", direbear: "T8_FARM_DIREBEAR", mammoth: "T8_FARM_MAMMOTH",
       salamanderfw: "T5_FARM_SWAMPDRAGON_FW_THETFORD", terrorbird: "T8_FARM_MOABIRD_FW_BRIDGEWATCH",
       bearElite: "T8_FARM_DIREBEAR_FW_FORTSTERLING", boarElite: "T8_FARM_DIREBOAR_FW_LYMHURST",
