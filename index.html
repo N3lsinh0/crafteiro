@@ -12539,6 +12539,7 @@ let craftBuyCity = {};
 let T_UPD = {};
 let CITY_PRICES_CACHE = {};
 let CITY_SALES_SPEED = {};
+let RES_SALES_SPEED = {};   // bak216: vendas/dia por recurso e cidade
 let craftSaleCity = "Black Market";   // cidade da venda (antes era o seletor #sellCity)
 
 const rrr = pb => Math.floor((1 - 1 / (1 + pb)) * 1000) / 1000;
@@ -13564,8 +13565,8 @@ function renderDetail(){
           return `<div class="rf-city-box${singleCls} ${c === cheapest && d.price > 0 ? "cheapest" : ""} ${c === curCity ? "selected-target" : ""}" data-city="${c}" onclick="craftSelectCity('${l.id}','${c}','${l.res || ""}')">
             <div class="rf-city-name">${c}</div>
             <div class="rf-city-val">${d.price > 0 ? money(d.price) : "sem preço"}</div>
-            <div class="rf-city-date">${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</div>
-            <div class="rf-city-qty">Qtd: ${money(buyTake)}</div>
+            <div class="rf-city-date" style="color:var(--good);font-weight:700">${(RES_SALES_SPEED[l.id] || {})[c] > 0 ? fmtVel(RES_SALES_SPEED[l.id][c]) + "/dia" : ""}</div>
+            <div class="rf-city-qty" style="display:flex;justify-content:space-between"><span>Qtd: ${money(buyTake)}</span><span>${d.price > 0 ? rfFormatTimeAgo(d.date) : ""}</span></div>
           </div>`;
         }).join("")}
       </div>` : "";
@@ -13891,7 +13892,7 @@ async function buscar(){
   const fetchLocations = [...new Set([...ALL_MARKET_LOCATIONS, buy, sell])];
 
   const priceUrl = `${base}/prices/${ids.join(",")}.json?locations=${loc(fetchLocations)}&qualities=1`;
-  const histUrl  = `${base}/history/${item}.json?locations=${loc(fetchLocations)}&time-scale=24`;
+  const histUrl  = `${base}/history/${ids.join(",")}.json?locations=${loc(fetchLocations)}&time-scale=24`;   // bak216
 
   const fetchBtn = $("fetch");
   const _fetchRun = setFetchBusy("fetch", true, undefined, allNeededItems.map(o => o.nome));
@@ -13908,7 +13909,9 @@ async function buscar(){
     ALL_MARKET_LOCATIONS.forEach(city => {
       CITY_PRICES_CACHE[city] = data.find(x => x.item_id === item && String(x.city).toLowerCase() === city.toLowerCase()) || null;
     });
-    CITY_SALES_SPEED = calcSalesVelocity(hist);
+    CITY_SALES_SPEED = calcSalesVelocity(Array.isArray(hist) ? hist.filter(x => x.item_id === item) : hist);
+    RES_SALES_SPEED = {};
+    ids.forEach(id => { RES_SALES_SPEED[id] = calcSalesVelocity(Array.isArray(hist) ? hist.filter(x => x.item_id === id) : null); });
 
     // bak177: NÃO apagar craftBuyCity no Buscar — a cidade escolhida
     // manualmente por recurso fica travada depois da busca. Só descarta
@@ -13933,7 +13936,7 @@ async function buscar(){
     applySalePrice(xi);
     if(xi) T_UPD[item] = sell === "Black Market" ? (xi.buy_price_max_date || xi.sell_price_min_date) : xi.sell_price_min_date;
 
-    perDay = salesPerDay(hist, sell);
+    perDay = salesPerDay(Array.isArray(hist) ? hist.filter(x => x.item_id === item) : hist, sell);
 
     const missingContainer = $("missingItemsContainer");
     const missingPanel = $("missingPanel");
