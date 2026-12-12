@@ -16364,7 +16364,7 @@ function saleTableRows(cities, getData, getVel, selected, click, qty, v2){
     const sel = c === selected;
     const qtyTxt = (qty !== undefined && qty !== null && qty > 0) ? ` · Qtd: ${fmtVel(qty)}` : "";
     if(v2){
-      const qtyOnly = (qty !== undefined && qty !== null && qty > 0) ? `Qtd: ${fmtVel(qty)}` : "";
+      const qtyOnly = `Média: ${fmtVel(getVel(c) || 0)}/dia${(qty !== undefined && qty !== null && qty > 0) ? ` · Qtd: ${fmtVel(qty)}` : ""}`;   // bak215: media de vendas/dia de volta no Craft
       return `<div class="rf-city-box sale-city-box sale-v2${sel ? " selected-target" : ""}" data-city="${c}" onclick="${click(c)}">
       <div class="rf-city-name">${sel ? "✓ " : ""}${c}</div>
       <div class="rf-city-date">${(b.price > 0 ? b : o).price > 0 ? rfFormatTimeAgo((b.price > 0 ? b : o).date) : ""}</div>
