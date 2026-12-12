@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d0a07">
 <meta name="google-site-verification" content="djLfV_gN_RANXBnCop0tyfHCxWB9f6xf7VnGE8QNV_g">
 <link rel="manifest" href="/manifest.json">
-<link rel="preload" as="image" href="/avatar-loading.webp">
+<link rel="preload" as="image" href="/avatar-loading.jpg">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>O Crafteiro - Calculadora de Craft e Refino</title>
 <style>
@@ -1109,7 +1109,7 @@
      acumulam embaixo enchendo o campo aos poucos. Sem enchimento preto —
      o enchimento fica só na bolinha do DVD. Fica atrás do título/texto. */
   .auth-rain{ position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none; }
-  .auth-rain-ball{ position:absolute; left:0; top:0; border-radius:50%; background:url(/avatar-loading.webp) center/cover no-repeat; background-color:#0d0a07; border:1px solid var(--brass); box-sizing:border-box; will-change:transform; }
+  .auth-rain-ball{ position:absolute; left:0; top:0; border-radius:50%; background:url(/avatar-loading.jpg) center/cover no-repeat; background-color:#0d0a07; border:1px solid var(--brass); box-sizing:border-box; will-change:transform; }
   /* A bolinha do DVD só aparece quando o DVD está ativo (bak142, bug):
      por padrão ela fica escondida, então na chuva ela nunca aparece,
      nem antes do JS rodar. */
@@ -1233,7 +1233,7 @@
     </div>
     <div class="auth-loading-ball">
       <div class="auth-loading-ball-inner">
-        <img class="auth-loading-avatar" src="/avatar-loading.webp" alt="N3lsinh0">
+        <img class="auth-loading-avatar" src="/avatar-loading.jpg" alt="N3lsinh0">
         <div class="auth-loading-fill"></div>
       </div>
       <svg class="auth-loading-arc" width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="35" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="28 192" stroke-linecap="round"/></svg>
@@ -3393,7 +3393,7 @@ function rainStart(overlay){
   try {
     const pre = new Image();
     pre.onload = pre.onerror = () => { st.imgReady = true; };
-    pre.src = '/avatar-loading.webp';
+    pre.src = '/avatar-loading.jpg';
     if(pre.complete) st.imgReady = true;
   } catch(e){ st.imgReady = true; }
   setTimeout(() => { st.imgReady = true; }, 2000);
@@ -17607,7 +17607,7 @@ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js")
   <p>Buscando preço&hellip;</p>
   <div class="auth-loading-ball">
     <div class="auth-loading-ball-inner">
-      <img class="auth-loading-avatar" src="/avatar-loading.webp" alt="N3lsinh0">
+      <img class="auth-loading-avatar" src="/avatar-loading.jpg" alt="N3lsinh0">
       <div class="auth-loading-fill"></div>
     </div>
     <svg class="auth-loading-arc" width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="35" fill="none" stroke="#000" stroke-width="2" stroke-dasharray="28 192" stroke-linecap="round"/></svg>
