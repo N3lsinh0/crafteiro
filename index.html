@@ -1109,7 +1109,8 @@
      acumulam embaixo enchendo o campo aos poucos. Sem enchimento preto —
      o enchimento fica só na bolinha do DVD. Fica atrás do título/texto. */
   .auth-rain{ position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none; }
-  .auth-rain-ball{ position:absolute; left:0; top:0; border-radius:50%; background:url(/avatar-loading.jpg) center/cover no-repeat; background-color:#0d0a07; border:1px solid var(--brass); box-sizing:border-box; will-change:transform; }
+  .auth-rain canvas{ position:absolute; inset:0; }
+  .auth-rain-ball{ position:absolute; left:0; top:0; border-radius:50%; background:url(/avatar-loading.jpg) center/cover no-repeat; background-color:#0d0a07; border:1px solid var(--brass); box-sizing:border-box; }
   /* A bolinha do DVD só aparece quando o DVD está ativo (bak142, bug):
      por padrão ela fica escondida, então na chuva ela nunca aparece,
      nem antes do JS rodar. */
@@ -3385,13 +3386,27 @@ function rainStart(overlay){
     const pr = pEl.getBoundingClientRect();
     if(rect.height > 0 && pr.height > 0) targetY = pr.bottom - rect.top;
   }
-  const st = { W, H, effW, offX, cols, pile: new Array(cols).fill(0), balls: [], spawned: 0, lastSpawn: 0, raf: 0, targetY, reached: false, imgReady: false };
+  const st = { W, H, effW, offX, cols, pile: new Array(cols).fill(0), balls: [], spawned: 0, lastSpawn: 0, raf: 0, targetY, reached: false, imgReady: false, img: null, ctx: null };
   _rainAnims.set(overlay, st);
+  // Desenha as bolinhas num canvas só, em vez de 150 divs: no PC algumas
+  // divs apareciam brancas/sem a foto (bug de renderização com muitas
+  // camadas animadas). Sem canvas, volta para as divs de antes.
+  try {
+    const canvas = document.createElement('canvas');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(W * dpr));
+    canvas.height = Math.max(1, Math.round(H * dpr));
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    const ctx = canvas.getContext('2d');
+    if(ctx){ ctx.scale(dpr, dpr); st.ctx = ctx; box.appendChild(canvas); }
+  } catch(e){ st.ctx = null; }
   // Só começa a cair depois que a imagem do avatar carregou: bolinha criada
   // antes da imagem chegar pode ficar branca/apagada no PC e não repintar.
   // Teto de 2s para a chuva nunca ficar presa esperando a imagem.
   try {
     const pre = new Image();
+    st.img = pre;
     pre.onload = pre.onerror = () => { st.imgReady = true; };
     pre.src = '/avatar-loading.jpg';
     if(pre.complete) st.imgReady = true;
@@ -3404,11 +3419,14 @@ function rainStart(overlay){
       st.lastSpawn = now;
       st.spawned++;
       const size = 14 + Math.random() * 10; // 14–24px
-      const el = document.createElement('div');
-      el.className = 'auth-rain-ball';
-      el.style.width = size + 'px';
-      el.style.height = size + 'px';
-      box.appendChild(el);
+      let el = null;
+      if(!st.ctx){
+        el = document.createElement('div');
+        el.className = 'auth-rain-ball';
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+        box.appendChild(el);
+      }
       const b = {
         el, size,
         x: offX + Math.random() * Math.max(0, effW - size),
@@ -3418,7 +3436,7 @@ function rainStart(overlay){
         va: (2 + Math.random() * 5) * (Math.random() < 0.5 ? -1 : 1),
         landed: false
       };
-      el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.ang + 'deg)';
+      if(el) el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.ang + 'deg)';
       st.balls.push(b);
     }
     for(const b of st.balls){
@@ -3433,7 +3451,33 @@ function rainStart(overlay){
         b.landed = true;
         st.pile[col] += b.size * 0.8;
       }
-      b.el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.ang + 'deg)';
+      if(b.el) b.el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px) rotate(' + b.ang + 'deg)';
+    }
+    // Desenha todas as bolinhas no canvas: foto recortada em círculo com
+    // borda dourada, rodando enquanto caem (mesmo visual das divs).
+    if(st.ctx){
+      const ctx = st.ctx;
+      ctx.clearRect(0, 0, W, H);
+      for(const b of st.balls){
+        const r = b.size / 2;
+        ctx.save();
+        ctx.translate(b.x + r, b.y + r);
+        ctx.rotate(b.ang * Math.PI / 180);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = '#0d0a07';
+        ctx.fillRect(-r, -r, b.size, b.size);
+        if(st.img && st.img.complete && st.img.naturalWidth > 0){
+          ctx.drawImage(st.img, -r, -r, b.size, b.size);
+        }
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(b.x + r, b.y + r, r - 0.5, 0, Math.PI * 2);
+        ctx.strokeStyle = '#e0a92e';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
     }
     // A pilha chegou perto do texto? (bak187) Usa a coluna mais alta: o topo
     // da pilha está a até uma bolinha da base do "Carregando…".
