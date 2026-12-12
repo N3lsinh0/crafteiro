@@ -1108,7 +1108,7 @@
      acumulam embaixo enchendo o campo aos poucos. Sem enchimento preto —
      o enchimento fica só na bolinha do DVD. Fica atrás do título/texto. */
   .auth-rain{ position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none; }
-  .auth-rain-ball{ position:absolute; left:0; top:0; border-radius:50%; background:url(/avatar-loading.webp) center/cover no-repeat; border:1px solid var(--brass); box-sizing:border-box; will-change:transform; }
+  .auth-rain-ball{ position:absolute; left:0; top:0; border-radius:50%; background:url(/avatar-loading.webp) center/cover no-repeat; background-color:#0d0a07; border:1px solid var(--brass); box-sizing:border-box; will-change:transform; }
   /* A bolinha do DVD só aparece quando o DVD está ativo (bak142, bug):
      por padrão ela fica escondida, então na chuva ela nunca aparece,
      nem antes do JS rodar. */
@@ -3363,7 +3363,13 @@ function rainStart(overlay){
   rainStop(overlay);
   const rect = card.getBoundingClientRect();
   const W = Math.max(0, rect.width), H = Math.max(0, rect.height);
-  const cols = Math.max(1, Math.ceil(W / RAIN_COL_W));
+  // No PC a tela é larga e 150 bolinhas espalhadas formam uma pilha rala
+  // que nunca chega no texto (bug visto em 2026-12-11: bolinhas brancas e
+  // pilha fina). Limita a chuva a uma faixa central de até 520px, igual ao
+  // celular; em tela estreita nada muda.
+  const effW = Math.min(W, 520);
+  const offX = Math.max(0, (W - effW) / 2);
+  const cols = Math.max(1, Math.ceil(effW / RAIN_COL_W));
   // Linha que a pilha tem que alcançar para o carregamento sair (bak187):
   // a base do "Carregando…", que fica logo abaixo do título "O Crafteiro".
   // Medida em coordenadas do cartão; sem layout válido (0), a condição fica
@@ -3374,12 +3380,22 @@ function rainStart(overlay){
     const pr = pEl.getBoundingClientRect();
     if(rect.height > 0 && pr.height > 0) targetY = pr.bottom - rect.top;
   }
-  const st = { W, H, cols, pile: new Array(cols).fill(0), balls: [], spawned: 0, lastSpawn: 0, raf: 0, targetY, reached: false };
+  const st = { W, H, effW, offX, cols, pile: new Array(cols).fill(0), balls: [], spawned: 0, lastSpawn: 0, raf: 0, targetY, reached: false, imgReady: false };
   _rainAnims.set(overlay, st);
+  // Só começa a cair depois que a imagem do avatar carregou: bolinha criada
+  // antes da imagem chegar pode ficar branca/apagada no PC e não repintar.
+  // Teto de 2s para a chuva nunca ficar presa esperando a imagem.
+  try {
+    const pre = new Image();
+    pre.onload = pre.onerror = () => { st.imgReady = true; };
+    pre.src = '/avatar-loading.webp';
+    if(pre.complete) st.imgReady = true;
+  } catch(e){ st.imgReady = true; }
+  setTimeout(() => { st.imgReady = true; }, 2000);
   const step = () => {
     const now = Date.now();
     // Uma bolinha nova a cada ~40ms, até 150 — uma chuva que enche o campo.
-    if(st.spawned < RAIN_MAX_BALLS && now - st.lastSpawn >= RAIN_SPAWN_MS){
+    if(st.imgReady && st.spawned < RAIN_MAX_BALLS && now - st.lastSpawn >= RAIN_SPAWN_MS){
       st.lastSpawn = now;
       st.spawned++;
       const size = 14 + Math.random() * 10; // 14–24px
@@ -3390,7 +3406,7 @@ function rainStart(overlay){
       box.appendChild(el);
       const b = {
         el, size,
-        x: Math.random() * Math.max(0, W - size),
+        x: offX + Math.random() * Math.max(0, effW - size),
         y: -size - Math.random() * 40,
         vy: 2.5 + Math.random() * 2, // 2.5–4.5 px/frame
         ang: Math.random() * 360,
@@ -3404,7 +3420,7 @@ function rainStart(overlay){
       if(b.landed) continue;
       b.y += b.vy;
       b.ang += b.va;
-      const col = Math.min(cols - 1, Math.max(0, Math.floor((b.x + b.size / 2) / RAIN_COL_W)));
+      const col = Math.min(cols - 1, Math.max(0, Math.floor((b.x - offX + b.size / 2) / RAIN_COL_W)));
       const floorY = H - st.pile[col];
       if(b.y + b.size >= floorY){
         // Pousou no fundo ou em cima de outra: para de descer e de rodar.
