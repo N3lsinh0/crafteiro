@@ -14386,6 +14386,7 @@ let rfP = rfLoadJSON("rf_P_all");
 let rfBuyCity = rfLoadJSON("rf_buyCities");
 let rfHasSaleCity = localStorage.getItem("rf_hasSaleCity") === "true";
 let rfSaleCity = localStorage.getItem("rf_saleCity") || "";   // cidade da venda (antes era o seletor #rfSaleCitySelect)
+let rfSalePriceManual = false;   // bak200: preco de venda digitado na mao nao e sobrescrito no render
 
 function rfSaveState(){
   try {
@@ -14569,7 +14570,8 @@ function rfRenderDetail(){
   rfUpdate();
 }
 
-function rfUpdateSalePriceInputFromStrategy(){
+function rfUpdateSalePriceInputFromStrategy(force){
+  if(rfSalePriceManual && !force) return;   // bak200: respeita o preco manual
   const recipe = rfGetRecipeLines();
   const data = (rfP[recipe.outputId] || {})[rfSaleCity] || {};
   const mode = $("rfSaleModeSelect").value;
@@ -14585,7 +14587,8 @@ function rfUpdateSalePriceInputFromStrategy(){
 }
 
 function rfUpdateSaleSection(recipe){
-  rfUpdateSalePriceInputFromStrategy();
+  // bak200: nao chama a estrategia aqui — ela roda no Buscar, na troca de
+  // cidade/modo de venda e na troca de item, sem apagar preco manual.
   $("rfSaleIcon").style.display = "inline-block";
   $("rfSaleIcon").src = iconUrl(recipe.outputId, 64);
   $("rfSaleTitle").textContent = `Venda: ${resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}`;
@@ -14599,7 +14602,9 @@ function rfRenderSaleTable(recipe){
   const lbl = $("rfSaleCityLabel");
   if(lbl) lbl.textContent = rfSaleCity;
   const out = rfP[recipe.outputId] || {};
+  const rfSaleAntes = rfSaleCity;
   rfSaleCity = fixSaleCity(rfSaleCity, $("rfRefCity").value, false);
+  if(rfSaleCity !== rfSaleAntes){ rfSalePriceManual = false; rfUpdateSalePriceInputFromStrategy(true); }   // bak200
   const saleCities = saleCitiesFor($("rfRefCity").value, false) || RF_CITIES;
   if(!saleCities.some(c => out[c])){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute);">Busque os preços para carregar...</div>';
@@ -14655,6 +14660,7 @@ function rfUpdate(){
 }
 
 function rfOnVariant(){
+  rfSalePriceManual = false;   // bak200: item novo, preco de venda novo
   rfSyncChips();
   renderRfCatCards();
   const recipe = rfGetRecipeLines();
@@ -14665,6 +14671,7 @@ function rfOnVariant(){
     icon.style.display = "inline-block";
   }
   $("rfMsg").textContent = "";
+  rfUpdateSalePriceInputFromStrategy(true);
   rfRenderDetail();
 }
 
@@ -14692,7 +14699,7 @@ async function rfBuscar(){
         };
       });
     });
-    rfUpdateSalePriceInputFromStrategy();
+    rfSalePriceManual = false; rfUpdateSalePriceInputFromStrategy(true);
     const rfTodos = [{ id: recipe.outputId, nome: `${resGameLabel(recipe.res.ref, rfTier, rfEnch) || recipe.res.refNome} T${rfTier}${rfEnch ? "." + rfEnch : ""}` }, ...recipe.lines.map(l => ({ id: l.id, nome: l.label }))];
     const rfFaltou = [...new Map(rfTodos.map(o => [o.id, o])).values()].filter(o => !quoteHasPrice(rfP[o.id])).map(o => o.nome);
     showMissingBox("rfMissingPanel", "rfMissingItems", rfFaltou);
@@ -14756,9 +14763,10 @@ $("rfRefCity").addEventListener("input", () => {
   rfOnVariant();
 });
 // Clique numa linha da tabela de venda: a cidade passa a ser a da venda.
-window.rfSelectSaleCity = c => { rfSaleCity = c; rfHasSaleCity = true; rfSaveState(); rfRenderDetail(); };
-$("rfSaleModeSelect").addEventListener("input", () => { rfUpdateSalePriceInputFromStrategy(); rfUpdate(); });
+window.rfSelectSaleCity = c => { rfSaleCity = c; rfHasSaleCity = true; rfSalePriceManual = false; rfSaveState(); rfUpdateSalePriceInputFromStrategy(true); rfRenderDetail(); };
+$("rfSaleModeSelect").addEventListener("input", () => { rfSalePriceManual = false; rfUpdateSalePriceInputFromStrategy(true); rfUpdate(); });
 ["rfPItem", "rfRate", "rfCount"].forEach(id => $(id).addEventListener("input", rfUpdate));
+$("rfPItem").addEventListener("input", () => { rfSalePriceManual = true; });   // bak200
 $("rfFetch").addEventListener("click", rfBuscar);
 
 fillStations(); if($("station")) $("station").value = "guerreiro"; syncStationCards();
@@ -15567,7 +15575,7 @@ function bRecipe() {
   // No jogo o ANIMAL não retorna (dados do jogo: aorefinery marca o animal como
   // "Not returned by return rate"). O bônus de produção (+18% base e +10% da
   // cidade bônus) aumenta a QUANTIDADE de carne: 18 por animal, sem bônus.
-  const bonus = 0.18 + (bBonusOn() ? BUTCHER.cityAdd : 0);
+  const bonus = 0.18 + (bBonusOn() ? BUTCHER.cityAdd : 0) + (bFocoActive ? 0.59 : 0);   // bak200: foco aumenta a carne (auditoria)
   const focusPer = bFocusPerAnimal();
   return { a, n, bonus, animals: n, produced: n * BUTCHER.yield * (1 + bonus), fee: n * BUTCHER.fee * num("bRate") / BUTCHER.rate, focusPer, focusTotal: bFocoActive ? n * focusPer : 0 };
 }
@@ -15636,9 +15644,11 @@ function bUpdate() {
 function renderBSaleTable(produced){
   const tb = $("bSaleTableBody");
   if(!tb) return;
+  const bSaleAntes = bSaleCityState;
+  bSaleCityState = fixSaleCity(bSaleCityState, $("bCity").value, false);
+  if(bSaleCityState !== bSaleAntes) bAutoSalePrice();   // bak200: preco acompanha a cidade forcada
   const lbl = $("bSaleCityLabel");
   if(lbl) lbl.textContent = bSaleCityState;
-  bSaleCityState = fixSaleCity(bSaleCityState, $("bCity").value, false);
   const saleCities = saleCitiesFor($("bCity").value, false) || FOOD_CITIES;
   if(!saleCities.some(c => bP[c])){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
@@ -15728,7 +15738,7 @@ async function bBuscar() {
     if(!quoteHasPrice(bP)) bFaltou.push(`${a.meatNome} T${a.tier}`);
     if(!quoteHasPrice(bAnimalP)) bFaltou.push(`${a.nome} T${a.tier}`);
     showMissingBox("bMissingPanel", "bMissingItems", bFaltou);
-    if(!num("bAnimalPrice")){
+    {   // bak200: Buscar atualiza o preco do animal (nao fica o antigo)
       const ap = bAnimalPickCity(), ad = bAnimalP[ap];
       if(ad && ad.b.price > 0) $("bAnimalPrice").value = ad.b.price;
     }
@@ -15980,7 +15990,7 @@ function alchPickCity(id, mode) {
 window.alchSelectCity = (id, city) => {
   alchBuyCity[id] = city;
   const p = (((alchIngQ[id] || {})[city] || {})[alchMode(id)] || {}).price || 0;
-  if(p > 0) alchIngP[id] = p;
+  alchIngP[id] = p;   // bak200: sem preco na cidade, nao usa o preco antigo
   alchRender();
 };
 // Troca o lado (Venda/Compra) do ingrediente e já passa o preço unitário
@@ -15989,7 +15999,7 @@ window.alchSetMode = (id, m) => {
   setResMode(id, m);
   const city = alchPickCity(id, m);
   const p = (((alchIngQ[id] || {})[city] || {})[m] || {}).price || 0;
-  if(p > 0) alchIngP[id] = p;
+  alchIngP[id] = p;   // bak200
   alchRender();
 };
 
@@ -16124,9 +16134,11 @@ function alchUpdate() {
 function renderAlchSaleTable(){
   const tb = $("alchSaleTableBody");
   if(!tb) return;
+  const alchSaleAntes = alchSaleCity;
+  alchSaleCity = fixSaleCity(alchSaleCity, $("alchCraftCity").value, false);
+  if(alchSaleCity !== alchSaleAntes) alchAutoSalePrice();   // bak200
   const lbl = $("alchSaleCityLabel");
   if(lbl) lbl.textContent = alchSaleCity;
-  alchSaleCity = fixSaleCity(alchSaleCity, $("alchCraftCity").value, false);
   const saleCities = saleCitiesFor($("alchCraftCity").value, false) || FOOD_CITIES;
   if(!saleCities.some(c => alchQuote[c])){
     tb.innerHTML = '<div style="text-align:center; color:var(--mute); grid-column: span 2;">Clique em "Buscar Preço" para carregar...</div>';
@@ -16163,13 +16175,11 @@ async function alchBuscar() {
     alchIngQ = {};
     lines.forEach(l => { alchIngQ[l.id] = buildQuote(data, l.id); });
     // Preenche o preço dos ingredientes com o menor preço entre as cidades de compra (sem sobrescrever o digitado)
-    lines.forEach(l => {
-      if (!(alchIngP[l.id] > 0)) {
-        const m = alchMode(l.id);
-        const city = alchPickCity(l.id, m);
-        const p = ((alchIngQ[l.id] || {})[city] || {})[m];
-        if (p && p.price > 0) alchIngP[l.id] = p.price;
-      }
+    lines.forEach(l => {   // bak200: Buscar atualiza o preco (nao fica o antigo)
+      const m = alchMode(l.id);
+      const city = alchPickCity(l.id, m);
+      const p = ((alchIngQ[l.id] || {})[city] || {})[m];
+      if (p && p.price > 0) alchIngP[l.id] = p.price;
     });
     const alchTodos = [{ id: outId, nome: `${alchType().n} T${alchTierEntry().t}${alchEnch ? "." + alchEnch : ""}`, q: alchQuote }, ...lines.map(l => ({ id: l.id, nome: l.nome, q: alchIngQ[l.id] }))];
     const alchFaltou = [...new Map(alchTodos.map(o => [o.id, o])).values()].filter(o => !quoteHasPrice(o.q)).map(o => o.nome);
