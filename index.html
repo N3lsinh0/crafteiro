@@ -13805,11 +13805,18 @@ async function getJSON(url, ms = 20000){
   } finally { clearTimeout(timer); }
 }
 
+// bak218: a API de historico atrasa dias; a media usa os ultimos 7 dias
+// que TEM dado (a partir do registro mais novo), nao os ultimos 7 de hoje.
+function histFrom(hist){
+  let latest = 0;
+  for (const r of hist) for (const p of (r.data || [])) { const t = parseDate(p.timestamp); if (t > latest) latest = t; }
+  return (latest || Date.now()) - 7 * 86400000;
+}
 function calcSalesVelocity(hist) {
   const result = {};
   ALL_MARKET_LOCATIONS.forEach(c => result[c] = 0);
   if (!Array.isArray(hist)) return result;
-  const from = Date.now() - 7 * 86400000;
+  const from = histFrom(hist);   // bak218
   ALL_MARKET_LOCATIONS.forEach(city => {
     const rows = hist.filter(x => String(x.location).toLowerCase() === city.toLowerCase());
     let totalUnits = 0;
@@ -13827,7 +13834,7 @@ function fmtVel(v) { return v > 0 ? v.toLocaleString("pt-BR", { maximumFractionD
 
 function salesPerDay(hist, sellCity) {
   if (!Array.isArray(hist)) return 0;
-  const from = Date.now() - 7 * 86400000;
+  const from = histFrom(hist);   // bak218
   const rows = hist.filter(x => String(x.location).toLowerCase() === sellCity.toLowerCase());
   let totalUnits = 0;
   for (const r of rows) {
